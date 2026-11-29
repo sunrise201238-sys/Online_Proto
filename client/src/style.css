@@ -229,6 +229,14 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none !importan
 
 .joy { position: absolute; left: 28px; bottom: 28px; width: 140px; height: 140px; box-sizing: border-box; border-radius: 50%; background: rgba(27, 27, 47, 0.22); border: 4px solid rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); pointer-events: auto; }
 .stick { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; box-sizing: border-box; margin-left: -28px; margin-top: -28px; border-radius: 50%; background: var(--red); border: 3px solid var(--ink); }   /* (b1105s: red; the lime went to JUMP) */
+/* THE STICK'S SPRINT (b1105mo; main.js THE STICK'S SPRINT; user 2026-11-29: "when player drag the joycon controller outside the edge, it
+   triggers sprint"): the head dragged past the ring (.joy.sprint, set by main.js) — the head in the old SPRINT button's magenta under that
+   button's arrow, the ring's white line magenta with a soft collar of the same. The arrow is on the head always and shows in this state
+   alone. */
+.stick .btn-icon { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: block; fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; opacity: 0; }
+.joy.sprint { border-color: var(--magenta); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink), 0 0 0 8px rgba(255, 62, 165, 0.32); }
+.joy.sprint .stick { background: var(--magenta); }
+.joy.sprint .stick .btn-icon { opacity: 1; }
 
 /* THE ALLY TACTIC (main.js THE ALLY TACTIC; PT b1105gq, user 2026-11-12: "a small button ... By tapping it, 2 pop up
    buttons will appear"). The button is the fullscreen button's sticker at the fullscreen button's size, 26 px (b1105gs:
@@ -308,7 +316,11 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none !importan
   pointer-events: none;
 }
 /* The thumb buttons: white stickers with the ink border and a hard shadow, each a degree or two off square; the
-   colours tell them apart at a glance — SPRINT magenta, DODGE cyan, TARGET yellow, JUMP and FIRE white. */
+   colours tell them apart at a glance — DODGE cyan, TARGET yellow, JUMP lime, FIRE white (SPRINT's magenta is the stick's head
+   past its ring since b1105mo, when the SPRINT button went — user 2026-11-29: "Remove the sprint button").
+   THE GRID WITHOUT SPRINT (b1105mo; the user's "option A" of the four drawn on the "Stick Sprint Layout" design canvas): two columns
+   of three cells —   [ none ] [ round map ]   /   [ TARGET ] [ DODGE ]   /   [ FIRE ] [ JUMP ]   — JUMP in the corner SPRINT had, DODGE
+   down a cell into JUMP's, the round map across into the cell DODGE left; FIRE and TARGET where they were. */
 .buttons button {
   position: absolute;
   pointer-events: auto;
@@ -328,9 +340,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none !importan
   padding: 0;
 }
 .buttons button:active, .buttons button.is-down { transform: translate(2px, 2px) rotate(var(--tilt, 0deg)); box-shadow: 2px 2px 0 var(--ink); }   /* (.is-down, b1105cd: each touch's own button — :active is one element per page, and a held stick took it) */
-.buttons .btn-boost { right: 0; bottom: 0; --tilt: -3deg; transform: rotate(-3deg); background: var(--magenta); color: #ffffff; }
-.buttons .btn-jump { right: 0; bottom: calc(var(--btn-size) + var(--btn-gap)); --tilt: 3deg; transform: rotate(3deg); background: var(--lime); }   /* (b1105s: the stick's old lime — user) */
-.buttons .btn-step { right: 0; bottom: calc((var(--btn-size) + var(--btn-gap)) * 2); --tilt: -2deg; transform: rotate(-2deg); background: var(--cyan); }
+.buttons .btn-jump { right: 0; bottom: 0; --tilt: 3deg; transform: rotate(3deg); background: var(--lime); }   /* (b1105s: the stick's old lime — user; b1105mo: the corner) */
+.buttons .btn-step { right: 0; bottom: calc(var(--btn-size) + var(--btn-gap)); --tilt: -2deg; transform: rotate(-2deg); background: var(--cyan); }   /* (b1105mo: the middle cell) */
 .buttons .btn-shoot { right: calc(var(--btn-size) + var(--btn-gap)); bottom: 0; position: absolute; overflow: visible; --tilt: 2deg; transform: rotate(2deg); }
 .buttons .btn-shoot.empty { background: rgba(255, 255, 255, 0.55); border-color: rgba(27, 27, 47, 0.55); box-shadow: 4px 4px 0 rgba(27, 27, 47, 0.55); }
 .buttons .btn-shoot .ammo-count {
@@ -387,8 +398,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none !importan
 .buttons .btn-shoot.has-art .fire-logo { display: none; }
 .buttons .btn-shoot.has-art .ammo-count { inset: auto; left: 0; right: 0; top: calc(var(--btn-size) * var(--fc, 0.55) - 3px); height: calc(var(--btn-size) * 0.2525); font-size: calc(var(--btn-size) * 0.2525); line-height: 1; }
 .buttons .btn-shoot.empty .fire-art { opacity: 0.4; }
-/* THE MINI MAP (b1105iw, the design canvas's rounds 16 and 16b; main.js THE MINI MAP). The round map: in the thumb grid's one
-   empty slot, the one above TARGET's — the chips' white rim and ink line about a picture of the map from straight above, the
+/* THE MINI MAP (b1105iw, the design canvas's rounds 16 and 16b; main.js THE MINI MAP). The round map: in the thumb grid's top
+   right slot, the one above DODGE's (b1105mo; the one above TARGET's until then) — the chips' white rim and ink line about a picture of the map from straight above, the
    buttons' hard shadow under it, 4 px smaller than a button and not tilted (its picture turns). main.js sizes and moves the
    picture (.mm-pic), places each unit's mark (.mm-u: --c its colour; .me the viewer's own arrow and its fan, .far a triangle
    on the rim, .off none) and north's tag (.mm-n), and sets --mk, the marks' scale. No filter and no canvas: a picture, a few
@@ -397,7 +408,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none !importan
    shape (--ar, main.js); it takes no press itself (main.js: the round map is its switch, b1105iy). Under the kill feed's and the
    tactic's layer, over the rest of the HUD. */
 .buttons .mini-map {
-  position: absolute; right: calc(var(--btn-size) + var(--btn-gap) + 2px); bottom: calc((var(--btn-size) + var(--btn-gap)) * 2 + 2px);
+  position: absolute; right: 2px; bottom: calc((var(--btn-size) + var(--btn-gap)) * 2 + 2px);   /* (b1105mo: the right column's top cell, over DODGE; over TARGET until then) */
   width: calc(var(--btn-size) - 4px); height: calc(var(--btn-size) - 4px); box-sizing: border-box;
   border: 3px solid #ffffff; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 2px var(--ink);
   pointer-events: auto; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; --mk: 0.82;
@@ -1044,8 +1055,8 @@ body.pseudo-fullscreen #app {
 .touch-hud.hud-range .hp-chip { display: none; }
 html.hud-range .fullscreen-btn.in-match { top: 10px; left: 12px; }
 
-/* the ladder (ladder.js; user 2026-11-05): Target / Fire / Dodge / Sprint hidden while the player climbs — main.js updateHud sets hud-climb; the jump button stays, it is the ladder's (let go) */
-.hud-climb .btn-shoot, .hud-climb .btn-target, .hud-climb .btn-step, .hud-climb .btn-boost { visibility: hidden; }
+/* the ladder (ladder.js; user 2026-11-05): Target / Fire / Dodge hidden while the player climbs (and Sprint, while there was such a button: until b1105mo) — main.js updateHud sets hud-climb; the jump button stays, it is the ladder's (let go) */
+.hud-climb .btn-shoot, .hud-climb .btn-target, .hud-climb .btn-step { visibility: hidden; }
 /* (PT, 2026-10-24) a unit's note on its profile card — `cardNote`, one line at the bottom-left under the art; a yellow tag since b1105l. (Kurumi's 20% more health was the one such note until b1105ly: her card wears the crayon word Shield now — .memo-crayon below, as a map's card — and no unit carries a cardNote.) */
 .profile-body .unit-note { padding: 3px 8px; border-radius: 999px; border: 2px solid var(--ink); background: var(--yellow); font-size: 9px; line-height: 11px; font-weight: 800; color: var(--ink); pointer-events: none; }
 .unit-profile-popup .unit-note { position: absolute; left: 12px; bottom: 12px; max-width: 108px; }

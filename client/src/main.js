@@ -1469,6 +1469,7 @@ const input = {
   y: 0,
   boost: false,
   boostHeld: false,
+  stickSprint: false,     // the stick's head dragged past its ring (b1105mo, setupHUD THE STICK'S SPRINT): the sprint's hold on a touch screen
   sprintLocked: false,
   dirNeutralSince: 0,     // sprint-lock release grace: when the stick went neutral (0 = has direction)
   jump: false,
@@ -1479,6 +1480,17 @@ const input = {
   lockNearestTap: false,  // FREE POV (user 2026-10-30) → angled: lock the nearest living enemy this frame (unused since the crosshair pick below)
   lockTargetTap: null     // FREE POV → angled: lock this enemy's slot id — the one nearest the crosshair (user 2026-10-30)
 };
+// THE STICK'S SPRINT AND KEI'S CHANNEL (b1105mo): through her sweep channel the stick is the beam's aimer (updateChargedBeams, the sim's
+// tickChargedBeams), and a sprint held there ends the channel. A finger aiming past the ring is not that: the stick's own sprint does not
+// count while the player's channel runs (online by the predicted unit's own clock, so no frame of it reaches the server) — the key's hold
+// ends the channel as before. Everywhere else the stick's sprint is read as the button's hold was: the dash, a sniper's early shot, Aris's
+// level flight.
+function stickSprintLive() {
+  if (!input.stickSprint) return false;
+  const onl = state.online;
+  if (onl) { const until = onl.predictedState?.fighters?.[onl.myPlayerId]?.chargedBeamUntil ?? state.player?.state?.chargedBeamUntil ?? 0; return !(until > (onl.lastPredSimTime ?? 0)); }
+  return !((state.player?.state?.chargedBeamUntil ?? 0) > performance.now());
+}
 
 let touchSteeringActive = false;
 // THE STICK'S TOUCHES (b1105jf; user 2026-11-17, of the stick on a phone: "i feel i was holding it but there was no input so i have
@@ -3210,6 +3222,7 @@ function teardownHud() {
   input.y = 0;
   input.boost = false;
   input.boostHeld = false;
+  input.stickSprint = false;
   input.sprintLocked = false;
   input.shootTap = false;
   input.shootHold = false;
@@ -3500,7 +3513,7 @@ function setupHUD() {
     ${hpChipHTML('enemy-health', 'enemy-health-fill')}
     ${teamChipsHtml}
     <div class="boost"><span class="boost-word">BOOST</span><span class="boost-track"><span id="boost-fill"></span><span class="boost-knob"></span></span></div>
-    <div class="joy" id="joy"><div class="stick"></div></div>
+    <div class="joy" id="joy"><div class="stick">${hudBtnIcon('boost')}</div></div>
     ${state.mode === '2v2' ? ALLY_TACTIC_HTML : ''}
     <div class="buttons" id="buttons"></div>
     <div class="speed-lines" id="speed-lines"></div>
@@ -3552,7 +3565,8 @@ function setupHUD() {
     dock();
   }
 
-  ['boost', 'shoot', 'step', 'jump'].forEach((action) => {
+  // (no SPRINT button since b1105mo — user 2026-11-29: "Remove the sprint button": the sprint is the stick's, THE STICK'S SPRINT below)
+  ['shoot', 'step', 'jump'].forEach((action) => {
     const b = document.createElement('button');
     b.dataset.k = action;
     b.className = `btn-${action}`;
@@ -3570,8 +3584,8 @@ function setupHUD() {
         + '<span class="ammo-count"></span>';
     } else {
       // (b1105m, the design canvas's HUD — user: "i especially love those buttons and the simple arrows inside"): an
-      // arrow over the word — JUMP up, DODGE a sidestep from a wall, SPRINT a dash with its speed lines
-      const label = action === 'boost' ? 'SPRINT' : (action === 'step' ? 'DODGE' : action.toUpperCase());
+      // arrow over the word — JUMP up, DODGE a sidestep from a wall (SPRINT's dash with its speed lines: on the stick's head since b1105mo)
+      const label = action === 'step' ? 'DODGE' : action.toUpperCase();
       b.innerHTML = `${hudBtnIcon(action)}<span class="btn-label">${label}</span>`;
     }
     hud.querySelector('#buttons').appendChild(b);
@@ -3595,19 +3609,32 @@ function setupHUD() {
   const stick = joy.querySelector('.stick');
   let pointerId = null;        // the pointer that drives the stick: the first of its touches down (or a mouse, a pen, on the ring)
   let pointerIsTouch = false;
-  let lastTapAt = 0;
-  let lastSprintTapAt = 0;
 
+  // THE STICK'S SPRINT (b1105mo, user 2026-11-29: "integrate sprint button with joycon button; when player drag the joycon controller
+  // outside the edge, it triggers sprint. when the joycon head is within the rim, use normal walk", "Remove the sprint button", and, of the
+  // four layouts drawn on the "Stick Sprint Layout" design canvas, "option A"). The head follows the finger, past the ring too — as far as
+  // STICK_HEAD_MAX of the ring's radius (it stopped at 0.66 until then). Its centre inside the ring: the walk as it was, at full speed from
+  // 0.66 of the radius out (0.33 of the ring's width, the head's old reach). Its centre past the ring: the sprint's hold — input.stickSprint,
+  // read where the button's hold was read (updatePlayer, buildOnlineInputFrame, the sniper's early shot; stickSprintLive) — with the head in
+  // SPRINT's magenta under SPRINT's arrow and the ring lit (style.css .joy.sprint). The sprint ends once the finger is back inside by a tenth
+  // of the radius, so a finger on the rim does not flicker. Where the finger is decides, not how it came there: a touch that goes down past
+  // the ring, in the stick's zone, sprints at once. The two presses within 240 ms that once began a sprint from inside the ring are gone:
+  // they set input.boost alone, which every frame derives again from the holds, so they had done nothing for a long while.
+  const STICK_SPRINT_ON = 1, STICK_SPRINT_OFF = 0.9, STICK_HEAD_MAX = 1.3;
+  const stickSprintSet = (on) => { if (input.stickSprint === on) return; input.stickSprint = on; joy.classList.toggle('sprint', on); };
   const applyStick = (x, y) => {
     const r = joy.getBoundingClientRect();
     const dx = x - (r.left + r.width / 2);
     const dy = y - (r.top + r.height / 2);
-    const maxR = r.width * 0.33;
-    const len = Math.min(maxR, Math.hypot(dx, dy));
+    const R = r.width / 2, maxR = r.width * 0.33;
+    const d = Math.hypot(dx, dy);
+    stickSprintSet(d > R * (input.stickSprint ? STICK_SPRINT_OFF : STICK_SPRINT_ON));
+    const len = Math.min(R * STICK_HEAD_MAX, d);
+    const mag = Math.min(1, d / maxR);
     const ang = Math.atan2(dy, dx);
     stick.style.transform = `translate(${Math.cos(ang) * len}px, ${Math.sin(ang) * len}px)`;
-    input.x = Math.cos(ang) * (len / maxR);
-    input.y = Math.sin(ang) * (len / maxR);
+    input.x = Math.cos(ang) * mag;
+    input.y = Math.sin(ang) * mag;
   };
 
   // THE STICK'S TOUCHES (b1105jf, the note at touchLive): its zone, which touches are its own, which one drives.
@@ -3618,11 +3645,6 @@ function setupHUD() {
     const el = t.target;   // (the empty screen, the ring, or a thing since gone — the loading screen, a menu; a control keeps its own touch)
     t.joy = (el === renderer.domElement || joy.contains(el) || !el?.isConnected)
       && Math.hypot(t.x0 - (r.left + r.width / 2), t.y0 - (r.top + r.height / 2)) <= r.width / 2 * JOY_ZONE_SCALE;
-  };
-  const joyTap = () => {   // (two presses within 240 ms: the sprint, as it always was)
-    const now = performance.now();
-    if (now - lastTapAt < 240) input.boost = true;
-    lastTapAt = now;
   };
   const joyTake = (id, t) => { pointerId = id; pointerIsTouch = true; touchSteeringActive = true; applyStick(t.x, t.y); };
   const joyAdopt = () => {   // (the stick free: the oldest of its touches still down takes it, where that touch stands)
@@ -3639,6 +3661,7 @@ function setupHUD() {
     input.sprintLocked = false;
     input.boost = false;
     input.boostHeld = false;
+    stickSprintSet(false);
     stick.style.transform = 'translate(0px,0px)';
   };
   joyHooks = { adopt: joyAdopt, sync: () => { if (pointerId !== null && pointerIsTouch && !touchLive.has(pointerId)) joyLetGo(); } };
@@ -3646,7 +3669,6 @@ function setupHUD() {
   window.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') {   // a mouse or a pen: on the ring alone, and it takes the stick as it always did
       if (!joy.contains(e.target)) return;
-      joyTap();
       pointerId = e.pointerId; pointerIsTouch = false; touchSteeringActive = true;
       applyStick(e.clientX, e.clientY);
       return;
@@ -3655,7 +3677,6 @@ function setupHUD() {
     if (!t) return;
     joyJudge(t);
     if (!t.joy || pointerId !== null) return;   // (not the stick's; or the stick is held, and this one waits)
-    joyTap();
     joyTake(e.pointerId, t);
   }, { capture: true, signal: hudAbort.signal });
 
@@ -3685,14 +3706,7 @@ function setupHUD() {
         freePovDragStart(e);   // (free pov: dragging the fire button aims the crosshair, the sniper's charge included)
       }
       else if (k === 'step') input.stepTap = true;
-      else if (k === 'boost') {
-        const now = performance.now();
-        const hasDir = Math.hypot(input.x, input.y) > 0.15;
-        if (now - lastSprintTapAt < 260 && hasDir) input.sprintLocked = true;
-        lastSprintTapAt = now;
-        input.boostHeld = true;
-        input.boost = true;
-      } else input[k] = true;
+      else input[k] = true;
       if (k === 'jump') input.jumpDown = true;   // (the button's own held state: the transporters' hold, pads.js — `jump` is a tap online)
       // THE PRESSED LOOK BY HAND (b1105cd, user 2026-11-07: "when the joycon is being held, other buttons on the right side
       // (Target/Fire/Dodge/Sprint/Jump) do not show the pushed down effect"): :active is one element per page, and the finger
@@ -3704,10 +3718,7 @@ function setupHUD() {
     // firing on until the button's next release — b1105cd)
     const release = () => {
       if (k === 'shoot') input.shootHold = false;
-      else if (k === 'boost') {
-        input.boostHeld = false;
-        if (!input.sprintLocked) input.boost = false;
-      } else input[k] = false;
+      else input[k] = false;
       if (k === 'jump') input.jumpDown = false;
       btn.classList.remove('is-down');
     };
@@ -5859,7 +5870,7 @@ function updateChargedBeams(now, dt) {
     // frozen for the whole channel). Mirrors shared tickChargedBeams, whose
     // botSet carries command-mode slots too.
     if (m === state.player && !playerIsBotDriven()) {
-      if (input.boostHeld || input.sprintLocked) { endChargedBeam(m, now); continue; } // sprint cancels
+      if (input.boostHeld || input.sprintLocked) { endChargedBeam(m, now); continue; } // sprint cancels (the key's hold; the stick's sprint does not — it is the beam's aimer here, stickSprintLive)
       if (state.freePov) {
         // FREE POV (user 2026-10-30; mirrors the sim's tickChargedBeams): the channel follows the crosshair at the sweep rate.
         const sd = freePovShotDir();
@@ -6289,7 +6300,7 @@ function updatePlayer(now) {
   // there, held jump is the climb verb and must coexist with locked sprint.
   const jumpBreaksLock = jumpPress && !(state.player.unit.flight && state.player.state.airborne);
   if (dirReleased || jumpBreaksLock || input.stepTap || state.player.state.boost <= 0) input.sprintLocked = false;
-  input.boost = !reloadHeld && (input.boostHeld || input.sprintLocked);   // (no dash out of a held reload)
+  input.boost = !reloadHeld && (input.boostHeld || stickSprintLive() || input.sprintLocked);   // (no dash out of a held reload; stickSprintLive: the stick's head past its ring, b1105mo)
 
   const forward = new THREE.Vector3();
   camera.getWorldDirection(forward);
@@ -9254,7 +9265,7 @@ function buildOnlineInputFrame() {
   ) {
     input.sprintLocked = false;
   }
-  input.boost = input.boostHeld || input.sprintLocked;
+  input.boost = input.boostHeld || stickSprintLive() || input.sprintLocked;   // (stickSprintLive: the stick's head past its ring, b1105mo — the frame's `boost`, as the button's hold was)
 
   return {
     moveX: move.x,
@@ -9470,7 +9481,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mn 11-29';
+const CLIENT_BUILD_TAG = 'b1105mo 11-29';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -13044,7 +13055,7 @@ function showGuidePopup() {
 
           <h4>Controls</h4>
           <ul>
-            <li>Phone: the stick on the left moves you. The buttons fire, sprint, dodge, jump and switch target.</li>
+            <li>Phone: the stick on the left moves you. Drag it past its ring to sprint. The buttons fire, dodge, jump and switch target.</li>
             <li>PC: move W A S D or the arrow keys · fire J · sprint K or Shift · dodge L, Q or right-click · jump Space · switch target U · point of view T · map R · ally command E · Shooter or Command V.</li>
           </ul>
 
@@ -22805,7 +22816,7 @@ function animate() {
       updateDyingBulletTrails(now);
     } else if (state.running) {
       syncKeyboardMovement();
-      const playerSprintHeld = !!(input.boostHeld || input.sprintLocked);
+      const playerSprintHeld = !!(input.boostHeld || stickSprintLive() || input.sprintLocked);
       getAllFighters().forEach((m) => {
         // Spectator: the player-slot unit is a bot — the human's sprint key
         // must not cancel its sniper charge.
