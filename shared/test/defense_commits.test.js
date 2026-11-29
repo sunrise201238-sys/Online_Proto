@@ -1,78 +1,121 @@
-// Defense's commits by trigger (nbrain.js BOT_DEFENSE_*_MS; user 2026-11-04, "Change these four from 1500ms to 1000ms." — 1,500 ms
-// from 2026-11-01, "change these three to 1,500 ms (keep their categories)"): a hit commits 1,000 ms, a hit while the locked
-// enemy's sniper charges commits 1,000 ms, and the anti-glint dodge's follow-through runs 1,000 ms past the step's end. One hit's
-// whole Defense is the hit's 350 ms evade window — every tick of it re-arms the commit — and then the commit: about 1.35 s on open
-// ground. And all three runs stay across the line the whole
-// way (user 2026-11-01, "all staying vertical"): the bot circles the enemy at the distance it had, every step within a few degrees
-// of the perpendicular, instead of a straight line that drifts 28-34 degrees off and some 14 u out. Plain Field, the bot 120 u
-// from a still enemy.
+// THE DEFENSE DODGE (nbrain.js BOT_DEFENSE_SPRINT_MS; b1105mv, user 2026-11-29: "when hit, instead of defense sprint, change it to
+// defense dodge", "dodge vertically to enemy for 1 time, then sprint vertically for 0.5sec", "If the dodge is still in cool down at the
+// moment, just skip it and go for the 0.5sec vertical sprint", "Both shooter mode/command mode ... no mode differentiate", and of the
+// anti-glint dodge's follow-through, "Yes, 0.5sec"). A fresh hit sends one command: the dodge across the locked target's line where the
+// dodge is ready, then the run across the line 0.5 s past the dodge's end; with the dodge cooling, the run alone, 0.5 s from the hit.
+// Every fresh hit sends it again. A hit under the locked sniper's charge is a hit like any other, the anti-glint dodge's follow-through
+// runs 0.5 s past its step, and a unit under a move order does all of it the same way (until b1105mv: the hit's 350 ms window, every tick
+// re-arming 1 s, about 1.35 s on open ground; the follow-through 1 s; an ordered unit's three 0.3 s). And every run stays across the
+// line (user 2026-11-01, "all staying vertical"): the bot circles the enemy at the distance it had, every step within a few degrees of
+// the perpendicular. Plain Field, the bot 120 u from a still enemy.
 import '../tools/maps/arena_files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../src/sim/constants.js';
-import { createMatchState, tickMatch, tickBot, emptyInput, TICK_RATE_MS, TICK_DT } from '../src/sim/index.js';
+import { createMatchState, tickMatch, tickBot, emptyInput, setMoveOrder, TICK_RATE_MS, TICK_DT, STEP_DURATION_MS, STEP_COOLDOWN_MS } from '../src/sim/index.js';
 import { pickBotTargetId } from '../src/sim/ai.js';
 import { reloadHolds } from '../src/sim/actions.js';
 
 const withDrain = (fn) => { const sw = C.PT; const was = sw?.infiniteBoost; if (sw) sw.infiniteBoost = false; try { return fn(); } finally { if (sw) sw.infiniteBoost = was; } };   // (the PT site's switch, where the tree has one)
+const RUN = 500;
 
-function duel() {
+function duel({ ordered = false } = {}) {
   const m = createMatchState({ mapKey: 'arena1', p1UnitKey: 'unit1', p2UnitKey: 'unit1', startTime: 1000, mode: '1v1' });
   const p1 = m.fighters.p1, p2 = m.fighters.p2;
   p1.pos.x = -60; p1.pos.z = 0; p2.pos.x = 60; p2.pos.z = 0; p1.hp = 1e9; p2.hp = 1e9; p1.botControlled = true; p1.targetId = 'p2';
   let now = 1000;
   const tick = (before) => { now += TICK_RATE_MS; before?.(now); tickBot(m, 'p1', now); tickMatch(m, { p2: emptyInput() }, now, TICK_DT, ['p1']); m.events.length = 0; return now; };
   for (let i = 0; i < 40; i += 1) tick();   // (settled into its pursuit)
-  return { m, p1, p2, tick };
+  if (ordered) assert.ok(setMoveOrder(m, 'p1', -60, -100, 0), 'a move order stands');   // (Command mode's travel: the order changes nothing here)
+  return { m, p1, p2, tick, now: () => now };
+}
+// the dodge's line against the locked target's: |cos| of the angle between them (0 = straight across)
+const acrossLine = (p1, p2) => { const dx = p1.stepToX - p1.stepFromX, dz = p1.stepToZ - p1.stepFromZ, lx = p1.stepFromX - p2.pos.x, lz = p1.stepFromZ - p2.pos.z; return Math.abs(dx * lx + dz * lz) / (Math.hypot(dx, dz) * Math.hypot(lx, lz)); };
+// ticks until Defense ends; the time it ended
+const runOut = (p1, tick) => { for (let i = 0; i < 400; i += 1) { const now = tick(); if (p1.botState !== 'defense') return now; } return null; };
+
+for (const ordered of [false, true]) {
+  const who = ordered ? 'a unit under a move order' : 'a bot';
+  test(`the defense dodge: ${who} hit with its dodge ready dodges across the locked target's line, then runs 0.5 s past the dodge`, () => withDrain(() => {
+    const { p1, p2, tick } = duel({ ordered });
+    let hitAt = null;
+    tick((now) => { hitAt = now; p1.lastHitAt = now; });
+    assert.equal(p1.botState, 'defense', 'the hit starts Defense');
+    assert.equal(p1.stepStartAt, hitAt, 'the dodge on the hit\'s tick');
+    assert.equal(p1.stepUntil - hitAt, STEP_DURATION_MS);
+    assert.ok(acrossLine(p1, p2) < 0.01, `across the line (|cos| ${acrossLine(p1, p2).toFixed(3)})`);
+    assert.equal(p1.botDefenseUntil - p1.stepUntil, RUN, 'the run, 0.5 s past the dodge');
+    const end = runOut(p1, tick);
+    assert.ok(end != null && Math.abs(end - (hitAt + STEP_DURATION_MS + RUN)) <= 2 * TICK_RATE_MS, `Defense ran ${end - hitAt} ms: the dodge and the run`);
+  }));
+  test(`the defense dodge: ${who} hit with its dodge cooling runs 0.5 s from the hit, no dodge; a hit inside the run restarts it`, () => withDrain(() => {
+    const { p1, tick } = duel({ ordered });
+    let hitAt = null;
+    tick((now) => { hitAt = now; p1.stepCooldownUntil = now + 5000; p1.lastHitAt = now; });
+    assert.equal(p1.botState, 'defense', 'the hit starts Defense');
+    assert.ok(!(p1.stepUntil > hitAt), 'no dodge');
+    assert.equal(p1.botDefenseUntil - hitAt, RUN, 'the run alone');
+    let second = null;
+    for (let i = 0; i < 18; i += 1) tick();   // (some 0.3 s on)
+    tick((now) => { second = now; p1.lastHitAt = now; });
+    assert.equal(p1.botDefenseUntil - second, RUN, 'the second hit restarts the run');
+    const end = runOut(p1, tick);
+    assert.ok(end != null && Math.abs(end - (second + RUN)) <= 2 * TICK_RATE_MS, `Defense ran on to ${end - second} ms past the second hit`);
+  }));
+  test(`the defense dodge: ${who} — the anti-glint dodge's follow-through runs 0.5 s past the step's end`, () => withDrain(() => {
+    const { p1, p2, tick } = duel({ ordered });
+    let stepped = false;
+    for (let i = 0; i < 200 && !stepped; i += 1) {
+      const su = p1.stepUntil ?? 0;
+      const now = tick(() => { p2.sniperChargeTargetId = 'p1'; p2.sniperChargeUntil = 1000 + 3000 + 40 * TICK_RATE_MS; });
+      if ((p1.stepUntil ?? 0) > su && p1.stepUntil > now) stepped = true;
+    }
+    assert.ok(stepped, 'the bot dodged the glint');
+    assert.equal(p1.botState, 'defense', 'the dodge hands over to Defense');
+    assert.equal(p1.botDefenseUntil - p1.stepUntil, RUN, 'the follow-through past the step');
+  }));
 }
 
-test('Defense commit: a hit commits 1,000 ms, and one hit\'s whole Defense is the 350 ms evade window and then the commit', () => withDrain(() => {
-  const { p1, tick } = duel();
-  let hitAt = null;
-  tick((now) => { hitAt = now; p1.lastHitAt = now; });
-  assert.equal(p1.botState, 'defense', 'the hit starts Defense');
-  assert.equal(p1.botDefenseUntil - hitAt, 1000, 'the commit at the hit');
-  let end = null;
-  for (let i = 0; i < 300 && end == null; i += 1) { const now = tick(); if (p1.botState !== 'defense') end = now; }
-  assert.ok(end != null, 'Defense ends');
-  const ran = end - hitAt;
-  assert.ok(ran >= 350 + 1000 - 2 * TICK_RATE_MS && ran <= 350 + 1000 + 2 * TICK_RATE_MS, `one hit's Defense ${ran} ms (the window, then the commit)`);
-}));
-
-test('Defense commit: a hit while the locked enemy\'s sniper charges at the bot commits 1,000 ms', () => withDrain(() => {
+test('the defense dodge: a hit while the locked enemy\'s sniper charges at the bot is a hit like any other', () => withDrain(() => {
   const { p1, p2, tick } = duel();
   let hitAt = null;
   tick((now) => { hitAt = now; p2.sniperChargeTargetId = 'p1'; p2.sniperChargeUntil = now + 3000; p1.lastHitAt = now; });
   assert.equal(p1.botState, 'defense', 'the hit starts Defense');
-  assert.equal(p1.botDefenseUntil - hitAt, 1000, 'the sniper-charge commit at the hit');
+  assert.equal(p1.stepStartAt, hitAt, 'the dodge');
+  assert.equal(p1.botDefenseUntil - p1.stepUntil, RUN, 'the run past it');
 }));
 
-test('Defense commit: the anti-glint dodge\'s follow-through runs 1,000 ms past the step\'s end', () => withDrain(() => {
-  const { p1, p2, tick } = duel();
-  let stepped = false;
-  for (let i = 0; i < 200 && !stepped; i += 1) {
-    const su = p1.stepUntil ?? 0;
-    const now = tick((t) => { p2.sniperChargeTargetId = 'p1'; p2.sniperChargeUntil = 1000 + 3000 + 40 * TICK_RATE_MS; });
-    if ((p1.stepUntil ?? 0) > su && p1.stepUntil > now) stepped = true;
-  }
-  assert.ok(stepped, 'the bot dodged the glint');
-  assert.equal(p1.botState, 'defense', 'the dodge hands over to Defense');
-  assert.equal(p1.botDefenseUntil - p1.stepUntil, 1000, 'the follow-through past the step');
+test('the defense dodge: the dodge\'s line is in the data while it runs and back to 0 once it is over; its cooldown stays', () => withDrain(() => {
+  const { m, p1, tick } = duel();
+  let hitAt = null;
+  tick((now) => { hitAt = now; p1.lastHitAt = now; });
+  assert.ok(p1.stepFromX !== 0 && p1.stepToX !== 0 && p1.stepStartAt === hitAt, 'the line while the dodge runs');
+  for (let i = 0; i < 25; i += 1) tick();   // (past the dodge's 300 ms)
+  assert.equal(p1.stepUntil, 0);
+  for (const k of ['stepFromX', 'stepFromZ', 'stepToX', 'stepToZ', 'stepStartAt']) assert.equal(p1[k], 0, k);
+  assert.equal(p1.stepCooldownUntil, hitAt + STEP_COOLDOWN_MS, 'the cooldown stays: the gate and the HUD\'s ring read it');
+  // (a player's dodge the same: applyInput's, ticked by tickStep)
+  const f = m.fighters.p2; let now = 20000;
+  const press = { ...emptyInput(), stepTap: true, moveX: 1 };
+  tickMatch(m, { p2: press }, now, TICK_DT, ['p1']);
+  assert.ok(f.stepUntil > now && f.stepFromX !== 0);
+  for (let i = 0; i < 25; i += 1) { now += TICK_RATE_MS; tickMatch(m, { p2: emptyInput() }, now, TICK_DT, ['p1']); }
+  for (const k of ['stepFromX', 'stepFromZ', 'stepToX', 'stepToZ', 'stepStartAt', 'stepUntil']) assert.equal(f[k], 0, `the player's ${k}`);
 }));
 
-// The run's geometry: from its start (the hit, or the dodge's step end) to its end, every step's angle off the perpendicular of the
-// line from the enemy (after the first two ticks, while the legs turn), and the distance to the enemy at the start and the end.
+// The run's geometry: from its start (the dodge's end) to its end, every step's angle off the perpendicular of the line from the enemy
+// (after the first two ticks, while the legs turn), and the distance to the enemy at the start and the end.
 function runGeometry(kind) {
   const { p1, p2, tick } = duel();
-  let from = null, stepEnd = null, d0 = null, d1 = null, worst = 0, n = 0, ended = false;
+  let from = null, stepEnd = null, d0 = null, d1 = null, worst = 0, n = 0, ended = false, hit = false;
   for (let i = 0; i < 400 && !ended; i += 1) {
     const before = { x: p1.pos.x, z: p1.pos.z };
     const now = tick((t) => {
       const charging = kind !== 'hit' && (kind !== 'dodge' || stepEnd == null || t < stepEnd + 50);
       if (charging) { p2.sniperChargeTargetId = 'p1'; p2.sniperChargeUntil = 1000 + 3000 + 40 * TICK_RATE_MS; } else p2.sniperChargeTargetId = null;
-      if (kind !== 'dodge' && from == null) { from = t; p1.lastHitAt = t; }
+      if (kind !== 'dodge' && !hit) { hit = true; p1.lastHitAt = t; }
     });
-    if (kind === 'dodge' && stepEnd == null && (p1.stepUntil ?? 0) > now) { stepEnd = p1.stepUntil; from = stepEnd; }
+    if (stepEnd == null && (p1.stepUntil ?? 0) > now) { stepEnd = p1.stepUntil; from = stepEnd; }
     if (from == null || now <= from) continue;
     if (p1.botState !== 'defense') { if (d0 != null) { d1 = Math.hypot(p1.pos.x - p2.pos.x, p1.pos.z - p2.pos.z); ended = true; } continue; }
     if (d0 == null) d0 = Math.hypot(before.x - p2.pos.x, before.z - p2.pos.z);
@@ -81,13 +124,14 @@ function runGeometry(kind) {
     const lx = before.x - p2.pos.x, lz = before.z - p2.pos.z, ll = Math.hypot(lx, lz);
     if (n > 2 && ml > 0.05) worst = Math.max(worst, Math.asin(Math.min(1, Math.abs((mvx * lx + mvz * lz) / (ml * ll)))) * 180 / Math.PI);
   }
-  return { ended, worst, d0, d1, n };
+  return { ended, worst, d0, d1, n, dodged: stepEnd != null };
 }
 
 for (const [kind, label] of [['hit', 'one hit'], ['sniper', 'a hit under the locked sniper\'s charge'], ['dodge', 'the anti-glint dodge\'s follow-through']]) {
-  test(`Defense stays across the line: ${label} — every step within 5 degrees of the perpendicular, the distance kept within 4 u`, () => withDrain(() => {
+  test(`Defense stays across the line: ${label} — the dodge, then every step of the run within 5 degrees of the perpendicular, the distance kept within 4 u`, () => withDrain(() => {
     const g = runGeometry(kind);
-    assert.ok(g.ended && g.n > 60, `a whole run (${g.n} ticks)`);
+    assert.ok(g.dodged, 'the dodge went first');
+    assert.ok(g.ended && g.n >= RUN / TICK_RATE_MS - 2, `a whole run (${g.n} ticks)`);
     assert.ok(g.worst <= 5, `off the perpendicular at most ${g.worst.toFixed(1)} degrees`);
     assert.ok(Math.abs(g.d1 - g.d0) <= 4, `distance ${g.d0.toFixed(1)} -> ${g.d1.toFixed(1)} u`);
   }));

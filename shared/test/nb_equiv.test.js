@@ -62,7 +62,14 @@ import { tickBot as tickNew } from '../src/sim/ai.js';
 // brain as by the live one, like every knob of that file — a new width parts nothing here and asks for no re-freeze (user: "i might
 // want to change the normal brain lock range band to +-25 in the future. make sure it won't take long when i ask to implement that").
 // The logic is untouched: the seven matches played equal to the b1105jc references after the change.
-import { tickBot as tickOld } from './ai_b1105jd_ref.js';
+// Re-frozen at b1105mv (2026-11-29): a fresh hit sends the defense dodge, every mode alike: the dodge across the locked target's
+// line where the dodge is ready, then the run across the line 0.5 s past the dodge; with the dodge cooling, the run alone, 0.5 s from
+// the hit; the anti-glint dodge's follow-through 0.5 s (nbrain.js BOT_DEFENSE_SPRINT_MS; user: "when hit, instead of defense sprint,
+// change it to defense dodge", and of the follow-through, "Yes, 0.5sec"); play altered by design. Against the b1105jd references all
+// seven matches parted at their first hit or glint: six on the tick after the first hit landed, the bot dodging where the old one
+// ran (arena1 0.05 s, lobby 0.53 s, factory 2.34 s, flashpoint 2.75 s, station 3.23 s, airport 16.86 s), and Streets (arena2 unit3
+// vs unit1) at 7.54 s, the anti-glint dodge's follow-through ending 500 ms sooner. The rule itself is defense_commits.test.js.
+import { tickBot as tickOld } from './ai_b1105mv_ref.js';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0;

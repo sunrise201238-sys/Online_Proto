@@ -54,7 +54,10 @@ import { tickBot as tickNew } from '../src/sim/ai.js';
 // brain — and with that one value left out of the comparison all seven played equal after the change, to the last tick.
 // Re-frozen at b1105jd (2026-11-17) with the plain brain's references (the band's half-width a number of constants.js, read there by
 // the frozen brain too, nb_equiv.test.js): the seven matches played equal to the b1105jc references after the change.
-import { tickBot as tickOld } from './ai_b1105jd_ref.js';
+// Re-frozen at b1105mv (2026-11-29) with the plain brain's references (the defense dodge, nb_equiv.test.js; user: "SD brain wouldn't
+// be affected unless the normal brain is called out when it is needed during the game"): under the Sudden Death brain the plain
+// brain's states stand parked, and the seven matches played equal to the b1105jd references after the change.
+import { tickBot as tickOld } from './ai_b1105mv_ref.js';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0;

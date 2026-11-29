@@ -1,4 +1,4 @@
-// FROZEN at b1105jd for the bots' equivalence tests (nb_equiv.test.js, sdbrain_equiv.test.js): a copy of
+// FROZEN at b1105mv for the bots' equivalence tests (nb_equiv.test.js, sdbrain_equiv.test.js): a copy of
 // shared/src/sim/nbrain.js with its imports pointed at the live sim and at the other frozen copies. Not edited by hand;
 // re-frozen with the build whose play it must match (shared/tools/freeze_refs.py).
 // THE PLAIN BRAIN (Health Point mode) — one module for both hosts (owner
@@ -39,7 +39,7 @@ import { segmentHitsObstacle, groundHeightAt, walkFloorTo, unitOverlapsObstacle,
 import { findPathOnGrid, findFiringPath, findHiddenSpot, smoothPath } from '../src/sim/navgrid.js';
 import { DEFAULT_BOOST_SCALE, SURFACE_STEP_HEIGHT, JUMP_RISE_MIN, GROUND_BASE_Y, BOOST_MOVE_SPEED, WALK_SPEED, MOMENTUM_STANDARD, SNIPER_CANCEL_MIN_CHARGE_MS, MANDATED_JUMP_MIN_BOOST, HIT_RADIUS_NORMAL, BOT_FIRING_SEARCH_REACH, ALLY_TACTIC_PUSH, BOT_BAND_HALF_WIDTH } from '../src/sim/constants.js';
 import { botMayFire, botNoteShot, botClearFireRule } from '../src/sim/bloom.js';
-import { sdBrainTick, silhouetteSeenFrom } from './sdbrain_b1105jd_ref.js';
+import { sdBrainTick, silhouetteSeenFrom } from './sdbrain_b1105mv_ref.js';
 import { hitStunMoveScale } from '../src/sim/movement.js';
 import { tacticOf, tacticSettle } from '../src/sim/tactic.js';
 
@@ -81,28 +81,27 @@ function botEscapeSprint(me) {
 // A fresh hit forces an evade for this long (so taking damage always provokes a
 // relocate, even if the shot landed at the edge of the fire window).
 const BOT_HIT_EVADE_MS = 350;
-// DEFENSE'S COMMITS, by trigger (user 2026-11-04, "Change these four from 1500ms to 1000ms."; 1,500 ms from 2026-11-01, user:
-// "change these three to 1,500 ms (keep their categories)"): how long the
-// escape sprint across the locked target's line runs at least — after a hit (350 ms until then), after a hit while the locked
-// enemy's sniper charges (600 ms), and on after the anti-glint dodge's step (520 ms). Every tick of the hit's evade window above
-// re-arms the commit, so one hit's Defense runs that window and then the commit, about 1.35 s on open ground. The whole run stays
-// across the line (the movement branch's every-tick perpendicular, user 2026-11-01 "all staying vertical"): the bot circles its
-// reference enemy at the distance it had. Reaching cover still ends it early (the tuck, the peek). The dodge's follow-through runs
-// with the Sudden Death brain on too: its legs are the plain Defense's for the step and the commit.
+// THE DEFENSE DODGE (b1105mv; user 2026-11-29: "when hit, instead of defense sprint, change it to defense dodge", "dodge vertically to
+// enemy for 1 time, then sprint vertically for 0.5sec", "If the dodge is still in cool down at the moment, just skip it and go for the
+// 0.5sec vertical sprint ... keep the mechanics light weighted", "Both shooter mode/command mode (whether there is a assigned area or
+// not). So there would be no mode differentiate."; and of the anti-glint dodge's follow-through, "Yes, 0.5sec"). A fresh hit sends
+// one command: the dodge across the locked target's line, the way the run goes, where the dodge is ready (actions.js tryStartStep:
+// its cooldown, its cost), and then the run across the line for BOT_DEFENSE_SPRINT_MS from the dodge's end; with the dodge still
+// cooling, the run alone from the hit. A hit while the locked enemy's sniper charges is a hit like any other. Every fresh hit sends
+// the command again: a hit inside the run restarts its 0.5 s, and the dodge goes again once it is ready. The anti-glint dodge's
+// follow-through runs the same BOT_DEFENSE_SPRINT_MS past its step. No order changes either: the ordered unit's 0.3 s (b1105bt) is
+// gone, and the hit's evade window (BOT_HIT_EVADE_MS) keeps the state in Defense meanwhile but no longer re-arms the run. Until
+// b1105mv a hit ran the 350 ms window and then 1 s (an ordered unit 0.3 s), every tick of the window re-arming the commit, about
+// 1.35 s on open ground; the follow-through 1 s (0.3 s). Unchanged: the whole run stays across the line (the movement branch's
+// every-tick perpendicular, user 2026-11-01 "all staying vertical"), reaching cover still ends it early (the tuck, the peek), and a
+// bot's dodge is the step lerp's (the brain sits it out, firing included). The follow-through runs with the Sudden Death brain on
+// too (its legs are the plain Defense's for the step and the run); a hit there is a death, so the hit's command never runs in it.
+// Assessed before the build (bot pools on the random map list, 1v1 and 2v2): a match 18% longer, hits taken 20% fewer, a team
+// with the dodge winning 62 to 65% against one without; the server's tick 6 to 14% lighter.
 // The stuck-triggered commit is vestigial: a stuck bot goes to the Maze (since 2026-08-08), and Defense is entered only under
-// fire, where the hit's commit replaces the stuck one on its first tick.
-const BOT_DEFENSE_HIT_MS = 1000;
-const BOT_DEFENSE_SNIPER_MS = 1000;
+// fire, where the hit's command replaces the stuck one on its first tick.
+const BOT_DEFENSE_SPRINT_MS = 500;
 const BOT_DEFENSE_STUCK_MS = 1000;
-const BOT_DEFENSE_DODGE_FOLLOW_MS = 1000;
-// THE ORDERED UNIT'S SHORT DEFENSE (b1105bt, 2026-11-07; user: "In command mode, when a unit is given an assigned location, change these
-// 4 durations from 1sec to 0.3sec for that assigned unit", then "Both" (the way there and the 40 s guard) and "No. Keep SD brain
-// untouched"): while a unit holds a move order (command.js setMoveOrder, its travel and its anchor alike) the four commits above run
-// BOT_DEFENSE_CMD_MOVE_MS, so the escape across the line hands the frame back to the order sooner (the command driver waits out a
-// Defense: command.js commandReflexActive). A lock-only order, a unit without orders and Sudden Death keep them as they are. Assessed
-// before the build (a Command unit ordered to the enemy's spawn under an unkillable machine gun, 8 runs a map): the time in Defense
-// 20 to 40% shorter, the units that arrived there sooner (21 to 13 s, 25 to 17 s), more damage taken on the way.
-const BOT_DEFENSE_CMD_MOVE_MS = 300;
 // Anti-sniper humanization: the bot rolls its reaction PER CHARGE  — a defensive mixed strategy against the sniper's
 // own 50/50 snap/hold coin flip. The slow roll is charger-aware:
 //   ANTI-ARU (bullet snipers): 50% react at 400 ms (i-frames ~400-712 cover
@@ -229,7 +228,10 @@ const BOT_JUMP_HEIGHT_DIFF = 2.5;
 // glass/walls) reads this many units FARTHER than it really is, so a visible
 // enemy wins the lock unless the blocked one is drastically closer. The
 // margin keeps the current lock unless a rival clearly beats it (no flicker).
-export const BOT_TARGET_BLOCKED_PENALTY = 50;
+// 150 units, 37.5 m (b1105kx, user 2026-11-24, told that an enemy behind a wall or an object counts 50 units farther: "make the +50 to +150 instead. PT
+// and 9.9 (online and offline)."); 50, 12.5 m, from the first day until then. One number for the server's bots (ai.js pickBotTargetId) and the
+// offline client's (main.js reads it from here).
+export const BOT_TARGET_BLOCKED_PENALTY = 150;
 export const BOT_TARGET_SWITCH_MARGIN = 6;
 
 // --- Elevation-kiting tunables ---
@@ -262,6 +264,12 @@ const BOT_WAYPOINT_ADVANCE_RADIUS = 1.5;
 // slab's rise; more is another storey, and a distance measured in the plan (x, z) alone says nothing about reaching it. The
 // vertical stack, the regained sight, the in-band arrival and the final waypoint all ask it (2026-11-03, b1102s).
 const BOT_SAME_FLOOR_RISE = 2.5;
+// ANOTHER STOREY (b1105li): a waypoint whose floor is this far over or under the floor the body stands on is on another
+// storey — more than any step, kerb, box top or ramp's rise within the waypoint's radius (a 56 degree ramp, the steepest the
+// readings keep as a floor, rises 2.2 units in the radius's 1.5), less than the least room a body has under a slab (7 units and
+// more). Wider than BOT_SAME_FLOOR_RISE on purpose: this one stops the follower at a waypoint, and a body that stands on a
+// thing's top beside its waypoint must still be let past it.
+const BOT_WAYPOINT_STOREY = 6;
 // How far out the bot scans for a ledge to perch on, and how close it has to
 // get to that ledge (or to a drop edge) before it commits the jump.
 const BOT_PERCH_SEEK_RADIUS = 24;
@@ -488,7 +496,13 @@ function findHighGroundPerch(px, pz, myFloorY, surfaces, obstacles, searchRadius
 // that just lead into a wall or don't actually descend. Returns a unit
 // vector toward that edge plus the distance to it, or null if the bot isn't
 // on a droppable surface.
-function findDescentDirection(px, pz, myFloorY, surfaces, obstacles, awayX, awayZ) {
+// NOT PAST THE ENEMY (`notUnder`, the enemy's floor; b1105li, user 2026-11-26, District's east tower): the hop is a way down
+// to the enemy's ground, and an edge whose drop ends farther under the enemy's floor than a jump climbs back
+// (BOT_CLIMB_MAX_RISE) is no way to it. On the tower's stairs, a metre over its enemy's storey and in sight of it, the bot's
+// one edge with lower ground beyond it was the window's — 33 m down to the street; it hopped out, came back up by the ladder
+// and down the stairs, and hopped out again, for as long as the match ran. Such an edge is passed over now: the bot walks on
+// at its enemy, and the router has the rest. (A drop a jump climbs back from stands: Station's tracks between two platforms.)
+function findDescentDirection(px, pz, myFloorY, surfaces, obstacles, awayX, awayZ, notUnder = null) {
   let deck = null;
   const cands = obstaclesNearPoint(surfaces, px, pz, 0, _perchScratch);   // (the floors under the point, in the list's order: the first that fits, as before)
   for (let i = 0; i < cands.length; i++) {
@@ -511,7 +525,9 @@ function findDescentDirection(px, pz, myFloorY, surfaces, obstacles, awayX, away
   let bestScore = -Infinity;
   for (let i = 0; i < edges.length; i++) {
     const e = edges[i];
-    if (groundHeightAt(e.probeX, e.probeZ, surfaces, myFloorY + 50) > lowerY) continue;
+    const land = groundHeightAt(e.probeX, e.probeZ, surfaces, myFloorY + 50);
+    if (land > lowerY) continue;
+    if (notUnder != null && land < notUnder - BOT_CLIMB_MAX_RISE) continue;   // (the drop would end under the enemy's floor, past a jump's climb back)
     if (unitOverlapsObstacle(e.probeX, probeY, e.probeZ, obstaclesNearPoint(obstacles, e.probeX, e.probeZ, 4))) continue;
     const score = (e.x * awayX + e.z * awayZ) - e.edgeDist * 0.03;
     if (score > bestScore) {
@@ -549,8 +565,6 @@ function botTryJumpSurvival(host) {
 
 export function nbBrainTick(host) {
   const { now, me, pos, vel, grounded, unit, opp, enemies, obstacles, surfaces, grid, eyeUp, muzzleUp, mode, sd } = host;
-  // (b1105bt) a Defense commit under a move order runs BOT_DEFENSE_CMD_MOVE_MS, outside Sudden Death
-  const defMs = (ms) => ((!sd && host.cmd && host.cmd.move) ? BOT_DEFENSE_CMD_MOVE_MS : ms);
   // THE LADDER'S GOAL (ladder.js botLadderGoal; b1105b): a goal lives one tick — the Maze follower below sets it on the tick it
   // walks the bot at a ladder's end, and nothing else renews it, so a bot that dropped its route, or was taken by Defense,
   // passes a ladder's foot without mounting (ladderBotStep mounts on the goal alone). Under a standing move order the command
@@ -599,9 +613,8 @@ export function nbBrainTick(host) {
   // wins; one step per charge, one schedule at a time — a charge that
   // overlaps a pending/spent dodge gets its own dodge only after the first
   // charge resolves. The schedule survives the glint vanishing so a
-  // late/full-charge shot is still covered. `sniperCharging` (locked-target
-  // charge) keeps driving the regular Defense durations below unchanged.
-  const sniperCharging = chargers.some((c) => c.id === opp.id);
+  // late/full-charge shot is still covered. (A hit under the locked target's charge ran a Defense commit of its own until b1105mv;
+  // since THE DEFENSE DODGE it is a hit like any other.)
   let glintThreat = null;
   for (const f of chargers) {
     if (!glintThreat || f.chargeStartAt < glintThreat.chargeStartAt) glintThreat = f;
@@ -634,7 +647,7 @@ export function nbBrainTick(host) {
   // never moves and her bot never knew it was hit; user 2026-10-23.)
   if ((me.lastHitAt ?? 0) > (me.botPrevHitAt ?? 0)) me.botGlintStepAt = null;
 
-  // The dodge comes due: one i-frame step, then a BOT_DEFENSE_DODGE_FOLLOW_MS sprint (1,500 ms; 520 before 2026-11-01) the same
+  // The dodge comes due: one i-frame step, then a BOT_DEFENSE_SPRINT_MS sprint (500 ms since b1105mv; 1,000, 1,500 and 520 before) the same
   // way round, across the attacker's line all the way (the movement branch turns it with the line; the guess/schedule is spent
   // either way). SURVIVAL EXEMPTION
   // (like Defense): gates at the raw step cost only — tryStartStep enforces
@@ -667,13 +680,13 @@ export function nbBrainTick(host) {
       }
       if (host.startStep(sdx, sdz)) {
         // "Dodge + sprint": after the i-frame step ends, keep sprinting across
-        // the attacker's line for BOT_DEFENSE_DODGE_FOLLOW_MS via a Defense commit (REPLACES any prior
+        // the attacker's line for BOT_DEFENSE_SPRINT_MS via a Defense commit (REPLACES any prior
         // Defense countdown by design — live triggers re-arm it afterwards).
         me.botState = 'defense';
         me.botStateEnteredAt = now;
         me.botDefenseDirX = sdx; me.botDefenseDirZ = sdz;
         me.botDefenseDirAt = now;
-        me.botDefenseUntil = me.stepUntil + defMs(BOT_DEFENSE_DODGE_FOLLOW_MS);
+        me.botDefenseUntil = me.stepUntil + BOT_DEFENSE_SPRINT_MS;   // (THE DEFENSE DODGE, b1105mv: 0.5 s, ordered or not)
         me.botDefenseRefId = glintAtk ? glintAtk.id : opp.id;   // (the follow-through stays across this enemy's line: the movement branch)
         me.botDefenseRefLife = (glintAtk ?? opp).invulnerableUntil;   // (this life of it: a respawn stamps a new one)
         me.botDefenseInCover = false;
@@ -703,10 +716,10 @@ export function nbBrainTick(host) {
 
   // THE ALLY TACTIC (tactic.js; b1105gq): what a classic player called to this bot teammate, read off its command entry — 'push'
   // (FORWARD: the band below ALLY_TACTIC_PUSH nearer), 'hide' (BACK OFF: the Hide stance, further down) or none. Whenever it
-  // changed since the brain last looked — an order, a take-back, its time run out — a Maze route starts afresh (the re-commit
+  // changed since the brain last looked — an order, a take-back, a wipe (no clock ends a call, b1105jn) — a Maze route starts afresh (the re-commit
   // below): it was planned to a firing spot inside the band as it stood. The Sudden Death brain takes no tactic.
-  const tacticChanged = tacticSettle(host.cmd ?? null, now);
-  const tactic = sd ? null : tacticOf(host.cmd ?? null, now);
+  const tacticChanged = tacticSettle(host.cmd ?? null);
+  const tactic = sd ? null : tacticOf(host.cmd ?? null);
   // Range band centers ON the lock range: sweet spot = lockRange exactly,
   // edges ±BOT_BAND_HALF_WIDTH (constants.js: the band's width is that one number). The bot hovers right at the red-lock boundary — drifting past
   // it briefly is fine, the Engage pull immediately corrects back. One
@@ -946,7 +959,7 @@ export function nbBrainTick(host) {
       resetBotHideFields(me);
     }
   } else if (!defenseLive) {
-    // (A live Defense keeps its frames here — the anti-glint dodge's follow-up (BOT_DEFENSE_DODGE_FOLLOW_MS),
+    // (A live Defense keeps its frames here — the anti-glint dodge's follow-up (BOT_DEFENSE_SPRINT_MS),
     // a hit's commit already running when the stance began, or the no-cover escape; the hide resumes after.)
     // Nearest first: eyes[0] is the threat the pacing steers away from.
     const hideEnemies = enemies.slice().sort((a, b) =>
@@ -1595,9 +1608,10 @@ export function nbBrainTick(host) {
       me.botDefenseDirAt = now;
       me.botDefenseRefId = opp.id;
       me.botDefenseRefLife = opp.invulnerableUntil;
-      // A hit runs BOT_DEFENSE_HIT_MS, under the locked sniper's charge BOT_DEFENSE_SNIPER_MS (1,500 ms each since 2026-11-01); the
-      // stuck branch is vestigial (BOT_DEFENSE_STUCK_MS: an entry here is a hit's, and the hit's commit replaces it below).
-      me.botDefenseUntil = now + defMs(stuckTriggered ? BOT_DEFENSE_STUCK_MS : (sniperCharging ? BOT_DEFENSE_SNIPER_MS : BOT_DEFENSE_HIT_MS));
+      // A hit runs BOT_DEFENSE_SPRINT_MS from here, and the hit's command below puts its dodge first where the dodge is ready (THE
+      // DEFENSE DODGE, b1105mv); the stuck branch is vestigial (BOT_DEFENSE_STUCK_MS: an entry here is a hit's, and the hit's command
+      // replaces it below).
+      me.botDefenseUntil = now + (stuckTriggered ? BOT_DEFENSE_STUCK_MS : BOT_DEFENSE_SPRINT_MS);
       me.botDefenseInCover = false;
       me.botDefenseCoverAt = 0;
       me.botDefenseCoverBroken = false;
@@ -1631,7 +1645,7 @@ export function nbBrainTick(host) {
       me.botDefenseDirAt = now;
       me.botDefenseRefId = opp.id;
       me.botDefenseRefLife = opp.invulnerableUntil;
-      me.botDefenseUntil = now + defMs(sniperCharging ? BOT_DEFENSE_SNIPER_MS : BOT_DEFENSE_HIT_MS);
+      me.botDefenseUntil = now + BOT_DEFENSE_SPRINT_MS;
       me.botDefenseInCover = false;
       me.botDefenseCoverAt = 0;
       me.botDefenseCoverBroken = false;
@@ -1647,12 +1661,26 @@ export function nbBrainTick(host) {
       me.botDefenseInCover = false;
       me.botDefenseCoverBroken = true;
     }
-    const minDur = defMs(sniperCharging ? BOT_DEFENSE_SNIPER_MS : BOT_DEFENSE_HIT_MS);
-    if ((me.botDefenseUntil ?? 0) < now + minDur) {
-      me.botDefenseUntil = now + minDur;
-    }
     me.botDefenseRefId = opp.id;   // (a hit's Defense stays across the locked target's line, a dodge's follow-through hit included)
     me.botDefenseRefLife = opp.invulnerableUntil;
+    // THE DEFENSE DODGE (b1105mv, the constants' note): the hit's own command, once per hit (the evade window's other ticks re-arm
+    // nothing). Across the locked target's line, the way the run goes; then the run, BOT_DEFENSE_SPRINT_MS from the dodge's end. The
+    // dodge still cooling (or the body on the target's very spot): the run alone, BOT_DEFENSE_SPRINT_MS from the hit. A run already
+    // longer keeps its end. The step's lerp owns the body from this tick, as the anti-glint dodge's does (the step lifecycle above).
+    if (freshHit) {
+      const hx = pos.x - opp.pos.x, hz = pos.z - opp.pos.z, hl = Math.hypot(hx, hz);
+      if (hl > 1e-6) {
+        let ddx = -hz / hl, ddz = hx / hl;
+        if (ddx * (me.botDefenseDirX ?? sideX) + ddz * (me.botDefenseDirZ ?? sideZ) < 0) { ddx = -ddx; ddz = -ddz; }
+        if (host.startStep(ddx, ddz)) {
+          me.botDefenseDirX = ddx; me.botDefenseDirZ = ddz; me.botDefenseDirAt = now;
+          me.botDefenseUntil = Math.max(me.botDefenseUntil ?? 0, me.stepUntil + BOT_DEFENSE_SPRINT_MS);
+          host.tickStep();
+          return 'step';
+        }
+      }
+      me.botDefenseUntil = Math.max(me.botDefenseUntil ?? 0, now + BOT_DEFENSE_SPRINT_MS);
+    }
     // (THE SUSTAINED-FIRE RE-ALIGN — every 400 ms under fire the perpendicular re-picked, with a pull toward the band so the
     //  chords' outward drift could not spiral the bot out — gave way on 2026-11-01 to the movement branch's every-tick
     //  perpendicular: the run stays across the line for the whole commit, not only under fire, and its chords, a tick long, hold
@@ -1728,7 +1756,7 @@ export function nbBrainTick(host) {
         const up = findHighGroundPerch(pos.x, pos.z, myFloorY, surfaces, obstacles, BOT_PERCH_SEEK_RADIUS);
         if (up && up.dist < BOT_LEDGE_JUMP_REACH && hopAllowed(up, mx, mz, opp, now)) { jumpDirX = up.toX; jumpDirZ = up.toZ; if (botTryJump(host)) { jumpThisTick = true; me.botHopWhy = 'pursue-climb'; } }
       } else if (onHighGround) {
-        const exit = findDescentDirection(pos.x, pos.z, myFloorY, surfaces, obstacles, dirX, dirZ);
+        const exit = findDescentDirection(pos.x, pos.z, myFloorY, surfaces, obstacles, dirX, dirZ, oppFloorY);
         if (exit && exit.edgeDist < BOT_LEDGE_JUMP_REACH && Math.random() > 0.5) {
           jumpDirX = exit.toX; jumpDirZ = exit.toZ;
           if (botTryJump(host)) { jumpThisTick = true; me.botHopWhy = 'pursue-descent'; }
@@ -1778,9 +1806,16 @@ export function nbBrainTick(host) {
     // its enemy, again and again — then re-planned every tick on the spot
     // (Compound's big building, its enemy on the second floor; user
     // 2026-11-03, "the unit cannot break through a back and forth loop").
+    // And DOWN at it (b1105li; user 2026-11-26, the bot that "will get stuck tracking me after i run down a few floors"): a
+    // body in the air over the destination's floor is on its way there. The floor read is the one under the body, so a body
+    // that stepped off a storey's edge to a last waypoint on the stairs below had arrived the tick it left the edge: the route
+    // was dropped for a fresh plan (no sight of the enemy yet), nothing stood meanwhile, and the pathless fallback steered the
+    // body back onto the storey it was leaving, at its enemy underneath — District's east tower, the enemy one storey down:
+    // to the stairwell's edge and back, every three seconds, for as long as the match ran.
     if (nav && nav.path.length > 0) {
       const lastWp = nav.path[nav.path.length - 1];
-      const onItsFloor = lastWp.y == null || Math.abs(lastWp.y - myFloorY) < BOT_SAME_FLOOR_RISE;
+      const onItsFloor = lastWp.y == null
+        || (Math.abs(lastWp.y - myFloorY) < BOT_SAME_FLOOR_RISE && pos.y - GROUND_BASE_Y - lastWp.y < BOT_SAME_FLOOR_RISE);
       if (onItsFloor && Math.hypot(lastWp.x - pos.x, lastWp.z - pos.z) < 3) {
         // Arrived — but if the trip did NOT buy sight of the target, dropping
         // to the pathless fallback sends the bot beelining back where it came
@@ -1827,11 +1862,39 @@ export function nbBrainTick(host) {
       // already made read as ahead.)
       const standY = me.floorY != null ? me.floorY - GROUND_BASE_Y : myFloorY;
       const padAhead = (w) => w.pad != null && Math.abs((w.y ?? standY) - standY) >= BOT_SAME_FLOOR_RISE;
+      // A WAYPOINT ON ANOTHER STOREY IS NOT REACHED (b1105li; user 2026-11-26, of a bot that had followed up District's east tower by
+      // its ladder: it "will get stuck tracking me after i run down a few floors"). The advance read the plan alone, x and z: a body
+      // on the storey over its waypoint — a link it could not take had left it there (navgrid.js, THE VAULT'S OWN LANDING) — passed
+      // that waypoint and every one after it that lay under its feet, walked the route a storey too high, and the next plan began
+      // the same way: 90 s on the tower's top storey. Now a waypoint a storey off (BOT_WAYPOINT_STOREY, by the floor under the body
+      // and by the one it stands on) is not passed; and a body that stands at such a waypoint in the plan has a route that failed —
+      // it plans afresh from where it stands, at most once a second (the plan's age) and never over a search still parked (that one
+      // goes on, tick by tick, as any other), the old route standing meanwhile. In the air the body is on its way to the waypoint's
+      // floor and waits to land. The same sense as the final waypoint's, above.
+      //   THE PLAN ALONE, STILL, WHERE THE GRID DOES NOT HOLD THE BODY (`planOnly`, on the route record — off the fighter, as the
+      // route is): a route whose FIRST waypoint — the place its search pinned the body on — is a storey off the body at it was
+      // planned for a body on a floor with no place of the grid's (a truck's roof, a ledge: the pin is the place under or over
+      // it), and walking the plan off that floor is the way on, as it was before this rule; and so is the old route where a fresh
+      // plan of this rule's found no other (`storeyFrom`: the route it was made from, still standing when its searches end).
+      const storeyOff = (w) => w.y != null && Math.abs(w.y - myFloorY) > BOT_WAYPOINT_STOREY && Math.abs(w.y - standY) > BOT_WAYPOINT_STOREY;
+      const atWaypoint = (w) => Math.hypot(w.x - pos.x, w.z - pos.z) < BOT_WAYPOINT_ADVANCE_RADIUS;
+      if (!nav.planOnly) {
+        if (nav.storeyFrom && !nav.pending) { if (nav.path === nav.storeyFrom) nav.planOnly = true; nav.storeyFrom = null; }
+        if (nav.idx === 0 && storeyOff(wp) && atWaypoint(wp)) nav.planOnly = true;
+      }
       while (nav.idx < nav.path.length - 1
-          && !ladderAhead(wp) && !padAhead(wp)
-          && Math.hypot(wp.x - pos.x, wp.z - pos.z) < BOT_WAYPOINT_ADVANCE_RADIUS) {
+          && !ladderAhead(wp) && !padAhead(wp) && (nav.planOnly || !storeyOff(wp))
+          && atWaypoint(wp)) {
         nav.idx += 1;
         wp = nav.path[nav.idx];
+      }
+      if (!nav.planOnly && storeyOff(wp) && wp.ladder == null && wp.pad == null && grounded && !me.airborne && !nav.pending
+          && now - nav.at > 1000 && atWaypoint(wp)) {
+        const failed = nav.path;
+        navPlan(true);
+        const fresh = host.navGet();
+        if (fresh) fresh.storeyFrom = failed;
+        if (fresh && fresh.path[fresh.idx]) { nav = fresh; wp = fresh.path[fresh.idx]; }
       }
       if (now - nav.at > 1000
           && Math.hypot(opp.pos.x - nav.gx, opp.pos.z - nav.gz) > 12) {

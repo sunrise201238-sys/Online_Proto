@@ -309,6 +309,11 @@ export function tickStep(fighter, now, obstacles) {
       fighter.momentumVZ += fighter.queuedMomentumVZ;
       fighter.queuedMomentumVX = 0;
       fighter.queuedMomentumVZ = 0;
+      // (b1105mv, the data the server sends: the dodge's line and its start are read only while the dodge runs — this tick's lerp,
+      //  the shield's and the model's heading — so once it is over they go back to 0, and every snapshot after carries "0" for them
+      //  where it carried their last values, some 80 bytes a fighter that has dodged; the bots' defense dodge would have made that
+      //  every bot. The cooldown stays: the press's gate and the HUD's ring read it.)
+      fighter.stepFromX = 0; fighter.stepFromZ = 0; fighter.stepToX = 0; fighter.stepToZ = 0; fighter.stepStartAt = 0;
     }
     return false;
   }
