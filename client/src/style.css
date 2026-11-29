@@ -396,6 +396,38 @@ html.gauge-off .boost, html.gauge-off .dio-card .dio-boost { display: none; }
   stroke-dasharray: 289.03;
   stroke-dashoffset: 289.03;
 }
+/* THE COOLDOWN RINGS (b1105mu; user 2026-11-29: "Give Dodge and Jump the button edge cooldown visual like reload has", then
+   "reload cooldown has some special visual effect. Use Design Canvas for similar effect", and of the four looks drawn on the
+   "Dodge Jump Cooldown Samples" canvas, "B 半透明加本色圈"): while the button's cooldown runs (.cooling, main.js updateHud:
+   cooldownRing) it wears the FIRE button's empty-magazine look — its face at 55%, its ink edge and shadow at 55%, its arrow and
+   word at 40% (.btn-shoot.empty) — and the FIRE button's ring, in the same place over the edge, as wide, from the top clockwise,
+   in the button's own colour (--cd-ring): DODGE's cyan, JUMP's lime. */
+.buttons .btn-step, .buttons .btn-jump { overflow: visible; }
+.buttons .btn-step { --cd-ring: var(--cyan); }
+.buttons .btn-jump { --cd-ring: var(--lime); }
+.buttons .btn-step.cooling { background: rgba(62, 224, 255, 0.55); }   /* (--cyan at 55%) */
+.buttons .btn-jump.cooling { background: rgba(198, 242, 74, 0.55); }   /* (--lime at 55%) */
+.buttons .btn-step.cooling, .buttons .btn-jump.cooling { border-color: rgba(27, 27, 47, 0.55); box-shadow: 4px 4px 0 rgba(27, 27, 47, 0.55); color: rgba(27, 27, 47, 0.4); }
+.buttons .cd-ring {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+  transform: rotate(-90deg);
+}
+.buttons .cooling .cd-ring { opacity: 1; }
+.buttons .cd-ring circle {
+  fill: none;
+  stroke: var(--cd-ring);
+  stroke-width: 6;
+  stroke-linecap: butt;
+  stroke-dasharray: 289.03;
+  stroke-dashoffset: 289.03;
+}
 /* THE WEAPON IN HAND (b1105iv, the design canvas's round 16c): the weapon render of the unit the HUD follows, over the count —
    main.js fireArtShow places the picture (its width, left and top, shares of --btn-size) and sets --fc, the count's top. With a
    picture on it the button drops its crosshair logo and the count stands under the picture at a quarter of the button's size:

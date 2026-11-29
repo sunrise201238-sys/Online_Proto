@@ -3599,7 +3599,8 @@ function setupHUD() {
       // (b1105m, the design canvas's HUD — user: "i especially love those buttons and the simple arrows inside"): an
       // arrow over the word — JUMP up, DODGE a sidestep from a wall (SPRINT's dash with its speed lines: on the stick's head since b1105mo)
       const label = action === 'step' ? 'DODGE' : action.toUpperCase();
-      b.innerHTML = `${hudBtnIcon(action)}<span class="btn-label">${label}</span>`;
+      // (THE COOLDOWN RINGS, b1105mu: the FIRE button's ring at the edge — updateHud fills it over the dodge's or the jump's cooldown)
+      b.innerHTML = `<svg class="cd-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg>${hudBtnIcon(action)}<span class="btn-label">${label}</span>`;
     }
     hud.querySelector('#buttons').appendChild(b);
   });
@@ -3763,7 +3764,11 @@ function setupHUD() {
     boostTrack: hud.querySelector('.boost-track'),    // the BOOST sticker's track (b1105w): --bw, the fill's and the knob's fraction
     shootBtn: hud.querySelector('.btn-shoot'),
     ammoCount: hud.querySelector('.btn-shoot .ammo-count'),
-    reloadRing: hud.querySelector('.btn-shoot .reload-ring circle')
+    reloadRing: hud.querySelector('.btn-shoot .reload-ring circle'),
+    stepBtn: hud.querySelector('.btn-step'),   // (THE COOLDOWN RINGS, b1105mu: DODGE's and JUMP's rings — updateHud)
+    stepRing: hud.querySelector('.btn-step .cd-ring circle'),
+    jumpBtn: hud.querySelector('.btn-jump'),
+    jumpRing: hud.querySelector('.btn-jump .cd-ring circle')
   };
 }
 
@@ -8468,6 +8473,23 @@ function updateHud(now = performance.now()) {
     const circumference = 2 * Math.PI * 46;
     hudRefs.reloadRing.style.strokeDashoffset = String(circumference * (1 - progress));
   }
+  // THE COOLDOWN RINGS (b1105mu; user 2026-11-29: "Give Dodge and Jump the button edge cooldown visual like reload has"): the
+  // FIRE button's ring — as its sniper's between-shot cooldown draws it, above — on DODGE and on JUMP, for the cooldowns of the
+  // unit the HUD follows: from the press it fills round the button's edge, and it goes the moment the button works again. The
+  // lengths are the ones the press sets (actions.js tryStartStep and tryStartJump, the offline updatePlayer): the dodge's
+  // stepCooldownMs, the jump's jumpCooldownMs with its 250 ms floor. Online the unit's two fields come with every snapshot and
+  // the prediction (mirrorFighterToMech), on the clock `now` is.
+  cooldownRing(hudRefs.stepBtn, hudRefs.stepRing, s.stepCooldownUntil, u.stepCooldownMs ?? STEP_COOLDOWN_MS, now);
+  cooldownRing(hudRefs.jumpBtn, hudRefs.jumpRing, s.jumpCooldownUntil, Math.max(u.jumpCooldownMs ?? JUMP_COOLDOWN_MS, 250), now);
+}
+const CD_RING_LEN = 2 * Math.PI * 46;   // (the ring's length: its circle's r 46 in the 100 box, as the FIRE button's)
+function cooldownRing(btn, ring, until, total, now) {
+  if (!btn || !ring) return;
+  const left = (until || 0) - now;
+  const on = left > 0 && total > 0;
+  btn.classList.toggle('cooling', on);
+  const off = on ? (CD_RING_LEN * Math.min(1, left / total)).toFixed(2) : CD_RING_LEN.toFixed(2);   // (the part still to fill; empty once it is over, as the FIRE button's)
+  if (ring.dataset.off !== off) { ring.dataset.off = off; ring.style.strokeDashoffset = off; }
 }
 
 function cleanupMatch() {
@@ -9349,6 +9371,8 @@ function mirrorFighterToMech(fighter, mech) {
   if (!(s.reloadingUntil > 0) && fighter.reloadingUntil > 0 && fighter.hp > 0) reloadSfxOnline(mech);   // (THE UNIT'S SOUNDS, b1105hk: a reload's start)
   s.reloadingUntil = fighter.reloadingUntil;
   s.reloadTickStartAt = fighter.reloadTickStartAt;
+  s.stepCooldownUntil = fighter.stepCooldownUntil ?? 0;   // (THE COOLDOWN RINGS, b1105mu: DODGE's and JUMP's rings read them — updateHud; the snapshot has always carried them)
+  s.jumpCooldownUntil = fighter.jumpCooldownUntil ?? 0;
   s.redLock = fighter.redLock;
   s.airborne = fighter.airborne;
   s.hitStunUntil = fighter.hitStunUntil;
@@ -9510,7 +9534,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mt 11-29';
+const CLIENT_BUILD_TAG = 'b1105mu 11-29';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
