@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createMatchState, tickMatch, emptyInput, sweepStep, getArena, buildSnapshotFor, UNIT_DATA,
-  STEP_DISTANCE, STEP_SWEEP_MAX, STEP_DURATION_MS, STEP_COOLDOWN_MS, STEP_BOOST_COST, TICK_RATE_MS, TICK_DT, FIGHTER_RADIUS, GROUND_BASE_Y, BOOST_MOVE_SPEED
+  STEP_DISTANCE, STEP_SWEEP_MAX, STEP_DURATION_MS, STEP_COOLDOWN_MS, STEP_BOOST_COST, TICK_RATE_MS, TICK_DT, FIGHTER_RADIUS, GROUND_BASE_Y, BOOST_MOVE_SPEED, PT
 } from '../src/sim/index.js';
 import { unitOverlapsObstacle, walkSegmentBlocked, boxHoldsAt, groundHeightAt } from '../src/sim/physics.js';
 import '../tools/maps/arena_files.mjs';
@@ -43,7 +43,10 @@ test('the dodge is 13.8 long, one and a half times the 9.2 it was, and nothing e
   const { m, f } = lone('arena1', 0, 0);
   const boost0 = f.boost; const x0 = f.pos.x;
   const inp = emptyInput(); inp.stepTap = true; inp.moveX = 1;
-  tickMatch(m, { p1: inp, p2: emptyInput() }, START + TICK_RATE_MS, TICK_DT, []);
+  // (b1105mq: the gauge is held full in the game — constants.js PT.infiniteBoost — and the tick's own gauge step puts the dodge's 48
+  //  back before the tick ends; the cost itself stands, and is read here with the switch off for the one tick)
+  const held = PT.infiniteBoost; PT.infiniteBoost = false;
+  try { tickMatch(m, { p1: inp, p2: emptyInput() }, START + TICK_RATE_MS, TICK_DT, []); } finally { PT.infiniteBoost = held; }
   assert.equal(f.stepUntil, START + TICK_RATE_MS + 300); assert.equal(f.stepCooldownUntil, START + TICK_RATE_MS + 1175);
   assert.equal(f.boost, boost0 - 48);
   assert.ok(Math.abs((f.stepToX - f.stepFromX) - 13.8) < 1e-9 && f.stepToZ === f.stepFromZ);

@@ -10,9 +10,14 @@ import fs from 'node:fs';
 import {
   createMatchState, tickMatch, emptyInput, UNIT_DATA,
   BOOST_REGEN_PER_TICK, BOOST_REFILL_PAUSE_MS, BOOST_CAP, BOOST_DASH_DRAIN_PER_TICK, BOOST_EMPTY_RECOVER_MS,
-  STEP_BOOST_COST, STEP_DURATION_MS, STEP_COOLDOWN_MS, JUMP_BOOST_COST, SNIPER_CANCEL_BOOST_COST, TICK_RATE_MS, TICK_DT
+  STEP_BOOST_COST, STEP_DURATION_MS, STEP_COOLDOWN_MS, JUMP_BOOST_COST, SNIPER_CANCEL_BOOST_COST, TICK_RATE_MS, TICK_DT, PT
 } from '../src/sim/index.js';
 import '../tools/maps/arena_files.mjs';
+
+// (b1105mq, user 2026-11-29: the gauge is held full in the game — constants.js PT.infiniteBoost, on. These tests are of the gauge's own
+//  economy, which stays whole in the code and plays as before with the switch off: off for this whole file. What the game plays
+//  with it on is gauge_full.test.js.)
+PT.infiniteBoost = false;
 
 const START = 1000;
 // the first tick at or past the wait: 250 ms on a 16 ms tick is the 16th tick after the spending (256 ms)
@@ -65,9 +70,13 @@ test('every spending sets the one wait: a sprint tick, a dodge, a jump, a flyer\
   // a jump
   const jump = fly('unit1', 4, (t) => { const i = emptyInput(); if (t === 1) i.jump = true; return i; });
   assert.equal(spent(jump.rows).length, 1); assert.ok(near(jump.rows[0].d, -JUMP_BOOST_COST)); allWait(jump.rows, 'the jump');
-  // Aris: a jump, a pop in the air, then a climb on the held button
-  const pop = UNIT_DATA.unit7.airJumpBoostCost; assert.ok(UNIT_DATA.unit7.flight && pop > 0);
-  const aris = fly('unit7', 62, (t) => { const i = emptyInput(); if (t === 1 || t === 30 || (t >= 40 && t <= 60)) i.jump = true; return i; });
+  // Aris: a jump, a pop in the air, then a climb on the held button. (b1105mq: her flight is locked in the table — constants.js unit7,
+  // `flight` off and the standard jump cooldown; the flight's own code stays, and its costs are read here with the kit put back by
+  // hand for the one match.)
+  const kit = UNIT_DATA.unit7, kitWas = { flight: kit.flight, jumpCooldownMs: kit.jumpCooldownMs };
+  const pop = kit.airJumpBoostCost; assert.ok(pop > 0);
+  let aris; kit.flight = true; kit.jumpCooldownMs = 0;
+  try { aris = fly('unit7', 62, (t) => { const i = emptyInput(); if (t === 1 || t === 30 || (t >= 40 && t <= 60)) i.jump = true; return i; }); } finally { Object.assign(kit, kitWas); }
   assert.ok(spent(aris.rows).some((r) => near(r.d, -pop) && !r.grounded), 'a pop in the air was paid');
   assert.ok(spent(aris.rows).filter((r) => near(r.d, -BOOST_DASH_DRAIN_PER_TICK) && !r.grounded).length >= 5, 'the climb was paid tick by tick');
   allWait(aris.rows, 'Aris in the air');

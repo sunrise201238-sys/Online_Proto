@@ -247,10 +247,10 @@ export const UNIT_DATA = {
     boostRegen: 6.885,
     jumpVelocity: 30,
     jumpHoverMs: 300,
-    // No jump cooldown — airborne again the moment she lands. tryStartJump
-    // floors the effective cooldown (250 ms players / 1.5 s bots) so
-    // same-press re-triggers and bot perch bunny-hopping can't happen.
-    jumpCooldownMs: 0,
+    // (THE FLIGHT LOCKED, b1105mq — see `flight` below: the standard jump cooldown while it is; 0 until then and when the
+    // lock is lifted: "No jump cooldown — airborne again the moment she lands. tryStartJump floors the effective cooldown
+    // (250 ms players / 1.5 s bots) so same-press re-triggers and bot perch bunny-hopping can't happen.")
+    jumpCooldownMs: 1500,
     jumpBoostCost: 48,
     // Mid-air re-jump pops cost less than the ground jump (tap-flying is her
     // identity); only the air-pop path in applyInput reads this.
@@ -278,7 +278,14 @@ export const UNIT_DATA = {
     // holding JUMP sustains the climb at sprint speed, drained only while
     // the thruster actually sustains it; air-sprint flies level; the
     // air-dodge holds altitude. No boost regen while airborne.
-    flight: true,
+    // THE FLIGHT LOCKED (b1105mq, PT and 1.0.1, user 2026-11-29: "I'll need to lock Aris flying ability temporarily or human players
+    // will never land", then "Lock Aris fly ability"): with the gauge held full (PT.infiniteBoost below) nothing brought a flyer down — a
+    // held jump climbed 355 units in 30 s and went on, a held sprint flew level without end. While the lock stands she plays the
+    // standard kit: `flight` off (no pop in the air, no climb, no level flight — tick.js, movement.js and the page's mirror read
+    // this one flag) and the standard jump cooldown above (at 0 a held jump took off again the moment she landed: 17 take-offs in
+    // 12 s, in the air 96% of them). To lift the lock: `flight: true` and `jumpCooldownMs: 0`, here and in the page's own table
+    // (client/src/main.js UNIT_DATA unit7). The flight's own code stays.
+    flight: false,
     // Laser bolt: the projectile's hitbox is a thin beamBolt-sized cylinder
     // that grows out of the muzzle; the client draws the transparent cyan
     // visual from this same entry, so hitbox and visual can't drift apart.
@@ -862,6 +869,17 @@ export const MAP_DATA = {
 // Match-wide tunables.
 export const MAX_HP = 100;   // 150 -> 100 (2026-08-08 demo-line user tune, all units)
 export const BOOST_CAP = 250;
+// THE GAUGE HELD FULL (b1105mq, user 2026-11-29: 'Apply the "Hide + Infinite"' — the gauge hidden and never short, as the playtest
+// site has played since its own switch went on; the name and the field are that switch's, PT.infiniteBoost, which the tests here
+// already turn off around their gauge scenarios — withGauge, withDrain). While it is on, every unit's boost gauge stands at its cap:
+// movement.js tickBoost puts it back there each tick (the page's own updateBoost the same, offline), so nothing empties it and
+// nothing is ever short of it — a sprint has no end, a dodge and a jump are held by their own cooldowns alone (STEP_COOLDOWN_MS,
+// JUMP_COOLDOWN_MS), the sniper's early shot is always paid for, no body is ever slowed by an empty gauge, and every gauge check of
+// the bots (nbrain.js, sdbrain.js, command.js) passes. The page hides the gauge with it: the BOOST sticker, the command cards'
+// bars, the maps' "More Stamina!" mark (client/src/main.js, style.css html.gauge-off). The gauge's own code stays whole — the
+// costs, the refill, the map's scale, the bots' thresholds — and plays as before with this off. An object, not a constant, so
+// a test can turn it off.
+export const PT = { infiniteBoost: true };
 // THE MAP'S BOOST SCALE (2026-10-29): MAP_DATA[mapKey].boostScale, DEFAULT_BOOST_SCALE where a map names none. state.js createFighter
 // carries it on the fighter, movement.js tickBoost scales the cap and the regen by it, the brains (nbrain.js, sdbrain.js) and
 // command.js their thresholds, the client its own gauge and the HUD's bar; the costs — a dash tick, a jump, a dodge, the sniper's

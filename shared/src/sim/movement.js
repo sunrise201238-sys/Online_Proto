@@ -15,7 +15,8 @@ import {
   REPULSION_FORCE,
   REPULSION_DECAY_MS,
   GROUND_BASE_Y,
-  DEFAULT_BOOST_SCALE
+  DEFAULT_BOOST_SCALE,
+  PT
 } from './constants.js';
 import { getGroundLevelY, voidUnder } from './physics.js';
 import { vec3Length2D } from './math.js';
@@ -41,7 +42,9 @@ export function tickBoost(fighter, now, action, surfaces = []) {
   const kBoost = fighter.boostScale ?? DEFAULT_BOOST_SCALE;   // (the map's boost scale, constants.js boostScaleOf via state.js createFighter: District and Compound 5)
   const regen = (fighter.unit?.boostRegen ?? BOOST_REGEN_PER_TICK) * kBoost;
   const cap = (fighter.unit?.boostCap ?? BOOST_CAP) * kBoost;
-  if (consume) {
+  if (PT.infiniteBoost) {
+    fighter.boost = cap;   // (THE GAUGE HELD FULL, constants.js PT.infiniteBoost: whatever this tick spent — a sprint tick, a dodge, a jump, the sniper's early shot — is back before anything reads the gauge again)
+  } else if (consume) {
     fighter.boost = Math.max(0, fighter.boost - drain);
     fighter.refillPausedUntil = now + BOOST_REFILL_PAUSE_MS;
   } else if (grounded && now >= fighter.refillPausedUntil) {

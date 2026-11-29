@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { boostScaleOf } from '@gvg/shared/src/sim/constants.js';   // (a map's boost scale: District's gauge and refill five times, the bots' gates with them; user 2026-10-29)
+import { boostScaleOf, PT } from '@gvg/shared/src/sim/constants.js';   // (a map's boost scale: District's gauge and refill five times, the bots' gates with them; user 2026-10-29)
 import { INTRO_PUSH_MS, INTRO_STAND_MS, INTRO_START_MS } from '@gvg/shared/src/sim/constants.js';   // (THE GAME-START INTRO's lengths, b1105gz: the one place to tune them — the server holds the match for their sum)
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import './style.css';
@@ -65,6 +65,9 @@ import { endVerdict } from '@gvg/shared/src/sim/rematch.js';   // (THE END OF A 
 import { boxHoldsAt } from '@gvg/shared/src/sim/physics.js';   // (the one hold window, the shared sim's: a box whose top is a floor lets a body within a step of that top come, so the ground rule steps it up — this file's mirror lacked that clause, and offline a body was pushed off a chair row's side before it could step on; user 2026-10-29)
 
 const app = document.getElementById('app');
+// THE GAUGE HELD FULL (b1105mq, shared constants.js PT.infiniteBoost): the page hides the gauge with it — style.css html.gauge-off takes
+// the BOOST sticker and the command cards' bars off the screen (the maps' "More Stamina!" mark: mapCrayon). One class, set once.
+document.documentElement.classList.toggle('gauge-off', !!PT.infiniteBoost);
 
 // ----------------------------------------------------------------------------
 // UNIT_DATA — per-unit (eventually per-character) stat & weapon definitions.
@@ -338,11 +341,11 @@ const UNIT_DATA = {
     boostRegen: 6.885,
     jumpVelocity: 30,
     jumpHoverMs: 300,
-    // No jump cooldown — airborne again the moment she lands. The player path
-    // debounces re-trigger by 250 ms (double-fire guard at high frame rates);
-    // bots get a 1.5 s floor in botStartJump so the perch reflex can't
-    // bunny-hop her (bots play her grounded — no flight AI yet).
-    jumpCooldownMs: 0,
+    // (THE FLIGHT LOCKED, b1105mq — see `flight` below: the standard jump cooldown while it is; 0 until then and when the
+    // lock is lifted: "No jump cooldown — airborne again the moment she lands. The player path debounces re-trigger by
+    // 250 ms (double-fire guard at high frame rates); bots get a 1.5 s floor in botStartJump so the perch reflex can't
+    // bunny-hop her (bots play her grounded — no flight AI yet).")
+    jumpCooldownMs: 1500,
     jumpBoostCost: 48,
     // Mid-air re-jump pops cost less than the ground jump (tap-flying is her
     // identity); only the air-pop path reads this.
@@ -372,7 +375,10 @@ const UNIT_DATA = {
     // at sprint speed/drain after the impulse decays; air-sprint flies LEVEL
     // (uses the 'fly' art); the air-dodge holds altitude too. Releasing
     // everything falls normally. Uncapped height during tuning.
-    flight: true,
+    // THE FLIGHT LOCKED (b1105mq, PT and 1.0.1, user 2026-11-29: "Lock Aris fly ability" — shared constants.js unit7 has the whole
+    // note): `flight` off and the standard jump cooldown above, in both tables; to lift the lock, `flight: true` and
+    // `jumpCooldownMs: 0` in both.
+    flight: false,
     // Laser bolt: the projectile's hitbox is a thin 64-long cylinder and the
     // transparent bright-cyan visual is that exact shape (both derive from
     // this one entry, so they can never drift apart). NOTE: 64 exceeded her
@@ -6208,6 +6214,7 @@ function updateBoost(mech, now, action) {
   } else if (grounded && now >= s.refillPausedUntil && ticks) {
     s.boost = Math.min(cap, s.boost + regen * ticks);
   }
+  if (PT.infiniteBoost) s.boost = cap;   // (THE GAUGE HELD FULL, shared constants.js PT.infiniteBoost — the sim's tickBoost does the same: whatever the frame spent is back)
 
   if (s.boost <= 0) {
     if (s.emptyRecoverUntil <= now) s.emptyRecoverUntil = now + 100;
@@ -9487,7 +9494,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mp 11-29';
+const CLIENT_BUILD_TAG = 'b1105mq 11-29';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -12112,7 +12119,8 @@ function mapSectionName(key) { return MAP_SECTIONS[0].has(key) ? 'Scene map' : '
 // a cardNote (District, Compound — the stamina) wears "More Stamina!" unless its own crayon says otherwise. The mark's
 // look is style.css .memo-crayon (Permanent Marker, red wax, the #crayon filter the page carries).
 function mapShortName(m) { return m?.shortName || m?.name || ''; }
-function mapCrayon(m) { return m?.crayon ?? (m?.cardNote ? 'More Stamina!' : ''); }
+// (b1105mq: with the gauge held full — shared constants.js PT.infiniteBoost — no map gives more of it, and the mark is not drawn.)
+function mapCrayon(m) { return m?.crayon ?? (m?.cardNote && !PT.infiniteBoost ? 'More Stamina!' : ''); }
 function crayonHTML(m, cls = '') { const t = mapCrayon(m); return t ? `<span class="memo-crayon${cls ? ` ${cls}` : ''}">${t}</span>` : ''; }
 // A row of slanted panels for one slot's roster (b1105o, the user's sketch): one panel a unit on its class colour
 // with the face-centred thumbnail, a slot still to pick a yellow "?" panel; the slashes between them are the ink
@@ -13078,10 +13086,10 @@ function showGuidePopup() {
             <li>Holding fire makes your shots spread wider. Short bursts stay accurate, and a short pause brings the spread back.</li>
             <li>When the magazine is empty you reload by yourself. Some shotguns load one shell at a time.</li>
             <li>Getting hit slows you down for a moment.</li>
-            <li>Sprint, dodge and jump use stamina. Stamina has a limit and refills over time.</li>
-            <li><strong class="guide-hl">Double-tap sprint to keep sprinting</strong>, handy on a phone. It keeps using stamina.</li>
+            <li>Sprinting has no limit. After a dodge or a jump you wait a moment before the next one.</li>
+            <li>On PC, <strong class="guide-hl">double-tap the sprint key to keep sprinting</strong>.</li>
             <li><strong class="guide-hl">You can't be hit while dodging.</strong></li>
-            <li>Walls and boxes stop bullets. Hide behind them to refill stamina safely, and fight from the distance your gun likes.</li>
+            <li>Walls and boxes stop bullets. Hide behind them, and fight from the distance your gun likes.</li>
             <li>A triangle on the edge of the screen points at a unit that is off the screen.</li>
             <li>The round map shows the units near you. Tap it to see the whole map, and tap it again to close it.</li>
             <li>The fire button shows your gun and the rounds left.</li>
