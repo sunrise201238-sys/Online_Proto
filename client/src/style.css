@@ -324,7 +324,10 @@ html.gauge-off .boost, html.gauge-off .dio-card .dio-boost { display: none; }
    past its ring since b1105mo, when the SPRINT button went — user 2026-11-29: "Remove the sprint button").
    THE GRID WITHOUT SPRINT (b1105mo; the user's "option A" of the four drawn on the "Stick Sprint Layout" design canvas): two columns
    of three cells —   [ none ] [ round map ]   /   [ TARGET ] [ DODGE ]   /   [ FIRE ] [ JUMP ]   — JUMP in the corner SPRINT had, DODGE
-   down a cell into JUMP's, the round map across into the cell DODGE left; FIRE and TARGET where they were. */
+   down a cell into JUMP's, the round map across into the cell DODGE left; FIRE and TARGET where they were.
+   DODGE AND JUMP CHANGED PLACES (b1105mt; user 2026-11-29: "switch dodge and jump buttons position"): the grid is now
+   [ none ] [ round map ]   /   [ TARGET ] [ JUMP ]   /   [ FIRE ] [ DODGE ]   — DODGE in the corner, JUMP in the middle cell over it; each
+   button keeps its own colour, arrow and tilt, and nothing else of the grid moved. */
 .buttons button {
   position: absolute;
   pointer-events: auto;
@@ -344,8 +347,8 @@ html.gauge-off .boost, html.gauge-off .dio-card .dio-boost { display: none; }
   padding: 0;
 }
 .buttons button:active, .buttons button.is-down { transform: translate(2px, 2px) rotate(var(--tilt, 0deg)); box-shadow: 2px 2px 0 var(--ink); }   /* (.is-down, b1105cd: each touch's own button — :active is one element per page, and a held stick took it) */
-.buttons .btn-jump { right: 0; bottom: 0; --tilt: 3deg; transform: rotate(3deg); background: var(--lime); }   /* (b1105s: the stick's old lime — user; b1105mo: the corner) */
-.buttons .btn-step { right: 0; bottom: calc(var(--btn-size) + var(--btn-gap)); --tilt: -2deg; transform: rotate(-2deg); background: var(--cyan); }   /* (b1105mo: the middle cell) */
+.buttons .btn-jump { right: 0; bottom: calc(var(--btn-size) + var(--btn-gap)); --tilt: 3deg; transform: rotate(3deg); background: var(--lime); }   /* (b1105s: the stick's old lime — user; b1105mt: the middle cell, the corner from b1105mo until then) */
+.buttons .btn-step { right: 0; bottom: 0; --tilt: -2deg; transform: rotate(-2deg); background: var(--cyan); }   /* (b1105mt: the corner; the middle cell from b1105mo until then) */
 .buttons .btn-shoot { right: calc(var(--btn-size) + var(--btn-gap)); bottom: 0; position: absolute; overflow: visible; --tilt: 2deg; transform: rotate(2deg); }
 .buttons .btn-shoot.empty { background: rgba(255, 255, 255, 0.55); border-color: rgba(27, 27, 47, 0.55); box-shadow: 4px 4px 0 rgba(27, 27, 47, 0.55); }
 .buttons .btn-shoot .ammo-count {
@@ -412,7 +415,7 @@ html.gauge-off .boost, html.gauge-off .dio-card .dio-boost { display: none; }
    shape (--ar, main.js); it takes no press itself (main.js: the round map is its switch, b1105iy). Under the kill feed's and the
    tactic's layer, over the rest of the HUD. */
 .buttons .mini-map {
-  position: absolute; right: 2px; bottom: calc((var(--btn-size) + var(--btn-gap)) * 2 + 2px);   /* (b1105mo: the right column's top cell, over DODGE; over TARGET until then) */
+  position: absolute; right: 2px; bottom: calc((var(--btn-size) + var(--btn-gap)) * 2 + 2px);   /* (b1105mo: the right column's top cell — over JUMP since b1105mt, over DODGE before; over TARGET until b1105mo) */
   width: calc(var(--btn-size) - 4px); height: calc(var(--btn-size) - 4px); box-sizing: border-box;
   border: 3px solid #ffffff; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 2px var(--ink);
   pointer-events: auto; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; --mk: 0.82;
