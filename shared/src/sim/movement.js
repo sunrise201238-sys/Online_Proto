@@ -138,7 +138,9 @@ export function integrateVertical(fighter, surfaces, dt, ceil = Infinity) {
       // FLIGHT (Aris): level flight — air-sprint / air-dodge hold altitude.
       fighter.jumpVelocity = 0;
     } else {
-      fighter.jumpVelocity += GRAVITY_Y * dt;
+      // (b1105mr: a stretched jump — Aris's, on a player's inputs — falls under gravity divided by its stretch: the same take-off
+      //  speed, so the arc is that many times as high and as long in time; state.js jumpStretch, unset for every other body in the air)
+      fighter.jumpVelocity += GRAVITY_Y / (fighter.jumpStretch || 1) * dt;
     }
     fighter.pos.y += fighter.jumpVelocity * dt;
     // The map's ceiling (a modelled map's `ceil`, units over the street): a body's feet never rise above it — the jump
@@ -148,6 +150,7 @@ export function integrateVertical(fighter, surfaces, dt, ceil = Infinity) {
       fighter.pos.y = groundY;
       fighter.vel.y = 0;
       fighter.airborne = false;
+      fighter.jumpStretch = undefined;   // (the jump is over, and its stretch with it — state.js: undefined, so no snapshot carries it)
       fighter.jumpVelocity = 0;   // (a landing, on whatever it is: the momentum carries on, the input is read at once — the landing plant is gone, b1105jh)
     }
   } else if (fighter.pos.y > groundY + 0.6) {

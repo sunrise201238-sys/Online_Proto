@@ -85,6 +85,7 @@ document.documentElement.classList.toggle('gauge-off', !!PT.infiniteBoost);
 //   jumpVelocity   initial upward velocity on jump start       (default JUMP_INITIAL_VELOCITY)
 //   jumpHoverMs    apex hang-time before fall                  (default JUMP_HOVER_MS)
 //   jumpCooldownMs time between consecutive jumps              (default JUMP_COOLDOWN_MS)
+//   jumpStretch    a player's jump this many times as high and as long (gravity divided by it; Aris 1.5, b1105mr)
 //   jumpBoostCost  boost cost to start a jump                  (default JUMP_BOOST_COST)
 //   stepBoostCost  boost cost of a dodge (step)                (default STEP_BOOST_COST)
 //   stepDurationMs dodge length — ALSO the i-frame window      (default STEP_DURATION_MS)
@@ -347,6 +348,10 @@ const UNIT_DATA = {
     // bunny-hop her (bots play her grounded — no flight AI yet).")
     jumpCooldownMs: 1500,
     jumpBoostCost: 48,
+    // (b1105mr, user 2026-11-29: her jump one and a half times as high and as far — shared constants.js unit7 has the whole
+    // note. Gravity on the PLAYER'S jump is divided by this, updatePlayer's take-off and updateTransforms below; a bot's
+    // jump and a fall keep the standard arc.)
+    jumpStretch: 1.5,
     // Mid-air re-jump pops cost less than the ground jump (tap-flying is her
     // identity); only the air-pop path reads this.
     airJumpBoostCost: 12,
@@ -3020,6 +3025,7 @@ function createMech(color, unitData, isOwnUnit = false) {
       hitStunScale: 0.25,
       invulnerableUntil: 0,
       hoverUntil: 0,
+      jumpStretch: 0,   // (b1105mr: the stretch of the jump the body is in — the unit's on the player's jump, 0 at any other time; the shared sim's state.js field)
       meleeAnimUntil: 0,
       meleeLungeUntil: 0,
       staggerUntil: 0,
@@ -6408,6 +6414,7 @@ function updatePlayer(now) {
     state.player.state.refillPausedUntil = now + BOOST_REFILL_PAUSE_MS;
     state.player.state.jumpVelocity = jumpVelocity;
     state.player.state.airborne = true;
+    state.player.state.jumpStretch = state.player.unit.jumpStretch ?? 0;   // (b1105mr: the player's jump takes its unit's stretch — Aris's 1.5; the bots' jumps, botStartJump and the command driver's, do not)
     state.player.state.hoverUntil = now + jumpHoverMs;
     // 250 ms floor: a zero-cooldown unit (Aris) must not re-trigger on the
     // next frame while her body is still within 0.15 of the ground at high
@@ -7548,7 +7555,7 @@ function updateTransforms(dt) {
         // dodge can never fall regardless of flag timing in the input path.
         m.state.jumpVelocity = 0;
       } else {
-        m.state.jumpVelocity += world.gravity.y * dt;
+        m.state.jumpVelocity += world.gravity.y / (m.state.jumpStretch || 1) * dt;   // (b1105mr: a stretched jump — Aris's, the player's — as the shared sim's integrateVertical)
       }
       m.body.position.y += m.state.jumpVelocity * dt;
       // The map's ceiling caps a body's feet (mirrors integrateFighter in the shared sim, b1022b).
@@ -7558,6 +7565,7 @@ function updateTransforms(dt) {
         m.body.position.y = groundY;
         m.body.velocity.y = 0;
         m.state.airborne = false;
+        m.state.jumpStretch = 0;   // (the jump is over, and its stretch with it)
         m.state.jumpVelocity = 0;   // (a landing, on whatever it is: the momentum carries on, the stick is read at once — the landing plant is gone, b1105jh, as in the shared sim)
       }
     } else if (m.body.position.y > groundY + 0.6) {
@@ -9494,7 +9502,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mq 11-29';
+const CLIENT_BUILD_TAG = 'b1105mr 11-29';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -12376,16 +12384,6 @@ function spawnProfilePopup(card, innerHTML, onConfirm, kind = 'unit') {
   popup.querySelectorAll('img').forEach((img) => img.addEventListener('load', place));
 }
 
-// Movement tier word for the profile card (owner 2026-09-22 — "Movement",
-// not the demo line's "Weight"): keyed on the unit's walk speed. Since the
-// 2026-09-24 retune: Fast = 16 (the SMGs and shotguns), Medium = 12 (the
-// assault rifles, rifles and snipers), Slow = Koyuki's 10 and Hina's 8.
-function movementTier(u) {
-  const walk = u.walkSpeed ?? 16;
-  if (walk >= 16) return 'Fast';
-  if (walk >= 12) return 'Medium';
-  return 'Slow';
-}
 // Per-weapon spread picture (ported from the demo line 2026-09-22): a seeded
 // mini-SIMULATION of a WALKING SPRAY — up to 30 rounds, magazine limited —
 // each round on the cone the sim would give it (base + bloom, +bloomPerShot
@@ -12462,13 +12460,13 @@ function spreadIconURL(u) {
   }
   return (_spreadIconCache[key] = cv.toDataURL('image/png'));
 }
-// The six profile-card stats (2026-09-22, the demo line's card with Movement
-// in place of Weight), read live from the unit data: Mag / Dmg / RPM /
-// Movement / Reload / Spread. Tiered damages show every tier — PSG1's
-// far/mid/near 50/35/20, the Railgun's quick/charged 30/20, shotguns per
-// pellet "5 ×8". Laid out as a 3x2 cell grid (label over value) under the
-// gun render — owner pick "C" from three in-game samples (a third plate
-// beside the weapon panel and a label/value row list were the others).
+// The five profile-card stats, read live from the unit data: Mag / Dmg / RPM / Reload / Spread. Tiered damages show
+// every tier — PSG1's far/mid/near 50/35/20, the Railgun's quick/charged 30/20, shotguns per pellet "5 ×8".
+// (b1105mr, user 2026-11-29: "the movement speed is not needed in unit info card", and of the tried versions "Use this
+// version": the four numbers two by two and the spread's picture large — beside them on the picker's side card, under
+// them on the online pickers' floating card, the cell marked `stat-spread`, style.css. Six until then, with Movement —
+// the walk's tier word, Fast / Medium / Slow — fourth, from 2026-09-22: a 3x2 grid, the owner's pick "C" of that day's
+// samples. With the gauge held full, b1105mq, every unit sprints without end and the walk's tier says little.)
 function profileStatPairs(unit) {
   const dmg = (unit.spreadCount ?? 1) > 1
     ? `${unit.damage} ×${unit.spreadCount}`
@@ -12481,7 +12479,6 @@ function profileStatPairs(unit) {
     ['Mag', `${unit.magCapacity}`],
     ['Dmg', dmg],
     ['RPM', `${unit.firePerMinute}`],
-    ['Movement', movementTier(unit)],     // walk-speed tier word: Fast / Medium / Slow
     ['Reload', `${(unit.reloadMs / 1000).toFixed(1)} s`],
     ['Spread', `<img class="stat-scatter" src="${spreadIconURL(unit)}" draggable="false">`]
   ];
@@ -12491,7 +12488,7 @@ function profileStatGridHTML(unit) {
     // Long plain-text values (PSG1's 50/35/20) step down a font size so the
     // cell still fits its column on a 360px phone.
     const tight = !v.includes('<') && v.length >= 7 ? ' stat-tight' : '';
-    return `<div class="stat-cell"><span class="stat-label">${l}</span><span class="stat-value${tight}">${v}</span></div>`;
+    return `<div class="stat-cell${l === 'Spread' ? ' stat-spread' : ''}"><span class="stat-label">${l}</span><span class="stat-value${tight}">${v}</span></div>`;
   }).join('');
 }
 
@@ -12499,7 +12496,7 @@ function showProfilePopup(card, unit, onConfirm) {
   const { spriteKey, char, weapon } = unit;
   // Side card: full profile art on the left; the unit's weapon render + its
   // real-world name (weapons/<spriteKey>.png, unit.weapon) on a panel beside,
-  // with the six-stat grid (profileStatGridHTML) under the render.
+  // with the stat grid (profileStatGridHTML) under the render.
   const weaponPanel = weapon
     ? `<div class="weapon-panel weapon-panel-stats">
         <div class="weapon-name">${weapon}</div>

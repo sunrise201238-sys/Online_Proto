@@ -252,6 +252,18 @@ export const UNIT_DATA = {
     // (250 ms players / 1.5 s bots) so same-press re-triggers and bot perch bunny-hopping can't happen.")
     jumpCooldownMs: 1500,
     jumpBoostCost: 48,
+    // HER JUMP IS ONE AND A HALF TIMES AS HIGH AND AS LONG (b1105mr, PT and 1.0.1, user 2026-11-29: "I want to make Aris jump's
+    // horizontal distance 1.5times longer than others'", "also 1.5times Aris's jump height as well", then "implement Aris jump
+    // height&horizontal-distance 1.5times in PT and 1.0.1"): `jumpStretch` — gravity on a player's jump is divided by it
+    // (movement.js integrateVertical), the take-off speed left as it is, so the arc is 1.5 times as high (feet to 8.2 u where
+    // every unit's go to 5.4) and 1.5 times as long in time (1.10 s for 0.72), and at the ground speed she already has that is
+    // 1.5 times the ground covered (33 u on a sprint for 21.7). One number; nothing is faster, so a round finds her as it did
+    // (trials: the damage a second she takes sprinting and jumping, 0.99 of the standard jump's). The 2.6 u step over 8.2 u
+    // reaches floors up to 10.8 u where 8.0 was the reach. A PLAYER'S jump alone (tick.js applyInput sets it on the fighter at
+    // the take-off, the landing clears it): a bot's jump, a commanded unit's and a fall off an edge keep the standard arc — the
+    // bots' grid lays its vault links by the standard apex (navgrid.js JUMP_APEX), and a higher arc lands a follower on the
+    // storey above its waypoint (b1105li's fault).
+    jumpStretch: 1.5,
     // Mid-air re-jump pops cost less than the ground jump (tap-flying is her
     // identity); only the air-pop path in applyInput reads this.
     airJumpBoostCost: 12,

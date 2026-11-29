@@ -222,6 +222,7 @@ export function applyInput(matchState, fighter, input, now, obstacles, surfaces)
     // Step ended this frame — let tickStep handle the queued momentum.
     tickStep(fighter, now, obstacles);
   } else if (input.jump && canInputMove && tryStartJump(fighter, now, { x: lastVX, z: lastVZ })) {
+    fighter.jumpStretch = fighter.unit?.jumpStretch || undefined;   // (b1105mr: a player's jump takes its unit's stretch — Aris's 1.5, nothing for a unit that names none; a bot's jump never comes this way)
     // FLIGHT sprint-carry (Aris): jumping within 400 ms of sprinting seeds
     // the jump's momentum from the remembered sprint velocity instead of
     // the now-walking one — a hop right after a sprint glides farther.

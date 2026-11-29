@@ -76,6 +76,11 @@ export function createFighter(id, unitKey, spawn, boostScale = DEFAULT_BOOST_SCA
     airborne: false,
     jumpVelocity: 0,
     hoverUntil: 0,
+    // (b1105mr) the stretch of the jump the body is in — the unit's `jumpStretch` on a player's jump, from the take-off to the
+    // landing; undefined at any other time (a bot's jump, a fall, the ground). Gravity is divided by it (movement.js
+    // integrateVertical). Undefined, not 0, so a snapshot's JSON carries nothing of it but while such a jump is in the air
+    // (user 2026-11-29: "Make sure these won't make online games more lag" — a 0 here was 16 bytes a fighter in every snapshot).
+    jumpStretch: undefined,
     // The floor the body last stood on (units, feet): the void's edge (movement.js), a ladder's and a transporter's standing
     // and the bots' way to a transporter read it. (The landing plant measured its landings against it until b1105jh.)
     floorY: 0,

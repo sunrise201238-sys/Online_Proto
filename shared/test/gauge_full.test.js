@@ -113,20 +113,20 @@ test('Aris\'s flight is locked: the standard kit in the table, and no unit flies
   for (const [key, u] of Object.entries(UNIT_DATA)) { assert.ok(!u.flight, key + ' flies'); assert.equal(u.jumpCooldownMs ?? JUMP_COOLDOWN_MS, 1500, key + ' names a jump cooldown of its own'); }
 });
 
-test('Aris, the jump held for 12 s: a plain jump every 1.5 s, never a climb — and a sprint in the air does not hold her up', () => {
+test('Aris, the jump held for 12 s: a jump every 1.5 s, never a climb — and a sprint in the air does not hold her up', () => {
   const j = play('unit7', Math.round(12000 / TICK_RATE_MS), () => { const i = emptyInput(); i.jump = true; return i; });
   const peak = Math.max(...j.rows.map((r) => r.h));
-  assert.ok(peak > 4 && peak < 6.5, `the jump's own height: ${peak.toFixed(2)}`);   // (v0 30 under -80.19: 5.6 u; the held climb went 40 u in 3.2 s, then on)
+  assert.ok(peak > 7.5 && peak < 9, `the jump's own height: ${peak.toFixed(2)}`);   // (her own jump since b1105mr, 1.5 times every unit's 5.4 — aris_jump.test.js; the held climb went 40 u in 3.2 s, then on)
   assert.ok(j.rows.every((r) => !r.climb && !r.level), 'a flight verb was set');
   const takeoffs = j.rows.filter((r, k) => r.air && !(k > 0 && j.rows[k - 1].air));
   assert.equal(takeoffs.length, 8, 'take-offs: ' + takeoffs.map((r) => r.now - START).join(' '));
-  assert.ok(j.rows.filter((r) => r.air).length / j.rows.length < 0.6, 'in the air ' + (100 * j.rows.filter((r) => r.air).length / j.rows.length).toFixed(0) + '% of the 12 s');
+  assert.ok(j.rows.filter((r) => r.air).length / j.rows.length < 0.8, 'in the air ' + (100 * j.rows.filter((r) => r.air).length / j.rows.length).toFixed(0) + '% of the 12 s');
   // a tap in the air is no second jump, and the sprint key in the air is no level flight: she is down within the jump's own time
   const a = play('unit7', 120, (t) => { const i = emptyInput(); i.moveX = 1; if (t === 1 || t === 20) i.jump = true; if (t >= 3) i.boost = true; return i; });
   const landed = a.rows.findIndex((r, k) => k > 2 && !r.air);
-  assert.ok(landed > 0 && landed * TICK_RATE_MS <= 1100, `down ${landed * TICK_RATE_MS} ms after the jump`);
-  assert.ok(Math.max(...a.rows.map((r) => r.h)) < 6.5 && a.rows.every((r) => !r.climb && !r.level));
-  assert.ok(a.rows[19].air && a.rows[19].jv < a.rows[18].jv && a.rows[19].jv < 10, 'the tap in the air fired a second jump: ' + a.rows[18].jv + ' -> ' + a.rows[19].jv);   // (a pop put it back to 30)
+  assert.ok(landed > 0 && landed * TICK_RATE_MS <= 1300, `down ${landed * TICK_RATE_MS} ms after the jump`);
+  assert.ok(Math.max(...a.rows.map((r) => r.h)) < 9 && a.rows.every((r) => !r.climb && !r.level));
+  assert.ok(a.rows[19].air && a.rows[19].jv < a.rows[18].jv && a.rows[19].jv < 20, 'the tap in the air fired a second jump: ' + a.rows[18].jv + ' -> ' + a.rows[19].jv);   // (a pop put it back to 30)
 });
 
 test('the page plays the same: its own gauge step, the hidden gauge, and Aris\'s kit in its own table', (t) => {
