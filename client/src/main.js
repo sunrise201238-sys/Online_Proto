@@ -1469,7 +1469,7 @@ const input = {
   y: 0,
   boost: false,
   boostHeld: false,
-  stickSprint: false,     // the stick's head dragged past its ring (b1105mo, setupHUD THE STICK'S SPRINT): the sprint's hold on a touch screen
+  stickSprint: false,     // the stick's head pushed against its ring (b1105mp; dragged past it in b1105mo — setupHUD THE STICK'S SPRINT): the sprint's hold on a touch screen
   sprintLocked: false,
   dirNeutralSince: 0,     // sprint-lock release grace: when the stick went neutral (0 = has direction)
   jump: false,
@@ -1481,7 +1481,7 @@ const input = {
   lockTargetTap: null     // FREE POV → angled: lock this enemy's slot id — the one nearest the crosshair (user 2026-10-30)
 };
 // THE STICK'S SPRINT AND KEI'S CHANNEL (b1105mo): through her sweep channel the stick is the beam's aimer (updateChargedBeams, the sim's
-// tickChargedBeams), and a sprint held there ends the channel. A finger aiming past the ring is not that: the stick's own sprint does not
+// tickChargedBeams), and a sprint held there ends the channel. A finger aiming at full push is not that: the stick's own sprint does not
 // count while the player's channel runs (online by the predicted unit's own clock, so no frame of it reaches the server) — the key's hold
 // ends the channel as before. Everywhere else the stick's sprint is read as the button's hold was: the dash, a sniper's early shot, Aris's
 // level flight.
@@ -3612,25 +3612,31 @@ function setupHUD() {
 
   // THE STICK'S SPRINT (b1105mo, user 2026-11-29: "integrate sprint button with joycon button; when player drag the joycon controller
   // outside the edge, it triggers sprint. when the joycon head is within the rim, use normal walk", "Remove the sprint button", and, of the
-  // four layouts drawn on the "Stick Sprint Layout" design canvas, "option A"). The head follows the finger, past the ring too — as far as
-  // STICK_HEAD_MAX of the ring's radius (it stopped at 0.66 until then). Its centre inside the ring: the walk as it was, at full speed from
-  // 0.66 of the radius out (0.33 of the ring's width, the head's old reach). Its centre past the ring: the sprint's hold — input.stickSprint,
-  // read where the button's hold was read (updatePlayer, buildOnlineInputFrame, the sniper's early shot; stickSprintLive) — with the head in
-  // SPRINT's magenta under SPRINT's arrow and the ring lit (style.css .joy.sprint). The sprint ends once the finger is back inside by a tenth
-  // of the radius, so a finger on the rim does not flicker. Where the finger is decides, not how it came there: a touch that goes down past
-  // the ring, in the stick's zone, sprints at once. The two presses within 240 ms that once began a sprint from inside the ring are gone:
-  // they set input.boost alone, which every frame derives again from the holds, so they had done nothing for a long while.
-  const STICK_SPRINT_ON = 1, STICK_SPRINT_OFF = 0.9, STICK_HEAD_MAX = 1.3;
+  // four layouts drawn on the "Stick Sprint Layout" design canvas, "option A"; b1105mp, the same day: "instead of triggering sprint when
+  // the joycon head is outside the rim, make sprint be triggered be when the joycon head touches the edge inside the rim"). The head stays
+  // inside the ring. Its REACH is where its own rim meets the ring's inner line — the ring's inside edge, less the 2 px ink line drawn on
+  // it, less half the head: 26 px from the centre on the 120 px ring, 36 on the 140 px one (in b1105mo the head went 1.3 radii out and the
+  // sprint began past the ring's line; until then the head stopped at 0.66 of the radius, across the line). The finger short of the reach:
+  // the walk, the head under the finger — at full speed from STICK_WALK_FULL of the reach out, so a band of full walk lies before the edge.
+  // The finger at the reach or anywhere past it: the head stands against the ring and the sprint's hold is on — input.stickSprint, read
+  // where the button's hold was read (updatePlayer, buildOnlineInputFrame, the sniper's early shot; stickSprintLive) — with the head in
+  // SPRINT's magenta under SPRINT's arrow and the ring lit (style.css .joy.sprint). The sprint ends once the finger is back under
+  // STICK_SPRINT_OFF of the reach, so a finger at the edge does not flicker. Where the finger is decides, not how it came there: a touch
+  // that goes down at the reach or past it, in the stick's zone, sprints at once. The two presses within 240 ms that once began a sprint
+  // are gone since b1105mo: they set input.boost alone, which every frame derives again from the holds, so they had done nothing for a
+  // long while.
+  const STICK_SPRINT_OFF = 0.85, STICK_WALK_FULL = 0.6, STICK_RING_LINE = 2;
   const stickSprintSet = (on) => { if (input.stickSprint === on) return; input.stickSprint = on; joy.classList.toggle('sprint', on); };
   const applyStick = (x, y) => {
     const r = joy.getBoundingClientRect();
     const dx = x - (r.left + r.width / 2);
     const dy = y - (r.top + r.height / 2);
-    const R = r.width / 2, maxR = r.width * 0.33;
+    // (the reach: from the ring's and the head's laid-out sizes, at the scale the ring is drawn at)
+    const reach = Math.max(1, (joy.clientWidth / 2 - STICK_RING_LINE - stick.offsetWidth / 2) * (r.width / (joy.offsetWidth || r.width)));
     const d = Math.hypot(dx, dy);
-    stickSprintSet(d > R * (input.stickSprint ? STICK_SPRINT_OFF : STICK_SPRINT_ON));
-    const len = Math.min(R * STICK_HEAD_MAX, d);
-    const mag = Math.min(1, d / maxR);
+    stickSprintSet(d >= reach * (input.stickSprint ? STICK_SPRINT_OFF : 1));
+    const len = Math.min(reach, d);
+    const mag = Math.min(1, d / (reach * STICK_WALK_FULL));
     const ang = Math.atan2(dy, dx);
     stick.style.transform = `translate(${Math.cos(ang) * len}px, ${Math.sin(ang) * len}px)`;
     input.x = Math.cos(ang) * mag;
@@ -6300,7 +6306,7 @@ function updatePlayer(now) {
   // there, held jump is the climb verb and must coexist with locked sprint.
   const jumpBreaksLock = jumpPress && !(state.player.unit.flight && state.player.state.airborne);
   if (dirReleased || jumpBreaksLock || input.stepTap || state.player.state.boost <= 0) input.sprintLocked = false;
-  input.boost = !reloadHeld && (input.boostHeld || stickSprintLive() || input.sprintLocked);   // (no dash out of a held reload; stickSprintLive: the stick's head past its ring, b1105mo)
+  input.boost = !reloadHeld && (input.boostHeld || stickSprintLive() || input.sprintLocked);   // (no dash out of a held reload; stickSprintLive: the stick's head against its ring, b1105mp)
 
   const forward = new THREE.Vector3();
   camera.getWorldDirection(forward);
@@ -9265,7 +9271,7 @@ function buildOnlineInputFrame() {
   ) {
     input.sprintLocked = false;
   }
-  input.boost = input.boostHeld || stickSprintLive() || input.sprintLocked;   // (stickSprintLive: the stick's head past its ring, b1105mo — the frame's `boost`, as the button's hold was)
+  input.boost = input.boostHeld || stickSprintLive() || input.sprintLocked;   // (stickSprintLive: the stick's head against its ring, b1105mp — the frame's `boost`, as the button's hold was)
 
   return {
     moveX: move.x,
@@ -9481,7 +9487,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mo 11-29';
+const CLIENT_BUILD_TAG = 'b1105mp 11-29';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -13055,7 +13061,7 @@ function showGuidePopup() {
 
           <h4>Controls</h4>
           <ul>
-            <li>Phone: the stick on the left moves you. Drag it past its ring to sprint. The buttons fire, dodge, jump and switch target.</li>
+            <li>Phone: the stick on the left moves you. Push it to the edge of its ring to sprint. The buttons fire, dodge, jump and switch target.</li>
             <li>PC: move W A S D or the arrow keys · fire J · sprint K or Shift · dodge L, Q or right-click · jump Space · switch target U · point of view T · map R · ally command E · Shooter or Command V.</li>
           </ul>
 
