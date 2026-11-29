@@ -1274,6 +1274,18 @@ ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 const gridHelper = new THREE.GridHelper(200, 50, 0xff0000, 0x444444);
 scene.add(gridHelper);
+// THE GRID'S CENTRE LINES, RED OR NOT (b1105mn; user 2026-11-29: "make the 70 distance line gray (seems red right now)"). The grid's two
+// centre lines are red; on the Shooting Range the one across the lanes runs under the range's 70 line (the targets stand at z -70) and
+// showed through the range's floor, which lies 5 mm over the ground — the 70 line itself was grey all along. On the range the two take
+// the colour of the grid's other lines; on every other map they are red as before. (The helper's vertices 100 to 103 are the two centre
+// lines' ends: 4 vertices a division, the 26th of 51 the centre; vertex 0 is an ordinary line's. The red is kept as the helper wrote it.)
+function setGridCentreRed(red) {
+  const a = gridHelper.geometry.attributes.color;
+  const own = gridHelper.userData.centreColour ?? (gridHelper.userData.centreColour = [a.getX(100), a.getY(100), a.getZ(100)]);
+  const c = red ? own : [a.getX(0), a.getY(0), a.getZ(0)];
+  for (let v = 100; v < 104; v += 1) a.setXYZ(v, c[0], c[1], c[2]);
+  a.needsUpdate = true;
+}
 const arenaDecor = [];
 const arenaObstacles = [];
 
@@ -9458,7 +9470,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mm 11-28';
+const CLIENT_BUILD_TAG = 'b1105mn 11-29';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -16004,6 +16016,7 @@ function buildArenaForMap(mapKey) {
   clearArenaDecor();
   arenaStandingKey = mapKey; trimMaps();   // (b1105im, ONE MAP IN HAND: with the last arena down its map's model is let go, unless it is this map's or the one being got ready)
   ground.visible = gridHelper.visible = !GLB_MAPS[mapKey];   // a modelled map brings its own ground
+  setGridCentreRed(mapKey !== 'range');   // (the Shooting Range: the grid's centre lines in the grid's grey — b1105mn)
   applyMapAmbience(mapKey);
   arenaBounds = null;   // re-recorded by addBoundaryIndicator (diorama plate)
   if (mapKey === 'arena1') buildPlainFieldArena();
@@ -19482,11 +19495,13 @@ function buildRangeArena() {
   for (let d = 10; d <= 120; d += 10) {
     const z = RANGE_TARGET_Z + d;
     if (z > 80) break;
-    // The 50 line is RED — the landmark distance, visible at a glance.
-    const lineMat = d === 50
+    // The 50 and the 100 lines are RED and wide — the landmark distances, visible at a glance. (The 100 since b1105mn, user 2026-11-29:
+    // "make the 100 distance line red"; it is the line the player starts on.)
+    const landmark = d === 50 || d === 100;
+    const lineMat = landmark
       ? new THREE.MeshStandardMaterial({ color: 0xd43c30, roughness: 0.8 })
       : stripeMat;
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(256, d === 50 ? 0.9 : 0.5), lineMat);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(256, landmark ? 0.9 : 0.5), lineMat);
     line.rotation.x = -Math.PI / 2; line.position.set(0, 0.02, z);
     scene.add(line); arenaDecor.push(line);
     // BIG number every 10 units, directly ON its line, repeated in front of
