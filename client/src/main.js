@@ -51,6 +51,7 @@ import {
   reloadHolds,
   applyHitStun,
   sweepStep,   // (THE DODGE'S WAY TRIED PIECE BY PIECE, b1105mb: actions.js)
+  steerStep,   // (THE DODGE GUIDED, b1105ms: actions.js)
   getArena,
   ladderHumanInput, ladderPress, ladderBotStep, ladderTick,   // the ladders (ladder.js; user 2026-11-05)
   padHumanInput, padBotStep, padChargeProgress,               // the transporters (pads.js; b1105fk)
@@ -6365,6 +6366,13 @@ function updatePlayer(now) {
 
   let action = 'idle';
   if (inStep) {
+    // THE DODGE GUIDED (b1105ms; user 2026-11-29: "make the dodge direction can be guided by movement input during the dodge"; the
+    // shared steerStep, as the sim's applyInput): the stick — pushed as far as the push that chooses a dodge's line, below — turns
+    // the running dodge its way. The model's heading goes with it: the stick chose this line (stepFace, updateUnitModelState).
+    if (move.lengthSq() >= 0.03) {
+      const ml = move.length();
+      if (steerStep(stepState, state.player.body.position.x, state.player.body.position.z, move.x / ml, move.z / ml)) { stepState.stepFaceAt = stepState.stepStartAt; stepState.stepFaceX = move.x / ml; stepState.stepFaceZ = move.z / ml; }
+    }
     const span = Math.max(1, stepState.stepUntil - stepState.stepStartAt);
     const progress = THREE.MathUtils.clamp((now - stepState.stepStartAt) / span, 0, 1);
     const targetX = THREE.MathUtils.lerp(stepState.stepFromX, stepState.stepToX, progress);
@@ -9502,7 +9510,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mr 11-29';
+const CLIENT_BUILD_TAG = 'b1105ms 11-29';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single

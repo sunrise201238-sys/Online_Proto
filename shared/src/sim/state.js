@@ -57,6 +57,7 @@ export function createFighter(id, unitKey, spawn, boostScale = DEFAULT_BOOST_SCA
     // (b1105cx, user 2026-11-08: dodge + firing + motion input faces the dodge, online too): true while a dodge whose line the
     // player's stick chose runs (tick.js applyInput sets it, tryStartStep and tickStep clear it); undefined otherwise, so the
     // snapshot leaves it out but for those 0.3 s. The clients turn the model to the dodge's line (main.js updateUnitModelState).
+    // (b1105ms: and from the tick the stick turns a running dodge — actions.js steerStep — whatever chose its first line.)
     stepStick: undefined,
     stepCooldownUntil: 0,
     stepFromX: 0,

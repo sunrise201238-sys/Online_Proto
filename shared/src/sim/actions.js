@@ -273,6 +273,30 @@ export function sweepStep(x0, z0, x1, z1, y, overlaps, arg, out) {
 }
 const _stepAt = { x: 0, z: 0 };
 
+// THE DODGE GUIDED (b1105ms; user 2026-11-29: "i want to make the dodge direction can be guided by movement input during the dodge").
+// A dodge is a line the body is put along by the clock (tickStep, below): its `from`, its `to`, and the fraction of the dodge's time
+// gone by. While it runs the stick turns that line about the body: the part behind the body (from the line's start to where the
+// body stands) and the part ahead keep their lengths and are laid along the stick's direction through the body's place. So the
+// clock's fraction still names the place the body stands at, the way ahead is as long as it was, and the dodge's time, speed and
+// length, its cooldown and its i-frames are what they were — only where it heads changes, on every tick the stick says so, with
+// no limit on the turn. The stick along the line already (within a quarter of a degree) changes nothing: a dodge held one way is
+// the line it was, to the last bit. A dodge a wall stopped (tickStep's bonk: its line is one point) has no way ahead to turn and
+// stays stopped, as before; the turned way is tried against the walls piece by piece like any other (tickStep, sweepStep).
+// (px, pz): where the body stands; (dx, dz): the stick's direction, a unit vector. Returns true when the line turned. A player's
+// input alone comes here (tick.js applyInput, and the offline page's updatePlayer): a bot's dodge is the line its brain chose.
+const STEP_STEER_SAME = 0.99999;   // (the cosine of a quarter of a degree)
+export function steerStep(st, px, pz, dx, dz) {
+  const bx = st.stepToX - px, bz = st.stepToZ - pz;
+  const ahead = Math.sqrt(bx * bx + bz * bz);
+  if (ahead < 1e-6) return false;
+  if (bx * dx + bz * dz >= ahead * STEP_STEER_SAME) return false;
+  const ax = px - st.stepFromX, az = pz - st.stepFromZ;
+  const behind = Math.sqrt(ax * ax + az * az);
+  st.stepFromX = px - dx * behind; st.stepFromZ = pz - dz * behind;
+  st.stepToX = px + dx * ahead; st.stepToZ = pz + dz * ahead;
+  return true;
+}
+
 // Each tick while a step is active, lerp the fighter along the step path.
 // Returns true if step is still running, false if it ended this call.
 export function tickStep(fighter, now, obstacles) {

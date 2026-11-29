@@ -42,7 +42,7 @@ import {
   faceMovement,
   faceAim
 } from './movement.js';
-import { tickAmmo, tickBloom, attemptFire, tickSniperCharge, tickStep, tryStartStep, tryStartJump, startDash, reloadHolds } from './actions.js';
+import { tickAmmo, tickBloom, attemptFire, tickSniperCharge, tickStep, steerStep, tryStartStep, tryStartJump, startDash, reloadHolds } from './actions.js';
 import { tickProjectiles, tickBeams, tickChargedBeams } from './projectiles.js';
 import { recordBodies } from './history.js';
 
@@ -216,6 +216,9 @@ export function applyInput(matchState, fighter, input, now, obstacles, surfaces)
   let action = 'idle';
 
   if (inStep) {
+    // THE DODGE GUIDED (b1105ms, actions.js steerStep): the stick — pushed as far as the push that chooses a dodge's line, below —
+    // turns the running dodge its way, and the dodge is then one whose line the stick chose (stepStick: the model faces it while it fires)
+    if (moveMag >= 0.2 && steerStep(fighter, fighter.pos.x, fighter.pos.z, input.moveX / moveMag, input.moveZ / moveMag)) fighter.stepStick = true;
     tickStep(fighter, now, obstacles);
     action = 'step';
   } else if (fighter.stepUntil > 0) {
