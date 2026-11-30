@@ -2,8 +2,9 @@
 // (0.3sec i believe) ... I assume this shouldn't cause BOT logic issue"). A dodge is a line its body is put along by the clock; while
 // it runs the player's stick turns that line about the body (actions.js steerStep, called from tick.js applyInput): where it heads
 // follows the stick on every tick, and its time, its speed, its length, its cooldown and its i-frames are what they were. A stick
-// held the way the dodge began changes nothing, a dodge a wall stopped stays stopped, the turned way is tried against the walls
-// piece by piece like any other, and a bot's dodge is the line its brain chose. These tests fly real dodges through tickMatch.
+// held the way the dodge began changes nothing, a dodge at a wall keeps its line since b1105mw (the stick turns it there too:
+// dodge_slide.test.js), the turned way is tried against the walls piece by piece like any other, and a bot's dodge is the line its
+// brain chose. These tests fly real dodges through tickMatch.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -114,13 +115,17 @@ test('a dodge pressed with no stick is guided once the stick is pushed, and is a
   assert.deepEqual(guidedKeys, plainKeys);
 });
 
-test('a dodge the wall stopped stays stopped whatever the stick says', () => {
-  // Plain Field's east wall stands from x 120 to 124
+test('a dodge at a wall keeps its line: the stick turns it away from the wall, then along it, and it runs its time (b1105mw)', () => {
+  // Plain Field's east wall stands from x 120 to 124. Until b1105mw the body stood at the wall for the rest of the dodge whatever the
+  // stick said (its line collapsed to one point); now the line is kept, so the stick turns it there as anywhere.
   const { m, f } = lone('arena1', 120 - FIGHTER_RADIUS - 3, 0);
   const p = fly(m, f, (t) => (t <= 9 ? [1, 0] : t <= 13 ? [-1, 0] : [0, 1]));   // into the wall, then away from it, then along it
   const at = p[9].x; assert.ok(at <= 120 - FIGHTER_RADIUS + 1e-6 && at > 120 - FIGHTER_RADIUS - STEP_SWEEP_MAX - 1e-6, `it stands at the wall: ${at}`);
-  for (let t = 9; t <= 18; t += 1) { assert.equal(p[t].x, at, `tick ${t}: the body moved off the wall inside the dodge`); assert.equal(p[t].z, 0); assert.equal(p[t].action, 'step'); assert.equal(p[t].toX, p[t].fromX); }
-  assert.equal(p[18].until, START + TICK_RATE_MS + STEP_DURATION_MS, 'the dodge runs its time out there, i-frames and all');
+  for (let t = 6; t <= 9; t += 1) { assert.ok(p[t].x <= 120 - FIGHTER_RADIUS + 1e-6); assert.equal(p[t].z, 0); assert.equal(p[t].action, 'step'); near(Math.hypot(p[t].toX - p[t].fromX, p[t].toZ - p[t].fromZ), STEP_DISTANCE, 1e-9, `tick ${t}: the line keeps its length`); }
+  for (let t = 10; t <= 13; t += 1) { near(p[t - 1].x - p[t].x, PIECE, 1e-6, `tick ${t}: away from the wall a piece a tick`); assert.equal(p[t].z, 0); }
+  for (let t = 14; t <= 18; t += 1) { near(p[t].z - p[t - 1].z, PIECE, 1e-6, `tick ${t}: along the wall a piece a tick`); near(p[t].x, p[13].x, 1e-9, `tick ${t}: the same distance from the wall`); assert.equal(p[t].action, 'step'); }
+  assert.equal(p[18].until, START + TICK_RATE_MS + STEP_DURATION_MS, 'the dodge runs its time out, i-frames and all');
+  assert.ok(!(p[19].until > 0), 'and ends when it always did');
 });
 
 test('a dodge turned at a wall stops at the wall whatever the clock does', () => {

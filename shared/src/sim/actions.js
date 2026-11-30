@@ -273,6 +273,52 @@ export function sweepStep(x0, z0, x1, z1, y, overlaps, arg, out) {
 }
 const _stepAt = { x: 0, z: 0 };
 
+// THE PLAYER'S DODGE AT AN OBJECT (b1105mw; user 2026-11-30: "Currently the dodge will stop the movement when it hits objects ... i want it
+// fully maneuverable during that dodge duration even it hits objects. Without making online games more lag.", then of the two ways
+// assessed, "Option A. Player only."). Until b1105mw a dodge whose way met an object (sweepStep false) was laid down at the last free
+// point and its line collapsed there: the body stood the rest of the 0.3 s, a graze as much as a head-on blow, and the stick had nothing
+// left to turn (steerStep, below). That stop was b1105mb's guard against passing through walls, and the guard is kept: every move below
+// is still tried piece by piece. What changed, for a PLAYER's dodge (tickStep's `slides`, which applyInput alone passes):
+//   slideStep  from the last free point, the rest of this tick's way along each axis alone, the larger part first (the boxes are upright
+//              and square to the axes): the part along the object's face goes on, the part into it stays — a dodge sent at a wall at an
+//              angle runs along the wall; one sent straight at it stands at the wall, as before
+//   relayStep  the line laid again through the body's place at this tick's fraction, its direction and its length kept, so the next
+//              tick's point is on from where the body is, the stick can still turn the way ahead (steerStep), and the dodge runs its
+//              whole time: its 0.3 s, its speed, its 13.8 at the most, its i-frames and its cooldown are what they were
+// A bot's dodge keeps the stop: the bots' host (ai.js tickBot) calls tickStep without `slides`, and so does the offline page's
+// botTickStep. Why (measured before the build, bot pools on the random map list): in Duel the bots were neither stronger nor weaker with
+// the slide (1v1, team A sliding against team B stopping, 900 matches: 49.9% ±3.3), but in Sudden Death the Sudden Death brain, tuned on
+// the stop, fell into a loop on Compound — a bot dodging off the same raised spot every 2 s for the whole match, nobody hit — so matches
+// that ran to the 120 s cap went from 6 to 12 of 300 (1v1) and from 1 to 4 of 120 (2v2), a storey lost after a dodge grew on Compound and
+// Dust, and a Sudden Death 1v1 tick cost 805 to 1,061 us on average. Giving the bots the slide means mending that loop first (README,
+// b1105mw).
+// (x0, z0): the last free point; (x1, z1): the point this tick's way was for; y, overlaps, arg: as sweepStep's. `out`: where the body
+// ends (x0, z0 when both parts are blocked).
+const _slideA = { x: 0, z: 0 };
+export function slideStep(x0, z0, x1, z1, y, overlaps, arg, out) {
+  const rx = x1 - x0, rz = z1 - z0;
+  _slideA.x = x0; _slideA.z = z0;
+  if (Math.abs(rx) >= Math.abs(rz)) {
+    if (rx !== 0) sweepStep(x0, z0, x0 + rx, z0, y, overlaps, arg, _slideA);
+    out.x = _slideA.x; out.z = _slideA.z;
+    if (rz !== 0) sweepStep(_slideA.x, _slideA.z, _slideA.x, _slideA.z + rz, y, overlaps, arg, out);
+  } else {
+    if (rz !== 0) sweepStep(x0, z0, x0, z0 + rz, y, overlaps, arg, _slideA);
+    out.x = _slideA.x; out.z = _slideA.z;
+    if (rx !== 0) sweepStep(_slideA.x, _slideA.z, _slideA.x + rx, _slideA.z, y, overlaps, arg, out);
+  }
+  return out;
+}
+// The dodge's line through the body's place (px, pz) at the fraction t of its time: the part behind and the part ahead, as long as the
+// line's own length says, along its own direction. A line with no length (none is made: every dodge starts its 13.8) is left as it is.
+export function relayStep(st, px, pz, t) {
+  const lx = st.stepToX - st.stepFromX, lz = st.stepToZ - st.stepFromZ, len = Math.sqrt(lx * lx + lz * lz);
+  if (len < 1e-6) return;
+  const ux = lx / len, uz = lz / len;
+  st.stepFromX = px - ux * len * t; st.stepFromZ = pz - uz * len * t;
+  st.stepToX = px + ux * len * (1 - t); st.stepToZ = pz + uz * len * (1 - t);
+}
+
 // THE DODGE GUIDED (b1105ms; user 2026-11-29: "i want to make the dodge direction can be guided by movement input during the dodge").
 // A dodge is a line the body is put along by the clock (tickStep, below): its `from`, its `to`, and the fraction of the dodge's time
 // gone by. While it runs the stick turns that line about the body: the part behind the body (from the line's start to where the
@@ -280,8 +326,9 @@ const _stepAt = { x: 0, z: 0 };
 // clock's fraction still names the place the body stands at, the way ahead is as long as it was, and the dodge's time, speed and
 // length, its cooldown and its i-frames are what they were — only where it heads changes, on every tick the stick says so, with
 // no limit on the turn. The stick along the line already (within a quarter of a degree) changes nothing: a dodge held one way is
-// the line it was, to the last bit. A dodge a wall stopped (tickStep's bonk: its line is one point) has no way ahead to turn and
-// stays stopped, as before; the turned way is tried against the walls piece by piece like any other (tickStep, sweepStep).
+// the line it was, to the last bit. A player's dodge that meets an object keeps its line since b1105mw (THE PLAYER'S DODGE AT AN
+// OBJECT, above), so the stick turns it there too; the turned way is tried against the walls piece by piece like any other (tickStep,
+// sweepStep). (A bot's dodge an object stopped has a line of one point, and no bot's dodge is guided.)
 // (px, pz): where the body stands; (dx, dz): the stick's direction, a unit vector. Returns true when the line turned. A player's
 // input alone comes here (tick.js applyInput, and the offline page's updatePlayer): a bot's dodge is the line its brain chose.
 const STEP_STEER_SAME = 0.99999;   // (the cosine of a quarter of a degree)
@@ -299,7 +346,9 @@ export function steerStep(st, px, pz, dx, dz) {
 
 // Each tick while a step is active, lerp the fighter along the step path.
 // Returns true if step is still running, false if it ended this call.
-export function tickStep(fighter, now, obstacles) {
+// `slides`: a player's dodge (tick.js applyInput) — at an object it slides along and keeps its line (THE PLAYER'S DODGE AT AN OBJECT,
+// above); a bot's (ai.js tickBot's host) stops there, as every dodge did until b1105mw.
+export function tickStep(fighter, now, obstacles, slides = false) {
   if (fighter.stepUntil <= 0 || now > fighter.stepUntil) {
     if (fighter.stepUntil > 0) {
       // Step just ended — apply queued momentum.
@@ -322,12 +371,17 @@ export function tickStep(fighter, now, obstacles) {
   const targetX = fighter.stepFromX + (fighter.stepToX - fighter.stepFromX) * t;
   const targetZ = fighter.stepFromZ + (fighter.stepToZ - fighter.stepFromZ) * t;
   // Bonk: a point of the way to the next lerp point lands inside an obstacle (sweepStep, above: the way is tried piece by piece since
-  // b1105mb — on a steady clock the one piece is that point itself). Halt the dodge at the last free spot for the rest of the step —
-  // collapse the lerp path to there so a later point on the FAR side of a thin wall can't tunnel the unit through. The step is NOT ended
-  // early, so the animation + i-frames run the full duration.
+  // b1105mb — on a steady clock the one piece is that point itself). A player's dodge slides on along the object from the last free spot
+  // and keeps its line (slideStep, relayStep: b1105mw). A bot's halts there for the rest of the step — the lerp path collapsed to that
+  // spot, so a later point on the FAR side of a thin wall can't tunnel the unit through. Either way the step is NOT ended early, so the
+  // animation + i-frames run the full duration.
   if (sweepStep(fighter.pos.x, fighter.pos.z, targetX, targetZ, fighter.pos.y, unitOverlapsObstacle, obstacles, _stepAt)) {
     fighter.pos.x = targetX;
     fighter.pos.z = targetZ;
+  } else if (slides) {
+    slideStep(_stepAt.x, _stepAt.z, targetX, targetZ, fighter.pos.y, unitOverlapsObstacle, obstacles, _stepAt);
+    fighter.pos.x = _stepAt.x; fighter.pos.z = _stepAt.z;
+    relayStep(fighter, fighter.pos.x, fighter.pos.z, t);
   } else {
     fighter.pos.x = _stepAt.x; fighter.pos.z = _stepAt.z;
     fighter.stepFromX = fighter.pos.x; fighter.stepToX = fighter.pos.x;

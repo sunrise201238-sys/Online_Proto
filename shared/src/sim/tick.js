@@ -219,11 +219,11 @@ export function applyInput(matchState, fighter, input, now, obstacles, surfaces)
     // THE DODGE GUIDED (b1105ms, actions.js steerStep): the stick — pushed as far as the push that chooses a dodge's line, below —
     // turns the running dodge its way, and the dodge is then one whose line the stick chose (stepStick: the model faces it while it fires)
     if (moveMag >= 0.2 && steerStep(fighter, fighter.pos.x, fighter.pos.z, input.moveX / moveMag, input.moveZ / moveMag)) fighter.stepStick = true;
-    tickStep(fighter, now, obstacles);
+    tickStep(fighter, now, obstacles, true);   // (a player's dodge: at an object it slides along and keeps its line — actions.js, b1105mw)
     action = 'step';
   } else if (fighter.stepUntil > 0) {
     // Step ended this frame — let tickStep handle the queued momentum.
-    tickStep(fighter, now, obstacles);
+    tickStep(fighter, now, obstacles, true);
   } else if (input.jump && canInputMove && tryStartJump(fighter, now, { x: lastVX, z: lastVZ })) {
     fighter.jumpStretch = fighter.unit?.jumpStretch || undefined;   // (b1105mr: a player's jump takes its unit's stretch — Aris's 1.5, nothing for a unit that names none; a bot's jump never comes this way)
     // FLIGHT sprint-carry (Aris): jumping within 400 ms of sprinting seeds

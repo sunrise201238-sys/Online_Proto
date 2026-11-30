@@ -41,6 +41,8 @@ export {
   tickStep,
   sweepStep,   // (THE DODGE'S WAY TRIED PIECE BY PIECE, b1105mb: the offline client's dodge uses the same rule)
   steerStep,   // (THE DODGE GUIDED, b1105ms: the same)
+  slideStep,   // (THE PLAYER'S DODGE AT AN OBJECT, b1105mw: the offline client's player's dodge uses the same rule)
+  relayStep,
   tryStartJump,
   startDash,
   reloadHolds

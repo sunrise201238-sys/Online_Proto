@@ -52,6 +52,8 @@ import {
   applyHitStun,
   sweepStep,   // (THE DODGE'S WAY TRIED PIECE BY PIECE, b1105mb: actions.js)
   steerStep,   // (THE DODGE GUIDED, b1105ms: actions.js)
+  slideStep,   // (THE PLAYER'S DODGE AT AN OBJECT, b1105mw: actions.js — the player's dodge below; a bot's, botTickStep, keeps the stop)
+  relayStep,
   getArena,
   ladderHumanInput, ladderPress, ladderBotStep, ladderTick,   // the ladders (ladder.js; user 2026-11-05)
   padHumanInput, padBotStep, padChargeProgress,               // the transporters (pads.js; b1105fk)
@@ -6382,19 +6384,21 @@ function updatePlayer(now) {
     const progress = THREE.MathUtils.clamp((now - stepState.stepStartAt) / span, 0, 1);
     const targetX = THREE.MathUtils.lerp(stepState.stepFromX, stepState.stepToX, progress);
     const targetZ = THREE.MathUtils.lerp(stepState.stepFromZ, stepState.stepToZ, progress);
-    // Bonk: a point of the way to the next lerp point lands inside an obstacle. Halt the dodge at the last free spot for
-    // the rest of the step — collapse the lerp path to there so a later point
-    // on the FAR side of a thin wall can't tunnel the unit through. The step is
-    // NOT ended early, so the animation + i-frames run the full duration.
+    // Bonk: a point of the way to the next lerp point lands inside an obstacle. THE PLAYER'S DODGE AT AN OBJECT (b1105mw, the shared
+    // slideStep and relayStep, as the sim's tickStep for a player): from the last free spot the dodge slides on along the object — the
+    // part of its way along the face goes on, the part into it stays — and its line is laid again through the body, so the stick can
+    // turn it and it runs its whole time. Until b1105mw it halted there for the rest of the step (a bot's dodge still does: botTickStep).
+    // The step is NOT ended early, so the animation + i-frames run the full duration.
     // THE WAY TRIED PIECE BY PIECE (b1105mb, the shared sweepStep): the whole way from where the body stands to this frame's point, every
-    // 0.75 u at the most — a frame is as long as the page makes it, and until then a stalled one set the body down beyond the wall.
+    // 0.75 u at the most — a frame is as long as the page makes it, and until then a stalled one set the body down beyond the wall. The
+    // slide's two parts are tried the same way.
     if (sweepStep(state.player.body.position.x, state.player.body.position.z, targetX, targetZ, state.player.body.position.y, unitOverlapsObstacle, undefined, _stepAt)) {
       state.player.body.position.x = targetX;
       state.player.body.position.z = targetZ;
     } else {
+      slideStep(_stepAt.x, _stepAt.z, targetX, targetZ, state.player.body.position.y, unitOverlapsObstacle, undefined, _stepAt);
       state.player.body.position.x = _stepAt.x; state.player.body.position.z = _stepAt.z;
-      stepState.stepFromX = state.player.body.position.x; stepState.stepToX = state.player.body.position.x;
-      stepState.stepFromZ = state.player.body.position.z; stepState.stepToZ = state.player.body.position.z;
+      relayStep(stepState, state.player.body.position.x, state.player.body.position.z, progress);
     }
     state.player.body.velocity.x = 0;
     state.player.body.velocity.z = 0;
@@ -9534,7 +9538,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105mv 11-29';
+const CLIENT_BUILD_TAG = 'b1105mw 11-30';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
