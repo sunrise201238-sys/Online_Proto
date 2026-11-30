@@ -2,11 +2,13 @@
 // back to 0.75sec. 2. change Aris damage from 9 to 12. 3. change Fubuki damage from 10 to 12. 4. change Hina bloom per shot to
 // 0.005. 5. change Hina bloom cap to 0.25."): Hina's cone, Fubuki's round, and what Iori's quicker beat leaves of a round's bloom.
 // Iori's beat itself is in tune_lo.test.js and Aris's bolt in sim.test.js, where their old numbers were held.
-// (b1105mi, user 2026-11-28, after four settings tried on PT: "Hina / Bloom per shot 0.008 / Cap 0.25 / recover 0.05 / PT and 1.0.0 (online and offline)." — her cone's test below holds
+// (b1105mi, user 2026-11-28, after four settings tried on PT: "Hina / Bloom per shot 0.008 / Cap 0.25 / recover 0.05 / PT and 1.0.0 (online and offline)." — her cone's test below held
 // those: 0.008 a round where b1105lt gave 0.005, the cap its 0.25, and 0.05 a second back where it came back 0.06.)
 // (b1105mz, user 2026-11-30, after two settings tried on PT, b1105mx's cap of 0.2 with 0.055 a second back and b1105my's 0.15 with 0.06: "Apply Hina
-// bloom to 1.0.1 (online and offline)." — her cone's test below holds b1105my's: the cap 0.15 where b1105lt gave 0.25, and 0.06 a second back where
+// bloom to 1.0.1 (online and offline)." — her cone's test below held b1105my's: the cap 0.15 where b1105lt gave 0.25, and 0.06 a second back where
 // b1105mi gave 0.05; her 0.008 a round stands.)
+// (b1105na, user 2026-11-30: "Change hina bloom cap to 0.13. PT and 1.0.1 (online and offline)." — her cone's test below holds the cap 0.13 where
+// b1105mz gave 0.15; her 0.008 a round and her 0.06 a second back stand.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatchState, tickMatch, emptyInput, TICK_RATE_MS, TICK_DT, UNIT_DATA, effectiveSpread, bloomAfterTime, botGateDistance, sureHitDistance } from '../src/sim/index.js';
@@ -33,28 +35,28 @@ const spray = (shooter, dist, rounds) => {
 };
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
-test("Hina's cone opens by 0.008 a round up to 0.15: the 20th round is the first from the cap, 0.91 s into the spray, and it is back at nothing 2.7 s after the last round", () => {
+test("Hina's cone opens by 0.008 a round up to 0.13: the 18th round is the first from the cap, 0.82 s into the spray, and it is back at nothing 2.37 s after the last round", () => {
   const u = UNIT_DATA.unit5;
   assert.equal(u.bloomPerShot, 0.008);                                                       // b1105mi; 0.005 from b1105lt, 0.0045 from b1105lo, 0.003 before
-  assert.equal(u.bloomCap, 0.15);                                                            // b1105mz; 0.25 from b1105lt, 0.16 from b1105fz
+  assert.equal(u.bloomCap, 0.13);                                                            // b1105na; 0.15 from b1105mz, 0.25 from b1105lt, 0.16 from b1105fz
   assert.equal(u.spreadAngle, 0); assert.equal(u.bloomRecoverDelayMs, 200);                  // as they were
   assert.equal(u.bloomRecoverPerSec, 0.06);                                                  // b1105mz; 0.05 from b1105mi, 0.06 from b1105fz
   const { m, p1, cones, at, now: end } = spray('unit5', 20, 60);
   assert.equal(cones.length, 60);
-  for (let n = 1; n <= 60; n += 1) assert.ok(near(cones[n - 1], Math.min(0.15, 0.008 * (n - 1))), `round ${n} left from ${cones[n - 1]}`);
-  assert.ok(cones[18] < 0.15 - 1e-9 && near(cones[19], 0.15));                               // the 19th still opening (0.144), the 20th at the cap
-  assert.equal(at[19] - at[0], 912);                                                         // nineteen 48 ms beats (the 33rd round and 1536 ms at the 0.25 cap)
-  // the lines at the cap: a sure hit inside 21.3 u, and a bot's 20% line at 76.1 u (12.8 and 45.7 at the 0.25 cap)
-  assert.ok(near(sureHitDistance(u.bloomCap), 3.2 / 0.15));
-  assert.ok(near(botGateDistance(u, u.bloomCap), 11.42 / 0.15));
-  // the trigger let go at the cap: the cone waits out the 200 ms and is 0 again 2.5 s after that (5 s from the 0.25 cap at 0.05 a second)
+  for (let n = 1; n <= 60; n += 1) assert.ok(near(cones[n - 1], Math.min(0.13, 0.008 * (n - 1))), `round ${n} left from ${cones[n - 1]}`);
+  assert.ok(cones[16] < 0.13 - 1e-9 && near(cones[17], 0.13));                               // the 17th still opening (0.128), the 18th at the cap
+  assert.equal(at[17] - at[0], 816);                                                         // seventeen 48 ms beats (the 20th round and 912 ms at the 0.15 cap)
+  // the lines at the cap: a sure hit inside 24.6 u, and a bot's 20% line at 87.8 u (21.3 and 76.1 at the 0.15 cap)
+  assert.ok(near(sureHitDistance(u.bloomCap), 3.2 / 0.13));
+  assert.ok(near(botGateDistance(u, u.bloomCap), 11.42 / 0.13));
+  // the trigger let go at the cap: the cone waits out the 200 ms and is 0 again 2.17 s after that (2.5 s from the 0.15 cap)
   let now = end, cleared = null; const last = p1.lastFireAt;
   for (let i = 0; i < 8000 / TICK_RATE_MS && cleared === null; i += 1) {
     tickMatch(m, { p1: emptyInput(), p2: emptyInput() }, now, TICK_DT, []);
     if (p1.bloom <= 1e-9) cleared = now - last;
     now += TICK_RATE_MS;
   }
-  assert.ok(cleared !== null && Math.abs(cleared - (200 + 1000 * 0.15 / 0.06)) <= 2 * TICK_RATE_MS, 'cleared after ' + cleared + ' ms');
+  assert.ok(cleared !== null && Math.abs(cleared - (200 + 1000 * 0.13 / 0.06)) <= 2 * TICK_RATE_MS, 'cleared after ' + cleared + ' ms');
 });
 
 test("Fubuki's round takes 12 off a standing target: 9 hits to the kill, the 9th round 2.69 s after the first", () => {
