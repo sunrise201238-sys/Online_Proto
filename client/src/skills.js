@@ -822,14 +822,22 @@ function tickCards(now) {
   }
 }
 
-// ---- the screen flash
+// ---- the screen flash: over the game's own box (#app), not the whole window, and taken away whole when done (b1105oe; user, with an
+// iPhone's picture: "a skill activation would cause a constant color block on the left and right sides if the screen." — the flash
+// was a layer fixed over the whole window, left in place after each flash at no opacity with its colour on, and an iPhone's Safari
+// fills the bars either side of the page with the colour of such a layer, opacity or none: the bars kept the unit's tone)
 function tickFlash(now) {
   const t = now - _flashAt;
   let o = 0; if (t >= 0 && t < 260) o = Math.max(0, t < 30 ? 0.32 : t < 70 ? 0.08 : t < 110 ? 0.26 : 0.26 * (1 - (t - 110) / 150));
   if (o === _flashO) return;
-  if (!_flashEl) { _flashEl = document.createElement('div'); _flashEl.className = 'skill-flash'; document.body.appendChild(_flashEl); }
-  if (_flashO === 0) _flashEl.style.background = toneOf(T.state.player);
-  _flashEl.style.opacity = String(o); _flashO = o;
+  if (!_flashEl) { _flashEl = document.createElement('div'); _flashEl.className = 'skill-flash'; }
+  if (o > 0) {
+    const host = document.getElementById('app') || document.body;
+    if (_flashEl.parentNode !== host) host.appendChild(_flashEl);
+    if (_flashO === 0) { _flashEl.style.background = toneOf(T.state.player); _flashEl.style.display = 'block'; }
+    _flashEl.style.opacity = String(o);
+  } else { _flashEl.style.display = 'none'; _flashEl.style.background = ''; _flashEl.style.opacity = '0'; }
+  _flashO = o;
 }
 // ---- THE SKILLS ON THE UNIT PICKER (b1105nx; user 2026-12-01: "We need to introduce the skill effects somewhere in the game. I'm
 // thinking about this area at unit selection menu. And they should be hidden when there's a unit file showing. Use design canvas
