@@ -59,6 +59,12 @@ export const SFX_SOUNDS = {
   // the 'Fast' 125 ms, the highest reading): the hit hint at 0.396 reads -23.3, the being-hit sound at 0.72 reads -18.6.
   block_hit: {"file": "sfx/shield_block", "ext": ".wav", "level": 0.14},
   block_hurt: {"file": "sfx/shield_block", "ext": ".wav", "level": 0.24},
+  // the skill's press (client skills.js, main.js playSkillSound; PT b1105nv to b1105oc, here b1105od; user 2026-12-01: "Crop and extract
+  // the sound effect that starts around 6 to 7 sec from this mp3. Put it on sound test board site for skill activation sound.", then of the
+  // two cut: "Use sample B for sound effect."): a line written by hand, as the shield's are — the cut from 7.655 s, 2.745 s long, faded in
+  // and out, at the level PT played it: 0.37 of the game's volume, as loud as the sniper's shot and the round's start. Heard from the
+  // unit's place, as a shot is.
+  skill_on: {"file": "sfx/skill_on", "ext": ".mp3", "level": 0.37},
   kill: {"file": "sfx/kill_2", "ext": ".mp3", "level": 0.4875},
   intro_team: {"file": "sfx/kill_2", "ext": ".mp3", "level": 0.4875},
   intro_start: {"file": "sfx/kill_1", "ext": ".mp3", "level": 0.4875},

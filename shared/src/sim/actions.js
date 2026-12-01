@@ -141,7 +141,7 @@ export function tickSniperCharge(matchState, fighter, now, input = null, obstacl
   // Floating unlock: the fastest release counts from the DEFENDER's confirmed
   // glint (sniperGlintAt), not the attacker's press. Offline/bot defenders
   // confirm at charge start, so the fallback keeps behavior identical there.
-  const unlockAt = (fighter.sniperGlintAt || chargeStartAt) + SNIPER_CANCEL_MIN_CHARGE_MS;
+  const unlockAt = (fighter.sniperGlintAt || chargeStartAt) + (fighter.unit.sniperFloorMs ?? SNIPER_CANCEL_MIN_CHARGE_MS);   // (THE SKILL, b1105od: 0 while a sniper's is on — skill.js)
   const cancelled = sprintHeld
     && now >= unlockAt
     && now < fighter.sniperChargeUntil

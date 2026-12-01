@@ -118,6 +118,7 @@ export function createConnection() {
     lastKill = null; kills.length = 0;
     killQueue.length = 0; projSeen.clear(); for (const id in slotSwap) delete slotSwap[id];
     msgQueue.length = 0;
+    for (const id in skillSeats) delete skillSeats[id]; skillStarts.length = 0;   // (THE SKILL, b1105od: the last match's)
     matchStart = payload ?? null;
     log('match:start', payload);
   });
@@ -131,6 +132,11 @@ export function createConnection() {
   const hitQueue = [];
   const blockQueue = [];   // (THE SHIELD, b1105ly: the server's block events, as the hits)
   const firedQueue = [];   // (THE UNIT'S SOUNDS, b1105hk: the trigger pulls of the snapshots since the last drain — see the snapshot handler)
+  // THE SKILL (shared skill.js; b1105od): each seat's skill as the server's events tell it — { on, life (the seat's roster place it
+  // belongs to: a Trio respawn's is its own), shot0 (the shots fired before its press) } — and each start, for its sound and flash
+  // (drainSkillStarts). Read off every snapshot as it lands, as the hits are: nothing else is sent for it.
+  const skillSeats = {};
+  const skillStarts = [];
   // THE FINALE (PT b1105gb): the last lethal hit seen, its shooter and its target — a knockout's final blow.
   // (b1105gh) And the lethal hits before it, the last eight, each with the moment it arrived: where a Trio slot's unit fell in
   // the match's last tick the server has refilled the slot before it ends the match, so the LAST lethal hit can be on a
@@ -211,6 +217,12 @@ export function createConnection() {
     // THE SHIELD (b1105ly): every snapshot's block events — a round, a volley's pellets or a beam stopped by its target's shield — queued as the hits are (drainBlocks)
     if (payload.events) for (const ev of payload.events) if (ev && ev.type === 'block') blockQueue.push({ ownerId: ev.ownerId, targetId: ev.targetId });
     if (blockQueue.length > 256) blockQueue.splice(0, blockQueue.length - 256);
+    // THE SKILL (b1105od): every snapshot's skill events — a start or an end
+    if (payload.events) for (const ev of payload.events) if (ev && ev.type === 'skill' && typeof ev.id === 'string') {
+      skillSeats[ev.id] = { on: !!ev.on, life: ev.life ?? 0, shot0: ev.on ? (ev.shot0 ?? 0) : (skillSeats[ev.id]?.shot0 ?? 0) };
+      if (ev.on) skillStarts.push({ id: ev.id, at: performance.now() });
+    }
+    if (skillStarts.length > 16) skillStarts.splice(0, skillStarts.length - 16);
     // THE UNIT'S SOUNDS (b1105hk): every snapshot's trigger pulls, queued as the hits are. Who fired; as which unit (the
     // event's own word: in Trio the seat may hold its next unit by the snapshot's end); the pull's number in the sim's
     // shot counter and the rounds left after it — the seat's own in this snapshot, or, its roster having moved in this
@@ -283,6 +295,8 @@ export function createConnection() {
     drainFired: () => firedQueue.splice(0), // (THE UNIT'S SOUNDS, b1105hk: the trigger pulls queued since the last call)
     drainKills: () => killQueue.splice(0), // (THE KILL FEED, b1105gm: the knockouts worked out since the last call)
     drainAllyMsgs: () => msgQueue.splice(0), // (THE TEAMMATE'S MESSAGES, b1105js: the ones passed on to this page since the last call)
+    getSkillSeat: (id) => skillSeats[id] ?? null,   // (THE SKILL, b1105od: the seat's skill as the events tell it, or null — none this match)
+    drainSkillStarts: () => skillStarts.splice(0),   // (and the starts since the last call)
     getSnapshotCount: () => snapshotCount,
     getSnapshotHz: () => snapshotTimes.length,
 
@@ -407,6 +421,12 @@ export function createConnection() {
     sendAllyMsg: (kind) => {
       if (!connected) return;
       socket.emit('ally:msg', { kind });
+    },
+    // THE SKILL (shared skill.js; b1105od): a commander's card — the skill of their own unit, or of the bot beside them (`slot`). Nothing
+    // is answered: the start, if it stands, comes as the seats' events do.
+    sendSkillUse: (slot) => {
+      if (!connected) return;
+      socket.emit('skill:use', { slot });
     },
     getOrderResult: () => ({ seq: orderResultSeq, data: lastOrderResult }),
 

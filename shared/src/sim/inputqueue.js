@@ -31,6 +31,7 @@ export function normalizeFrame(frame) {
     jumpDown: !!frame.jumpDown,                // (the jump button's own held state — the transporters' hold, pads.js: `jump` is a tap online for a unit that does not fly)
     stepTap: !!frame.stepTap,
     shootTap: !!frame.shootTap,
+    skillTap: !!frame.skillTap,                // (THE SKILL's press, skill.js; b1105od)
     targetSwitch: !!frame.targetSwitch,
     aimX: numericOrZero(frame.aimX),
     aimY: numericOrZero(frame.aimY),
@@ -59,6 +60,7 @@ function mergeFrames(a, b) {
     jump: a.jump || b.jump,
     stepTap: a.stepTap || b.stepTap,
     shootTap: a.shootTap || b.shootTap,
+    skillTap: a.skillTap || b.skillTap,
     targetSwitch: a.targetSwitch || b.targetSwitch,
     lockNearest: a.lockNearest || b.lockNearest,
     lockTarget: b.lockTarget ?? a.lockTarget

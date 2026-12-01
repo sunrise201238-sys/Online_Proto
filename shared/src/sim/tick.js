@@ -45,6 +45,7 @@ import {
 import { tickAmmo, tickBloom, attemptFire, tickSniperCharge, tickStep, steerStep, tryStartStep, tryStartJump, startDash, reloadHolds } from './actions.js';
 import { tickProjectiles, tickBeams, tickChargedBeams } from './projectiles.js';
 import { recordBodies } from './history.js';
+import { useSkill, tickSkills } from './skill.js';   // THE SKILL (b1105od)
 
 // One input frame, sent client→server per tick. Defaults to no-op.
 export function emptyInput() {
@@ -57,6 +58,7 @@ export function emptyInput() {
     stepTap: false,     // dodge tap this frame
     shootTap: false,    // shoot tap this frame
     shootHold: false,   // shoot held continuously
+    skillTap: false,    // THE SKILL's press this frame (skill.js; b1105od)
     targetSwitch: false, // 2v2: cycle to next live enemy target this frame
     aimX: 0,            // Kei charged sweep: raw aim-stick X (horizontal sweep)
     aimY: 0,            // Kei charged sweep: raw aim-stick Y (vertical / pitch sweep)
@@ -89,6 +91,9 @@ export function applyInput(matchState, fighter, input, now, obstacles, surfaces)
   // frame was given against is. Off the fighter, so it never rides a snapshot.
   if (!matchState.lagMs) matchState.lagMs = {};
   matchState.lagMs[fighter.id] = input.viewAt == null ? 0 : clamp(now - input.viewAt, 0, LAG_COMP_MAX_MS);
+  // THE SKILL (b1105od, skill.js): the press, before anything else of the frame — mid-charge and mid-sweep too; the page's
+  // prediction takes it from the same frame at the same tick
+  if (input.skillTap) useSkill(matchState, fighter.id, now);
   // Sniper charge lock — same gating as updatePlayer.
   if (fighter.sniperChargeTargetId) {
     fighter.vel.x = 0;
@@ -443,6 +448,9 @@ export function tickMatch(matchState, inputs, now, dt, botIds = null) {
   // 10. Kei full-charge sweep channels — steer + one-hit damage + projectile
   //     deletion for any fighter mid-channel (lock handled in applyInput/tickBot).
   tickChargedBeams(matchState, inputs, botSet, now, dt, arena.obstacles);
+
+  // 11. THE SKILL (b1105od, skill.js): a skill whose magazine is spent, or whose unit is down, ends this tick.
+  tickSkills(matchState);
 
   matchState.tick += 1;
   return matchState;

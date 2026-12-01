@@ -29,7 +29,9 @@ import {
   TICK_DT,
   UNIT_DATA,
   MAP_DATA,
-  GLINT_CONFIRM_CAP_MS
+  GLINT_CONFIRM_CAP_MS,
+  useSkill,      // THE SKILL (shared skill.js; b1105od): a commander's card
+  botUseSkill    // and a bot's own, once its health is down to half
 } from '@gvg/shared/src/sim/index.js';
 import { SD_START_HOLD_MS, INTRO_MS } from '@gvg/shared/src/sim/constants.js';
 import { beginLoadWait, loadWaitDone, loadWaitOver } from '@gvg/shared/src/sim/loadwait.js';   // THE LOADING WAIT (b1105hh)
@@ -68,6 +70,14 @@ function activeSlots(mode) {
 }
 function teamOf(slot) {
   return (slot === 'p1' || slot === 'p3') ? 'A' : 'B';
+}
+// THE SKILL (b1105od): a seat whose skill waits for a commander's card — a command-mode human's own unit, and a unit that was a bot
+// at the start on a side with a commander (the orders' own rule: orderGate)
+function skillWaitsForCommander(lobby, id) {
+  if (lobby.commandSlots.has(id)) return true;
+  if (!lobby.startBotSlots.has(id)) return false;
+  for (const c of lobby.commandSlots) if (teamOf(c) === teamOf(id)) return true;
+  return false;
 }
 
 const app = express();
@@ -117,6 +127,7 @@ function createLobby() {
       p4: { unitKey: null, unitKeys: null, mapKey: null, viewMode: 'classic' }
     },
     lastOrderAt: { p1: 0, p2: 0, p3: 0, p4: 0 },   // command-order rate limiter
+    skillOrders: new Set(),           // THE SKILL (b1105od): the slots a commander's card set off, taken at the next tick (tickLobby 2.5)
     lastTacticAt: { p1: 0, p2: 0, p3: 0, p4: 0 },  // the ally tactic's, per unit called (ally:tactic)
     lastMsgAt: { p1: 0, p2: 0, p3: 0, p4: 0 },     // the teammate's messages', per sender (ally:msg)
     rematchRequested: { p1: false, p2: false, p3: false, p4: false },
@@ -324,6 +335,7 @@ function startMatchFor(lobby) {
   // + order wipe), so it must exist before any order was ever given.
   for (const s of new Set([...lobby.botSlots, ...lobby.commandSlots])) ensureCommands(lobby.match, s);
   lobby.state = 'active';
+  lobby.skillOrders.clear();   // (THE SKILL, b1105od: no card press carried over from the last match)
   for (const s of SLOT_IDS) {
     lobby.inputs[s] = emptyInput();
     lobby.lastAcked[s] = -1;
@@ -633,6 +645,16 @@ function tickLobby(lobby, late = false) {
   }
   tickMatch(lobby.match, holding ? HOLD_INPUTS : lobby.inputs, now, TICK_DT, driven);
 
+  // 2.5 THE SKILL (shared skill.js; b1105od): a commander's card presses, then the bots' own — a bot's once its health is down
+  //     to half; a commander's units (their own, and a same-side unit that was a bot at the start) wait for their cards ("Wait for
+  //     command"). After the tick, so each start rides this tick's snapshot (tickMatch clears the events at its top); a human's own
+  //     press was a tap in its frame (applyInput). None while the match is held; none in Sudden Death (useSkill).
+  if (!holding) {
+    for (const s of lobby.skillOrders) useSkill(lobby.match, s, now);
+    for (const id of driven) if (!skillWaitsForCommander(lobby, id)) botUseSkill(lobby.match, id, now);
+  }
+  lobby.skillOrders.clear();
+
   // 3. Clear human tap flags so they fire once per press. `jump` resets to
   //    the last frame's raw HELD value (not false) — held-jump must survive
   //    ticks that received no input frame, or flight climbing flickers.
@@ -642,6 +664,7 @@ function tickLobby(lobby, late = false) {
     cur.jump = !!cur.jumpHeld;
     cur.stepTap = false;
     cur.shootTap = false;
+    cur.skillTap = false;   // (THE SKILL's press, b1105od)
     cur.targetSwitch = false;
     cur.lockNearest = false;   // (free pov → angled, a tap)
     cur.lockTarget = null;
@@ -882,6 +905,20 @@ io.on('connection', (socket) => {
     else if (data?.what === 'lock') setForceLock(ctx.lb.match, ctx.slot, null);
     else clearCommands(ctx.lb.match, ctx.slot);
     socket.emit('order:result', { kind: 'clear', ok: true });
+  });
+
+  // ---- THE SKILL (shared skill.js; b1105od) -------
+  // A commander's card: { slot } — the commander's own unit, or a same-side slot that was a bot at the match's start (orderGate's
+  // rule, without its rate limit: a unit has one skill a life, and a press costs the server nothing but a set's entry). Taken at
+  // the next tick (tickLobby 2.5); useSkill decides the rest (the unit standing, its skill unused this life, not Sudden Death).
+  socket.on('skill:use', (data) => {
+    const lb = lobbyForSocket(socket);
+    if (!lb || lb.state !== 'active' || !lb.match || lb.suddenDeath) return;
+    const sender = lb.players.get(socket.id);
+    if (!lb.commandSlots.has(sender)) return;
+    const slot = typeof data?.slot === 'string' && SLOT_IDS.includes(data.slot) ? data.slot : sender;
+    if (slot !== sender && (!lb.startBotSlots.has(slot) || teamOf(slot) !== teamOf(sender) || !activeSlots(lb.mode).includes(slot))) return;
+    lb.skillOrders.add(slot);
   });
 
   // ---- THE ALLY TACTIC (shared tactic.js; PT b1105gq, user 2026-11-12) -------

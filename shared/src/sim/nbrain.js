@@ -675,7 +675,9 @@ export function nbBrainTick(host) {
         const lat = Math.random() < 0.5 ? 1 : -1;
         sdx = sideX * lat; sdz = sideZ * lat;
       }
-      if (host.startStep(sdx, sdz)) {
+      // (THE SKILL, b1105od: a shotgun's skill on, the dodge goes at the threat — unit.botDodgeForward, skill.js; the run after it
+      //  across the attacker's line as before)
+      if (unit?.botDodgeForward ? host.startStep((glintAtk ?? opp).pos.x - pos.x, (glintAtk ?? opp).pos.z - pos.z) : host.startStep(sdx, sdz)) {
         // "Dodge + sprint": after the i-frame step ends, keep sprinting across
         // the attacker's line for BOT_DEFENSE_SPRINT_MS via a Defense commit (REPLACES any prior
         // Defense countdown by design — live triggers re-arm it afterwards).
@@ -737,7 +739,10 @@ export function nbBrainTick(host) {
     : ownLockRange;
   // (the tactic's push: the band's middle ALLY_TACTIC_PUSH nearer — taken off after the shotgun rule above, so the call always
   //  moves the unit in from where it stood; the lock range itself, the red lock's and the homing's, is not touched)
-  const bandMid = tactic === 'push' ? Math.max(10, lockRange - ALLY_TACTIC_PUSH) : lockRange;
+  // (THE SKILL, b1105od: a shotgun's skill on, the band's middle 40% nearer — unit.botBandScale on the skill's copy of the unit,
+  //  skill.js; the shotgun-target rule above inside it, the push the nearer of the two, the Pull Back's Hide as it was, the ±15 kept)
+  const skillMid = tactic === 'hide' ? lockRange : lockRange * (unit?.botBandScale || 1);
+  const bandMid = tactic === 'push' ? Math.min(skillMid, Math.max(10, lockRange - ALLY_TACTIC_PUSH)) : skillMid;
   const upperRange = bandMid + BOT_BAND_HALF_WIDTH;
   const optimalRange = Math.max(10, bandMid);
   const lowerRange = Math.max(6, bandMid - BOT_BAND_HALF_WIDTH);
@@ -1669,7 +1674,7 @@ export function nbBrainTick(host) {
       if (hl > 1e-6) {
         let ddx = -hz / hl, ddz = hx / hl;
         if (ddx * (me.botDefenseDirX ?? sideX) + ddz * (me.botDefenseDirZ ?? sideZ) < 0) { ddx = -ddx; ddz = -ddz; }
-        if (host.startStep(ddx, ddz)) {
+        if (unit?.botDodgeForward ? host.startStep(-hx / hl, -hz / hl) : host.startStep(ddx, ddz)) {   // (THE SKILL, b1105od: a shotgun's at the threat, as the anti-glint dodge's; the run across)
           me.botDefenseDirX = ddx; me.botDefenseDirZ = ddz; me.botDefenseDirAt = now;
           me.botDefenseUntil = Math.max(me.botDefenseUntil ?? 0, me.stepUntil + BOT_DEFENSE_SPRINT_MS);
           host.tickStep();
@@ -2310,7 +2315,7 @@ export function nbBrainTick(host) {
         // Aru: exact floor snap OR held to FULL charge. The hold lands after
         // a defender's spent dodge i-frames, the snap punishes non-dodgers.
         me.sniperChargeUntil = now + (Math.random() < 0.5
-          ? SNIPER_CANCEL_MIN_CHARGE_MS
+          ? (u.sniperFloorMs ?? SNIPER_CANCEL_MIN_CHARGE_MS)   // (THE SKILL, b1105od: the sniper's floor 0 while it is on — skill.js)
           : (u.chargeMs ?? 1000));
         me.nextFireAt = now + u.fireCooldownMs + between(400, 1200);
       } else me.nextFireAt = now + 220;

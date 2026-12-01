@@ -33,6 +33,7 @@ import {
   closestPointOnSegment
 } from './math.js';
 import { createProjectile, nextProjectileId } from './state.js';
+import { skillTakenOf } from './skill.js';   // THE SKILL (b1105od): the share of a hit its target takes while its skill is on — the hit's event keeps the round's own damage
 
 // Hit-stun on a body (every hit path: bullets, pellets, the beam, the sniper's round; the offline client's mirrors call it
 // too): a new stun lands when none is running OR it is strictly heavier (a lower move-scale), taking its own duration even
@@ -381,7 +382,7 @@ export function tickProjectiles(matchState, dt, now, obstacles, surfaces, damage
     // pass-through cases. See the hit-geometry block above. Mirrors offline.
     if (botHit) {
       const damage = damageScaler ? damageScaler(p) : p.damage;
-      target.hp = Math.max(0, target.hp - damage);
+      target.hp = Math.max(0, target.hp - damage * skillTakenOf(matchState, target));
       // Per-weapon stun, lowest-move-scale-wins: apply when the target is free
       // OR the new stun is strictly heavier (lower move-scale), taking its own
       // duration even if shorter. Mirrors offline main.js.
@@ -609,7 +610,7 @@ function _tickVolley(matchState, projectiles, i, p, dt, now, obstacles, surfaces
   if (pelletsHit > 0) {
     const per = damageScaler ? damageScaler(p) : p.damage;
     const damage = per * pelletsHit;
-    target.hp = Math.max(0, target.hp - damage);
+    target.hp = Math.max(0, target.hp - damage * skillTakenOf(matchState, target));
     applyHitStun(target, target.unit, p.hitStunMs, p.hitStunScale, now);
     target.momentumVX = 0;
     target.momentumVZ = 0;
@@ -725,7 +726,7 @@ export function tickBeams(matchState, now, damageScaler = null) {
       const bsf = shieldFrameOf(matchState, f, body);
       if (bsf && shieldEntryT(bsf, bA.x, bA.y, bA.z, near.x, near.y, near.z) >= 0) { b.hitIds.push(f.id); matchState.events.push({ type: 'block', ownerId: b.ownerId, targetId: f.id }); continue; }
       const damage = damageScaler ? damageScaler(b) : b.damage;
-      f.hp = Math.max(0, f.hp - damage);
+      f.hp = Math.max(0, f.hp - damage * skillTakenOf(matchState, f));
       applyHitStun(f, f.unit, b.hitStunMs, b.hitStunScale, now);
       f.momentumVX = 0; f.momentumVZ = 0;
       f.vel.x = 0; f.vel.y = 0; f.vel.z = 0;
@@ -892,7 +893,7 @@ export function tickChargedBeams(matchState, inputs, botSet, now, dt, obstacles)
       if (csf && shieldEntryT(csf, cA.x, cA.y, cA.z, near.x, near.y, near.z) >= 0) { f.chargedBeamHitIds.push(t.id); matchState.events.push({ type: 'block', ownerId: f.id, targetId: t.id }); continue; }
       // The charged sweep channel hits softer than the quick beam / normal shot.
       const damage = u.beam?.chargedDamage ?? u.damage;
-      t.hp = Math.max(0, t.hp - damage);
+      t.hp = Math.max(0, t.hp - damage * skillTakenOf(matchState, t));
       applyHitStun(t, t.unit, u.stun?.ms ?? PROJECTILE_HIT_STUN_MS, u.stun?.moveScale ?? 0.25, now);
       t.momentumVX = 0; t.momentumVZ = 0;
       t.vel.x = 0; t.vel.y = 0; t.vel.z = 0;

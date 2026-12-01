@@ -8,6 +8,7 @@ import './style.css';
 import { createConnection } from './online/connection.js';
 import { sfxBoot, sfxPlay, sfxStop, sfxState, sfxPlaceMake, sfxPlaceSet, sfxMeter, bgmPlace, bgmWarm, bgmSetOn, bgmIsOn, bgmState } from './sfx.js';   // (THE GAME'S SOUNDS AND ITS MUSIC, b1105hk)
 import { SFX_UNITS, SFX_SHELL_LEAD_MS, BGM_TRACKS } from './sfx_data.js';   // (what plays and how loud: written by the listening site's own tool)
+import { skillsSetup, skillsTick, skillTakenMul, skillButtonHtml } from './skills.js';   // THE SKILL (b1105od: its looks, its buttons, its offline runs; the rules are the shared skill.js)
 import {
   tickMatch as simTickMatch,
   emptyInput as simEmptyInput,
@@ -59,6 +60,7 @@ import {
   padHumanInput, padBotStep, padChargeProgress,               // the transporters (pads.js; b1105fk)
   setTactic, ALLY_TACTIC_MIN_INTERVAL_MS,                     // the ally tactic (tactic.js; b1105gq)
   ALLY_MSG_KINDS, ALLY_MSG_TEXT, ALLY_MSG_SHOW_MS, ALLY_MSG_COOLDOWN_MS,   // the teammate's messages (allymsg.js; b1105js)
+  seedSkill,                                                  // THE SKILL (skill.js; b1105od): the prediction's own, from the events seen
 } from '@gvg/shared/src/sim/index.js';
 // Sudden Death brain tunables (prototype) — one bag shared with the server sim.
 import { BOT_SD, botBodyRules } from '@gvg/shared/src/sim/ai.js';
@@ -1490,6 +1492,7 @@ const input = {
   stepTap: false,
   shootTap: false,
   shootHold: false,
+  skillTap: false,        // THE SKILL's press since it was last taken (the thumb grid's button, F): skills.js offline, the frame online (b1105od)
   targetSwitchTap: false, // 2v2: cycle to next enemy this frame
   lockNearestTap: false,  // FREE POV (user 2026-10-30) → angled: lock the nearest living enemy this frame (unused since the crosshair pick below)
   lockTargetTap: null     // FREE POV → angled: lock this enemy's slot id — the one nearest the crosshair (user 2026-10-30)
@@ -3620,6 +3623,14 @@ function setupHUD() {
       cyclePlayerTarget();
     });
   }
+  // THE SKILL (skills.js; b1105od): its button on the thumb grid, beside FIRE and above TARGET where that stands (style.css) — painted
+  // by skills.js every frame (its unit's tone; ready, on with its shots left, used); its press is input.skillTap (below)
+  const skillBtn = document.createElement('button');
+  skillBtn.dataset.k = 'skill';
+  skillBtn.className = 'btn-skill';
+  skillBtn.setAttribute('aria-label', 'SKILL');
+  skillBtn.innerHTML = skillButtonHtml();
+  hud.querySelector('#buttons').appendChild(skillBtn);
 
   const joy = hud.querySelector('#joy');
   const stick = joy.querySelector('.stick');
@@ -3728,6 +3739,7 @@ function setupHUD() {
         freePovDragStart(e);   // (free pov: dragging the fire button aims the crosshair, the sniper's charge included)
       }
       else if (k === 'step') input.stepTap = true;
+      else if (k === 'skill') input.skillTap = true;   // (THE SKILL, b1105od: a tap)
       else input[k] = true;
       if (k === 'jump') input.jumpDown = true;   // (the button's own held state: the transporters' hold, pads.js — `jump` is a tap online)
       // THE PRESSED LOOK BY HAND (b1105cd, user 2026-11-07: "when the joycon is being held, other buttons on the right side
@@ -3740,7 +3752,7 @@ function setupHUD() {
     // firing on until the button's next release — b1105cd)
     const release = () => {
       if (k === 'shoot') input.shootHold = false;
-      else input[k] = false;
+      else if (k !== 'skill') input[k] = false;
       if (k === 'jump') input.jumpDown = false;
       btn.classList.remove('is-down');
     };
@@ -4478,7 +4490,7 @@ function updateUnitSfx(now) {
       if (m.sfxShell) { sfxStop(m.sfxShell); m.sfxShell = null; }
     }
     const w = m.sfxw ?? (m.sfxw = { unit: u, alive: st.hp > 0, charging: !!st.sniperChargeTarget, chargeAt: 0, beam: st.chargedBeamUntil || 0, tick: st.reloadTickStartAt || 0, shellFor: 0, shellDue: 0 });
-    if (w.unit !== u) { unitSfxStop(m); w.unit = u; w.charging = !!st.sniperChargeTarget; w.beam = st.chargedBeamUntil || 0; w.tick = 0; w.shellFor = 0; }   // (Trio: the seat's next unit)
+    if ((w.unit.__skillBase ?? w.unit) !== (u.__skillBase ?? u)) { unitSfxStop(m); w.unit = u; w.charging = !!st.sniperChargeTarget; w.beam = st.chargedBeamUntil || 0; w.tick = 0; w.shellFor = 0; }   // (Trio: the seat's next unit)
     const alive = st.hp > 0, x = u.sfx;
     if (!alive || !x) {
       if (w.alive && !alive) unitSfxStop(m);
@@ -5001,7 +5013,7 @@ function tickSniperCharge(mech, now, sprintHeld = false) {
   // the charge starts, so sniperGlintAt stays unset and the fallback keeps
   // this byte-identical to the old charge-age gate.
   const _chargeStartAt = mech.state.sniperChargeUntil - (mech.unit.chargeMs ?? 1000);
-  const _unlockAt = (mech.state.sniperGlintAt || _chargeStartAt) + SNIPER_CANCEL_MIN_CHARGE_MS;
+  const _unlockAt = (mech.state.sniperGlintAt || _chargeStartAt) + (mech.unit.sniperFloorMs ?? SNIPER_CANCEL_MIN_CHARGE_MS);   // (THE SKILL: 0 while a sniper's is on — shared skill.js, b1105od)
   if (
     sprintHeld
     && now >= _unlockAt
@@ -5347,7 +5359,7 @@ function updateProjectileSystem(dt) {
 
       if (pelletsStopped > 0) blockSfx(p.owner, p.target);   // (THE SHIELD: once for the volley's frame)
       if (pelletsHit > 0) {
-        const finalDamage = getProjectileDamage(p) * pelletsHit;
+        const finalDamage = getProjectileDamage(p) * pelletsHit * skillTakenMul(p.target);   // (THE SKILL: the class's share while its skill is on, b1105od)
         tgtState.hp = Math.max(0, tgtState.hp - finalDamage);
         if (tgtState.hp <= 0) finaleNoteKill(p.target, p.owner);   // (the finale's final blow, PT b1105gb)
         if (tgtState.hp <= 0) sdRecordKill(p.target, p.owner, hitCenter, hitCenter);   // (death report: a volley — the pellet's path is not kept)
@@ -5511,7 +5523,7 @@ function updateProjectileSystem(dt) {
     }
     if (p.ttl <= 0) continue;
     if (botHit) {
-      const finalDamage = getProjectileDamage(p);
+      const finalDamage = getProjectileDamage(p) * skillTakenMul(p.target);   // (THE SKILL, b1105od)
       p.target.state.hp = Math.max(0, p.target.state.hp - finalDamage);
       if (p.target.state.hp <= 0) finaleNoteKill(p.target, p.owner);   // (the finale's final blow, PT b1105gb)
       if (p.target.state.hp <= 0) sdRecordKill(p.target, p.owner, prevPos, nearest, p.trailSpawnPos ?? null);   // (death report: the killing round, its spawn for the lead question)
@@ -5691,6 +5703,7 @@ function updateBeamDamage(now) {
       if (shieldBoxT(m, beamLine.start, near) >= 0) { b.hitIds.push(m); blockSfx(b.owner, m); continue; }   // (THE SHIELD, b1105ly: the beam's line from its start to where it comes nearest her — stopped once, as it strikes once)
       let dmg = b.damage;
       if (state.dummyMode && b.owner !== state.player) dmg = 0;   // dummy: only the player slot damages (its bot too, in Spectator)
+      dmg *= skillTakenMul(m);   // (THE SKILL, b1105od)
       st.hp = Math.max(0, st.hp - dmg);
       if (st.hp <= 0) finaleNoteKill(m, b.owner);   // (the finale's final blow, PT b1105gb)
       applyHitStun(st, m.unit, b.hitStunMs, b.hitStunScale, now);
@@ -5975,6 +5988,7 @@ function updateChargedBeams(now, dt) {
       // The charged sweep channel hits softer than the quick beam / normal shot.
       let dmg = u.beam?.chargedDamage ?? u.damage;
       if (state.dummyMode && m !== state.player) dmg = 0;   // dummy: only the player slot damages (its bot too, in Spectator)
+      dmg *= skillTakenMul(t);   // (THE SKILL, b1105od)
       tst.hp = Math.max(0, tst.hp - dmg);
       if (tst.hp <= 0) finaleNoteKill(t, m);   // (the finale's final blow, PT b1105gb)
       applyHitStun(tst, t.unit, u.stun?.ms ?? 100, u.stun?.moveScale ?? 0.25, now);
@@ -9332,6 +9346,9 @@ function buildOnlineInputFrame() {
     stepTap: !!input.stepTap,
     shootTap: !!input.shootTap,
     shootHold: !!input.shootHold,
+    // (THE SKILL's press, b1105od: shared applyInput takes it — on the server and in the prediction; in the frame only when pressed,
+    //  so the other frames are not a byte longer — inputqueue.js reads it missing as no press)
+    ...(input.skillTap && !state.suddenDeathActive ? { skillTap: true } : {}),
     targetSwitch: !!input.targetSwitchTap,
     aimX: input.x,   // raw aim-stick → Kei charged-sweep horizontal aim
     aimY: input.y,   // raw aim-stick → Kei charged-sweep vertical (pitch) aim
@@ -9538,7 +9555,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105nb 11-30';
+const CLIENT_BUILD_TAG = 'b1105od 12-01';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -10260,7 +10277,7 @@ function cloneSnapshotForPrediction(snap) {
       fighters[id] = cloneFighterForPrediction(snap.fighters[id]);
     }
   }
-  return {
+  const pred = {
     tick: snap.tick,
     now: snap.serverTime,
     startTime: snap.serverTime,
@@ -10271,8 +10288,17 @@ function cloneSnapshotForPrediction(snap) {
     events: [],
     // The match's spread seed (match:start): the prediction samples each
     // round's direction exactly as the server does (shared spawnProjectiles).
-    shotSeed: state.online?.conn?.getMatchStart?.()?.shotSeed ?? null
+    shotSeed: state.online?.conn?.getMatchStart?.()?.shotSeed ?? null,
+    suddenDeath: !!state.suddenDeathActive   // (THE SKILL: none in Sudden Death, in the prediction as on the server)
   };
+  // THE SKILL (shared skill.js; b1105od): each seat's as the events seen tell it (connection.js) — used this life, on from its
+  // press with the class's copy of the unit — so the replay fires, moves and dodges as the server does; a press in the frames
+  // still to be acknowledged is taken by the replay itself (applyInput), and the magazine's end by its tick (tickSkills)
+  for (const id in fighters) {
+    const k = state.online?.conn?.getSkillSeat?.(id);
+    if (k && k.life === (fighters[id].rosterIdx ?? 0)) seedSkill(pred, id, true, k.on && fighters[id].hp > 0, k.shot0);
+  }
+  return pred;
 }
 
 // On every new snapshot: snap to server state, then re-apply every input
@@ -10387,6 +10413,7 @@ function runPredictionTick() {
   // Reset taps so they fire exactly once per press.
   input.stepTap = false;
   input.shootTap = false;
+  input.skillTap = false;
   input.targetSwitchTap = false;
   input.lockNearestTap = false;
   input.lockTargetTap = null;
@@ -13343,6 +13370,7 @@ window.addEventListener('keydown', (e) => {
   }
   else if (k === 'l') input.stepTap = true;
   else if (k === 'j') { input.shootTap = true; input.shootHold = true; }
+  else if (k === 'f') { if (!e.ctrlKey && !e.metaKey && !e.altKey) input.skillTap = true; }   // (THE SKILL's press, b1105od)
   else if (k === 'u') { if (!dioramaActive()) cyclePlayerTarget(); }
   else if (k === 'v') toggleDiorama();   // classic <-> command mode toggle
   else if (k === 't') toggleFreePov();   // angled <-> free pov (b1105jj, user 2026-11-17: 'Change pov switch from "I" to "T"'; I from 2026-10-30 until then)
@@ -13990,7 +14018,7 @@ function endIntro(now) {
     return;
   }
   if (state.phase !== 'match') return;
-  input.shootTap = false; input.stepTap = false; input.jump = false;   // (a key pressed during the intro is no order for the match's first frame)
+  input.shootTap = false; input.stepTap = false; input.jump = false; input.skillTap = false;   // (a key pressed during the intro is no order for the match's first frame)
   if (state.suddenDeathActive) { showSuddenDeathBanner(); return; }    // (its own hold, then the match: showSuddenDeathBanner)
   stampMatchOpen(now);
   state.running = true;
@@ -17693,6 +17721,7 @@ function ensureDioramaSlotEls(slot) {
   svg.appendChild(g);
   const card = document.createElement('div');
   card.className = 'dio-card';
+  card.dataset.slot = slot;   // (THE SKILL, b1105od: skills.js finds your own two cards by it — online the rim is the seat's colour)
   card.style.borderColor = color;
   card.innerHTML = '<div class="dio-name"><span class="dio-role"></span><img class="dio-weapon" alt="" draggable="false"></div><div class="dio-bar"><i></i></div><div class="dio-boost"><i></i></div><div class="dio-status"></div>';
   card.querySelector('.dio-bar i').style.background = color;
@@ -22995,6 +23024,7 @@ function animate() {
     // both online and offline. No-op for mechs still on the billboard fallback.
     updateMapRoof();   // (a modelled map's roof hides in command mode — GLB_MAPS `roof`)
     updateMechAnimations(dt, now);
+    skillsTick(dt, now);   // (THE SKILL, skills.js; b1105od: its looks on the units as they now stand, its buttons, the picker's stickers)
     holdUnitLights();   // (THE LIGHT COUNT HELD, b1105jb: after all that hides or shows a unit this frame, before all that draws the scene — the warm frame and the mini map's picture too)
     // THE LOADING SCREEN (b1105hd): while a match's files are on their way nothing is drawn under it — the frame's time is
     // the loading's; the match's first frame is drawn once more with nothing culled (matchWarmDraw)
@@ -23020,5 +23050,22 @@ function animate() {
 // quick across y, thresholded into the alpha so the paper's grain shows through, then the edge roughened
 if (!document.getElementById('crayon')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crayon" x="-6%" y="-12%" width="112%" height="124%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>'
   + '<filter id="crayon-line" x="-3%" y="-60%" width="106%" height="220%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.42 1.5" numOctaves="2" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.4 0 0 0 3.4" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="s"/><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="1" seed="12" result="n"/><feDisplacementMap in="s" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
+// THE SKILL (skills.js; b1105od): its handles into the game, once every const above stands
+skillsSetup({
+  THREE, scene, camera, renderer, state, getAllFighters, playerIsBotDriven,
+  matchLive: () => (state.online ? onlineMatchLive() : !!state.running),
+  commandOn: () => diorama.enabled,
+  cardCommandable: (slot) => (state.online ? onlineCommandable(slot) : true),   // (a card's SKILL: online on the units the commander may order)
+  focusMech: cameraFocusMech,
+  finaleView: () => (finale.active ? (finale.focus && finale.focus === finale.killer ? 'winner' : 'loser') : null),
+  takeSkillTap: () => { const t = !!input.skillTap; input.skillTap = false; return t; },   // (offline: the press since the last frame)
+  playSkillSound: (mech) => sfxPlay('skill_on', 0, null, sfxAsOwn(mech) ? null : (mech.sfxAt ?? null)),
+  onlineIdOf: (mech) => { const sm = state.online?.slotMap; if (!sm || !mech) return null; return mech === state.player ? sm.cameraId : mech === state.ally ? sm.allyId : mech === state.enemy ? sm.enemyId : mech === state.enemy2 ? sm.enemy2Id : null; },
+  onlineMechOf: onlineMechOfId,
+  onlineFighter: (id) => state.online?.conn?.getLatestSnapshot?.()?.fighters?.[id] ?? null,
+  onlineSkill: (id) => state.online?.conn?.getSkillSeat?.(id) ?? null,
+  drainSkillStarts: () => state.online?.conn?.drainSkillStarts?.() ?? [],
+  sendSkillUse: (slotName) => { const id = slotName === 'ally' ? state.online?.slotMap?.allyId : state.online?.myPlayerId; if (id) state.online?.conn?.sendSkillUse?.(id); }
+});
 showSelectMenu();
 animate();
