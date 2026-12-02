@@ -283,8 +283,9 @@ function buildPoly(mech) {
   const pv = { g, dims, H, outer, core, arcs, sky, shock, burst, bOut, step: -1, stepAt: 0, color: '',
     cam: new THREE.Vector3(), hulls: null, hullMat: null, hullU: null };
   // the arcs round the body at the press: every class's but the sniper's (b1105op; user 2026-12-02: "Remove activation surrounding
-  // bolt effect for Sniper units.")
-  pv.pressArcs = skillClassOf(mech.unit) !== 'SR';
+  // bolt effect for Sniper units."); the eight-pointed burst inside the shock ring too (b1105oq; user: "remove the inner stars inside
+  // the ground rim for Sniper units.")
+  pv.pressArcs = skillClassOf(mech.unit) !== 'SR'; pv.pressStar = pv.pressArcs;
   // the spread at the press for the quieter three (破風 and 準星 b1105oh, 氣焰 b1105oi)
   pv.sfx = SKILL_RULES[skillClassOf(mech.unit)].fx;
   pv.mkSpread = () => buildSpread(g, pv.sfx, dims.y0, flat, white);   // (made when first wanted: PT's chip may show them mid-match, b1105on)
@@ -405,7 +406,7 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
   }
   for (const L of [v.outer, v.core]) { L.mesh.visible = nb > 0; L.geo.setDrawRange(0, nb * (NP - 1) * 6); if (nb) L.attr.needsUpdate = true; }
   // the start: the burst and the shock ring, step by step
-  const bOn = on && (!only || !LOOK_ON.spreads) && step >= 0 && step < BURST.length;
+  const bOn = on && (!only || !LOOK_ON.spreads) && v.pressStar && step >= 0 && step < BURST.length;   // (none at a sniper's press: b1105oq)
   v.burst.visible = bOn; if (bOn) { v.burst.scale.setScalar(BURST[step] * d.r * 2); if (fresh && step === 0) v.burst.rotation.y = rnd() * Math.PI; }
   // (the burst and the shock ring every class's from b1105om; while the quieter three's own spreads were on, b1105oh to b1105ol, those
   //  three had them in their place, LOOK_ON.spreads)
