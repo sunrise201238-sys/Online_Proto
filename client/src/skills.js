@@ -144,10 +144,39 @@ function measure(mech) {
         if (Math.hypot(c.x, c.z) > 1e-3) { d.back = Math.atan2(-c.z, -c.x); d.front = Math.atan2(c.z, c.x); d.hasFace = true; }
         d.headY = Math.min(d.headY, c.y - H * 0.12);
         d.faceLo = c.y - H * 0.07; d.faceHi = c.y + H * 0.14;   // the chin to the brows
+      } else {
+        // (b1105on; user, of Iori's arcs kept to a ring at her waist: "Yes, fix it in PT and 1.0.2.": a model with no mouth parts of
+        //  its own, Iori's and Atsuko's, kept every arc below 47% of her height. Its face found from its eyes instead: the way it looks
+        //  across from the left eye to the right, as the crosshair finds it; its mouth as far below the eyes as the other models'
+        //  mouths are, EYE_TO_MOUTH; the head and the face's heights from that mouth as above)
+        const f = faceByEyes(mech, obj);
+        if (f) {
+          d.front = f.front; d.back = f.back; d.hasFace = true;
+          const my = f.eyeY - H * EYE_TO_MOUTH;
+          d.headY = Math.min(d.headY, my - H * 0.12);
+          d.faceLo = my - H * 0.07; d.faceHi = my + H * 0.14;
+        }
       }
     }
   } catch (e) { /* the defaults */ }
   return d;
+}
+// the face from the eyes (b1105on): the rigs' eye nodes (the upper lid's and the lower lid's on each side, as the rigs name them; a
+// node of any kind, Atsuko's not in her skin), each eye their middle, in the unit's own frame -> the way the face looks (up across
+// the line from the left eye to the right) and the eyes' height; none without both eyes. EYE_TO_MOUTH: the mouth's middle below the
+// eyes', of the unit's height, on the eight models with both (0.046 to 0.064)
+const EYE_TO_MOUTH = 0.055;
+function faceByEyes(mech, obj) {
+  const { THREE } = T; const n = {};
+  obj.traverse((o) => { const m = /^Bip001_(eye_R|bone_eye_D_R|eye_L|bone_eye_D_L)$/i.exec(o.name || ''); if (m && !n[m[1].toLowerCase()]) n[m[1].toLowerCase()] = o; });
+  const at = (o) => mech.root.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+  const mid = (a, c) => (a && c ? at(a).add(at(c)).multiplyScalar(0.5) : a ? at(a) : c ? at(c) : null);
+  const R = mid(n.eye_r, n.bone_eye_d_r), L = mid(n.eye_l, n.bone_eye_d_l);
+  if (!R || !L) return null;
+  const rx = R.x - L.x, rz = R.z - L.z;
+  if (Math.hypot(rx, rz) < 1e-4) return null;
+  const fx = rz, fz = -rx;   // up crossed with the line from the left eye to the right: the way the face looks
+  return { front: Math.atan2(fz, fx), back: Math.atan2(-fz, -fx), eyeY: (R.y + L.y) / 2 };
 }
 // where an arc may lie (b1105ng; user: "the bold effect now stacks on the same one side instead of surrounding the unit"; in
 // b1105nf every arc that reached the head was sent to its back half, and nearly all reach it): all round the unit, at any
@@ -253,7 +282,8 @@ function buildPoly(mech) {
     cam: new THREE.Vector3(), hulls: null, hullMat: null, hullU: null };
   // the spread at the press for the quieter three (破風 and 準星 b1105oh, 氣焰 b1105oi)
   pv.sfx = SKILL_RULES[skillClassOf(mech.unit)].fx;
-  if (LOOK_ON.spreads && (pv.sfx === 'wind' || pv.sfx === 'scope' || pv.sfx === 'chi')) pv.spread = buildSpread(g, pv.sfx, dims.y0, flat, white);
+  pv.mkSpread = () => buildSpread(g, pv.sfx, dims.y0, flat, white);   // (made when first wanted: PT's chip may show them mid-match, b1105on)
+  if (LOOK_ON.spreads && (pv.sfx === 'wind' || pv.sfx === 'scope' || pv.sfx === 'chi')) pv.spread = pv.mkSpread();
   live.add({ mech, vfx: pv, kind: 'poly' });
   return pv;
 }
@@ -375,7 +405,8 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
   const sIdx = on && step >= 0 && step < SHOCK.length ? step : -1, sR = sIdx >= 0 ? SHOCK[sIdx] * d.r : 0;
   const sOn = sIdx >= 0 && (!only || !LOOK_ON.spreads);
   v.shock.visible = sOn; if (sOn) { v.shock.scale.setScalar(sR); v.shock.material.color.set(step < 2 ? '#ffffff' : tone); }
-  if (v.spread) tickSpread(v.spread, sIdx, sR, d.r, tone);
+  if (!v.spread && LOOK_ON.spreads && v.mkSpread && (v.sfx === 'wind' || v.sfx === 'scope' || v.sfx === 'chi')) v.spread = v.mkSpread();
+  if (v.spread) tickSpread(v.spread, LOOK_ON.spreads ? sIdx : -1, sR, d.r, tone);
   // the body's outline: white and thick at first, then pulsing in the skill's colour
   const hs = on ? hullsFor(mech, v) : v.hulls;
   if (hs) {
