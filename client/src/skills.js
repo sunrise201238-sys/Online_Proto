@@ -12,6 +12,11 @@
 // copy of its unit (main.js cloneSnapshotForPrediction, skill.js seedSkill).
 // Nothing of it covers the face (b1105nf, b1105ng): the arcs go all round but none before the face at its heights, the outline
 // never draws over the face's own parts; the crosshair alone, meant to sit on the eye.
+// MADE UNDER THE LOADING SCREEN (b1105of; user 2026-12-01, of the game stalling for a moment as a unit's skill starts or a unit
+// falls, to the three fixes put to them: "Yes. I don't mind loading screen takes longer."): every unit of the match, on the field
+// and in a Trio's roster still to come, has its looks made before the match shows (skillsPrebuild, from main.js matchWarmDraw,
+// just before the warm frame, which draws what the scene holds hidden: their shaders are compiled there and kept), its body
+// measured once, in its standing pose (dimsOf, inStandPose); a press only shows them.
 import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, skillShotsLeft } from '@gvg/shared/src/sim/skill.js';
 
 // THE LOOK'S NUMBERS, as tuned on PT (b1105nd to b1105nx: the user's tuned lever values made each lever's 1, the levers then at 1):
@@ -207,7 +212,7 @@ function writeStrip(pos, k, pts, hw, taper, cx, cy, cz, lift) {
 function buildPoly(mech) {
   const { THREE } = T;
   const col = new THREE.Color(toneOf(mech)), white = new THREE.Color('#ffffff');
-  const dims = measure(mech), H = Math.max(2, dims.y1 - dims.y0);
+  const dims = dimsOf(mech), H = Math.max(2, dims.y1 - dims.y0);
   const g = new THREE.Group(); g.name = 'skill-poly'; mech.root.add(g);
   const flat = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, fog: false, toneMapped: false, ...extra });
   // the strips: the outer one in the skill's colour, the white core a hair nearer the camera
@@ -429,7 +434,7 @@ const windColors = (v, tone) => { if (v.color === tone) return; v.outer.mat.colo
 const BALL = [[0, 20, 1.05], [35, -25, 0.9], [-40, 10, 1.15], [70, 35, 0.8], [-75, -30, 1.0], [15, 60, 1.25], [-20, -55, 0.75]];
 function buildWind(mech) {
   const { THREE } = T;
-  const dims = measure(mech), H = Math.max(2, dims.y1 - dims.y0);
+  const dims = dimsOf(mech), H = Math.max(2, dims.y1 - dims.y0);
   const g = new THREE.Group(); g.name = 'skill-wind'; mech.root.add(g);
   const outer = stripMesh(g, BN, BMAX, fxMat(new THREE.Color('#ffffff'), 0.78), 32), core = stripMesh(g, BN, BMAX, fxMat(new THREE.Color('#ffffff'), 0.9), 33);
   const v = { g, dims, H, outer, core, step: -1, stepAt: 0, stepMs: 83, vx: 0, vz: 0, dx: 0, dz: 1, spin: rnd() * 3, color: '',
@@ -552,7 +557,7 @@ function auraMat(color, opacity, U) {   // the threads: pushed back past the bod
 }
 function buildChi(mech) {
   const { THREE } = T;
-  const dims = measure(mech), H = Math.max(2, dims.y1 - dims.y0);
+  const dims = dimsOf(mech), H = Math.max(2, dims.y1 - dims.y0);
   const g = new THREE.Group(); g.name = 'skill-chi'; mech.root.add(g);
   const layers = FLAME.map((L) => {
     const U = { uOut: { value: 0 }, uUp: { value: 0 }, uWave: { value: L.wave }, uT: { value: 0 }, uC: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3(H * 0.25, H * 0.72, H) }, uPush: { value: H * (L.mask ? 0.3 : 0.15) }, uFreq: { value: 1 }, uMask: { value: L.mask } };
@@ -664,7 +669,7 @@ function scopeMat(color, U) {
 const SCOPE_EDGE = HULLPX.map((px) => px / 5);   // the edge's width on each step, of its own width
 function buildScope(mech) {
   const { THREE } = T;
-  const dims = measure(mech), H = Math.max(2, dims.y1 - dims.y0);
+  const dims = dimsOf(mech), H = Math.max(2, dims.y1 - dims.y0);
   const f = eyeFrame(mech, H);
   const g = new THREE.Group(); g.name = 'skill-scope'; g.matrixAutoUpdate = false; mech.root.add(g);
   const holder = new THREE.Group(); g.add(holder);
@@ -737,6 +742,56 @@ function tickScope(mech, s, now, dt, enabled) {
   const [sz, turn, op] = step < SCOPE_IN.length ? SCOPE_IN[step] : [1, 0, 1], shrink = left < 1 ? 0.6 : left < 2 ? 0.82 : 1;
   v.holder.scale.setScalar(sz * shrink); v.holder.rotation.z = turn;
   v.outerMat.opacity = op; v.coreMat.opacity = op;
+}
+
+// ---- THE LOOKS MADE BEFOREHAND (b1105of). Until then a unit's looks were made at its first press, in the middle of play: its
+// body measured over every point of its model (8 to 21 ms a time, twice a press), the parts of its looks made (the outline and
+// the flame each drawn again on every part of the body) and their shaders compiled in the frame they first showed (five for
+// Hoshino's flame), a frame of 270 to 470 ms where the others took 190 (a software renderer, 960 x 540). Now made under the
+// loading screen for the match's units, the field's and a Trio's roster units built ahead; the warm frame there draws them once
+// (main.js matchWarmDraw) and keeps their shaders. A unit whose model is not in yet has them made at its press, as before.
+const DIMS = new WeakMap();   // mech -> its body's measure, taken once its model is in
+const rigOf = (mech) => mech && mech.modelHolder && mech.modelHolder.userData && mech.modelHolder.userData.modelRig;
+const modelIn = (mech) => { const r = rigOf(mech); return !!(r && r.ready && mech.modelHolder.children.length); };
+function dimsOf(mech) {
+  let d = DIMS.get(mech);
+  if (!d) { d = measure(mech); if (modelIn(mech)) DIMS.set(mech, d); }
+  return d;
+}
+// the unit in its standing pose for the moment of fn (its standing clip's first frame, main.js MODEL_CLIPS_DEFAULT `stand`, through
+// a mixer of its own; its pose given back as that mixer lets go of it): a roster unit built ahead has never moved (its model
+// stands as its file has it, arms out: measured so, its body came out at the widest the looks allow), and a unit on the field
+// may be doing anything
+function inStandPose(mech, fn) {
+  const r = rigOf(mech), st = r && r.mixer && r.actions && r.actions.stand, clip = st && st.action && st.action.getClip();
+  if (!clip) return fn();
+  const root = r.mixer.getRoot(), mx = new T.THREE.AnimationMixer(root);
+  try { const a = mx.clipAction(clip); a.play(); a.time = 0; mx.update(0); return fn(); }
+  finally { mx.stopAllAction(); mx.uncacheRoot(root); mech.root.updateMatrixWorld(true); }
+}
+// a strip's first quad drawn as nothing (its points all still at the look's middle: two triangles of no size) in the warm frame:
+// a draw of nothing at all is passed over by the graphics card's own layer, and the card's set-up for the material with it; the
+// strip's first frame on (tickPoly, stripsShow) sets its count again
+const warmStrip = (sm) => { if (sm && sm.geo && sm.geo.drawRange.count === 0) sm.geo.setDrawRange(0, 6); };
+// main.js matchWarmDraw: the match's units (the four seats' and the roster units built ahead); each one's looks made once, all
+// hidden: the arcs' look with its bolt from the sky, the body's outline, and its class's own look
+export function skillsPrebuild(mechs) {
+  if (!T || sdOn()) return;   // (none in Sudden Death)
+  for (const m of mechs) {
+    if (!m || !m.root || !m.state || m.state.isRangeTarget || !modelIn(m)) continue;
+    try {
+      const s = skillOf(m), fx = SKILL_RULES[skillClassOf(m.unit)].fx;
+      inStandPose(m, () => {
+        dimsOf(m);
+        if (!s.pvfx) s.pvfx = buildPoly(m);
+        hullsFor(m, s.pvfx);
+        if (fx === 'wind' && !s.wvfx) s.wvfx = buildWind(m);
+        else if (fx === 'chi' && !s.cvfx) s.cvfx = buildChi(m);
+        else if (fx === 'scope' && !s.svfx) s.svfx = buildScope(m);
+      });
+      for (const sm of [s.pvfx.outer, s.pvfx.core, s.wvfx && s.wvfx.outer, s.wvfx && s.wvfx.core, s.cvfx && s.cvfx.threads]) warmStrip(sm);
+    } catch (e) { fault(e); }
+  }
 }
 
 // ---- the button on the thumb grid (main.js makes it and takes its press, and F's)
@@ -896,11 +951,14 @@ function tickIntro(now) {
   }
 }
 
-// a unit's looks: built while its skill lasts, drawn every frame; `shown` false turns every part of them off at once (the
-// finale's shot of the fallen unit, b1105nw)
+// a unit's looks: drawn every frame while its skill lasts (made beforehand, or here if they were not); `shown` false turns every
+// part of them off at once (the finale's shot of the fallen unit, b1105nw). Off, they are taken off once and then left alone
+// (b1105of: a unit's looks wait made, hidden, from the match's start)
 function looksOf(m, s, now, dt, shown) {
-  const fx = s.fx || 'bolt';
-  if (shown && now < s.until) {
+  const fx = s.fx || 'bolt', want = shown && now < s.until;
+  if (!want && s.lookOff) return;
+  s.lookOff = !want;
+  if (want) {
     if (!s.pvfx) s.pvfx = buildPoly(m);   // (for the quieter three, its outline and its bolt from the sky)
     if (fx === 'wind' && !s.wvfx) s.wvfx = buildWind(m);
     if (fx === 'chi' && !s.cvfx) s.cvfx = buildChi(m);
@@ -934,10 +992,11 @@ function frame(dt, now) {
   if (!running) tickIntro(now);   // (the unit picker's stickers: no picker while a match runs)
   if (!_res) _res = new T.THREE.Vector2();
   T.renderer.getSize(_res);
-  // a new match: the last one's looks taken down
+  // a new match: the last one's looks taken down (the match's own kept: its units', and a Trio's roster units built ahead, whose
+  // looks were made under the loading screen, b1105of)
   const key = running ? st.player : null;
   if (key !== _lastMatch) {
-    const fs = T.getAllFighters();
+    const fs = T.matchMechs ? T.matchMechs() : T.getAllFighters();
     for (const e of live) if (!fs.includes(e.mech)) { (e.kind === 'poly' ? disposePoly : disposeFx)(e.vfx); live.delete(e); }
     _lastMatch = key;
   }
@@ -1005,7 +1064,7 @@ function onlineSync(m, s, now) {
   if (on) s.shots = Math.max(0, (f?.shotsFired ?? 0) - (k.shot0 ?? 0));
 }
 
-// main.js, once, at the module's end: the game's handles — THREE, scene, camera, renderer, state, matchLive, getAllFighters,
+// main.js, once, at the module's end: the game's handles — THREE, scene, camera, renderer, state, matchLive, getAllFighters, matchMechs,
 // playerIsBotDriven, commandOn, cardCommandable, focusMech, finaleView; takeSkillTap (the press of the thumb grid or F since the last frame,
 // offline), playSkillSound; online: onlineIdOf, onlineMechOf, onlineFighter, onlineSkill, drainSkillStarts, sendSkillUse
 export function skillsSetup(refs) {

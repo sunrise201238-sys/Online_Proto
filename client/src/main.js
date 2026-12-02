@@ -8,7 +8,7 @@ import './style.css';
 import { createConnection } from './online/connection.js';
 import { sfxBoot, sfxPlay, sfxStop, sfxState, sfxPlaceMake, sfxPlaceSet, sfxMeter, bgmPlace, bgmWarm, bgmSetOn, bgmIsOn, bgmState } from './sfx.js';   // (THE GAME'S SOUNDS AND ITS MUSIC, b1105hk)
 import { SFX_UNITS, SFX_SHELL_LEAD_MS, BGM_TRACKS } from './sfx_data.js';   // (what plays and how loud: written by the listening site's own tool)
-import { skillsSetup, skillsTick, skillTakenMul, skillButtonHtml } from './skills.js';   // THE SKILL (b1105od: its looks, its buttons, its offline runs; the rules are the shared skill.js)
+import { skillsSetup, skillsTick, skillTakenMul, skillButtonHtml, skillsPrebuild } from './skills.js';   // THE SKILL (b1105od: its looks, its buttons, its offline runs; the rules are the shared skill.js)
 import {
   tickMatch as simTickMatch,
   emptyInput as simEmptyInput,
@@ -2193,6 +2193,13 @@ function disposeModel(m) {
   for (const mat of mats) { for (const v of Object.values(mat)) if (v?.isTexture) texs.add(v); mat.dispose(); }
   for (const g of geos) g.dispose();
   for (const t of texs) { t.dispose(); const im = t.source?.data; if (im && typeof im.close === 'function') { try { im.close(); } catch { /* (closed already) */ } } }
+}
+// the match's units: the four seats' and the roster units built ahead (state.prebuiltMechs; a Trio's) — THE SKILL's looks are made for all of them under
+// the loading screen and kept with the match (skills.js, b1105of)
+function matchMechs() {
+  const out = getAllFighters();
+  for (const list of Object.values(state.prebuiltMechs ?? {})) for (const m of list ?? []) if (m && !out.includes(m)) out.push(m);
+  return out;
 }
 // the models the units now made wear: the four seats' and the roster units built ahead (state.prebuiltMechs)
 function unitModelsOnField() {
@@ -8775,6 +8782,9 @@ function matchLoadBegin(spec) {
 // (matchWarmSamples), every picture still queued for its upload goes up (not one a frame through the match's first seconds), and what the scene holds hidden
 // is drawn as well — all of it under the lights that light the scene now and no other: a light more or less is another shader for everything it lights (a
 // unit carries one), so a light this frame would bring in is put out for it. The ground and the grid a modelled map hides stay hidden: nothing shows them.)
+// (b1105of, THE SKILL's looks: every unit's made just before this frame, hidden — skills.js skillsPrebuild — so this frame compiles their shaders and keeps
+// them, and a press in play only shows what is there; until then each unit's were made, measured and compiled at its first press, a frame up to two and a half
+// times its neighbours'.)
 function matchWarmDraw() {
   miniMapBake();   // (THE MINI MAP, b1105iw: the arena's picture from above, taken under the screen — before this frame shows what the scene hides)
   const off = [], shown = [], dimmed = [], parked = [], samples = matchWarmSamples();
@@ -8782,6 +8792,7 @@ function matchWarmDraw() {
   const lights = (o, vis, out) => { const v = vis && o.visible; if (o.isLight && v) out(o); for (const c of o.children) lights(c, v, out); };
   lights(scene, true, (l) => lit.add(l));
   for (const list of Object.values(state.prebuiltMechs ?? {})) for (const m of list) if (m?.root && !m.root.parent) { scene.add(m.root); parked.push(m.root); }
+  skillsPrebuild(matchMechs());   // (THE SKILL's looks, b1105of: made now, hidden, for this frame to draw once)
   for (const o of samples) scene.add(o);
   while (_texWarmQueue.length) renderer.initTexture?.(_texWarmQueue.shift());
   scene.traverse((o) => {
@@ -9555,7 +9566,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105oe 12-01';
+const CLIENT_BUILD_TAG = 'b1105of 12-02';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -23052,7 +23063,7 @@ if (!document.getElementById('crayon')) document.body.insertAdjacentHTML('before
   + '<filter id="crayon-line" x="-3%" y="-60%" width="106%" height="220%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.42 1.5" numOctaves="2" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.4 0 0 0 3.4" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="s"/><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="1" seed="12" result="n"/><feDisplacementMap in="s" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
 // THE SKILL (skills.js; b1105od): its handles into the game, once every const above stands
 skillsSetup({
-  THREE, scene, camera, renderer, state, getAllFighters, playerIsBotDriven,
+  THREE, scene, camera, renderer, state, getAllFighters, matchMechs, playerIsBotDriven,
   matchLive: () => (state.online ? onlineMatchLive() : !!state.running),
   commandOn: () => diorama.enabled,
   cardCommandable: (slot) => (state.online ? onlineCommandable(slot) : true),   // (a card's SKILL: online on the units the commander may order)
