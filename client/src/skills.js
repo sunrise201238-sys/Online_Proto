@@ -25,6 +25,9 @@ import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, s
 const ARC = { thick: 0.6, core: 0.35, reach: 1.25, span: 1.25, lit: 0.76, fps: 12, count: 9 };
 const FLAME_K = { thick: 1.2, height: 6, count: 0.4, steam: 0.5, alpha: 0.2, fps: 0.9 };
 const WIND_K = { count: 0.3, len: 1.5, thick: 1.05, idle: 4.2 };
+// the crosshair's size, its cross's length and its lines' width (b1105og; user 2026-12-02, showing PT's 準星大小 1.95, 十字長度 1 and
+// 線條粗細 2.15: "the settings for crosshair effect should be default 1 with this configuration, and should be applied to 1.0.2")
+const SCOPE_K = { size: 1.95, cross: 1, thick: 2.15 };
 // how far out a unit's wind goes, of the others' (b1105nx; user, of the wind further out on Kurumi, her big shield: "apply this
 // specifically for Kurumi.")
 const WIND_DIST_UNIT = { Kurumi: 1.5 };
@@ -51,7 +54,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---- the skill on the page's units
 const halfHp = (mech) => skillHalfHp(mech?.unit);
 const sdOn = () => !!(T && T.state && T.state.suddenDeathActive);
-const skillReady = (mech, s) => !(s && s.used);   // one a life
+// one a life; on the Shooting Range back one second after it is over, the button's ring filling over that second (b1105og; user
+// 2026-12-02: "make skill automatically reloads complete in 1sec in shooting range.")
+const RANGE_RELOAD_MS = 1000;
+const rangeOn = () => !!(T && T.state && T.state.mapKey === 'range');
+const skillReady = (mech, s, now = performance.now()) => !(s && s.used) || (rangeOn() && !(now < s.until + RANGE_RELOAD_MS));
 // the shots the skill has left (skill.js): the magazine on the unit's state, or, for a unit that loads round by round as it goes,
 // a magazine's worth less the shots since the press (offline counted on the frame; online the server's own count)
 const shotsLeft = (m, s) => skillShotsLeft((s && s.base) || skillBaseOf(m.unit) || {}, s && s.shots, m.state && m.state.ammo);
@@ -691,7 +698,7 @@ function buildScope(mech) {
 // each of its widths
 function scopeShape(v, w, tipIn) {
   const { THREE } = T, H = v.H;
-  const R = H * 0.104, lh = H * 0.32, lv = H * 0.17;
+  const R = H * 0.104 * SCOPE_K.size, lh = H * 0.32 * SCOPE_K.size * SCOPE_K.cross, lv = H * 0.17 * SCOPE_K.size * SCOPE_K.cross;
   const ring = new THREE.RingGeometry(Math.max(1e-3, R - w), R + w, 44, 1);
   const p = [], ix = [];
   const tri = (ax, ay, bx, by, cx, cy) => { const q = p.length / 3; p.push(ax, ay, 0, bx, by, 0, cx, cy, 0); ix.push(q, q + 1, q + 2); };
@@ -705,7 +712,7 @@ function scopeShape(v, w, tipIn) {
   return [ring, cross];
 }
 function scopeGeos(v) {
-  const hw = v.H * 0.0065;
+  const hw = v.H * 0.0065 * SCOPE_K.thick;
   for (const geo of v.extraGeos) geo.dispose();
   for (const o of v.parts) o.geometry.dispose();
   v.edges = SCOPE_EDGE.map((k) => scopeShape(v, hw * k, 0));
@@ -827,11 +834,12 @@ export function skillButtonHtml() {
 // the white ring running down while it is on: "Yes"): used, the dodge's and jump's cooling look, its ring empty (b1105ob; the
 // gauge filling round the edge before); ready, bright; on, the glow and the shots it has left
 function paintSkill(b, m, s, now, C) {
-  const active = !!s && now < s.until, full = !active && !!m && skillReady(m, s);
+  const active = !!s && now < s.until, full = !active && !!m && skillReady(m, s, now);
   b.classList.toggle('skill-on', active); b.classList.toggle('cooling', !active && !full);
   const ring = b._ring || (b._ring = b.querySelector('.cd-ring circle')); if (!ring) return;
   let f = 0;
   if (active) f = shotsLeft(m, s) / Math.max(1, ((s.base || skillBaseOf(m.unit) || {}).magCapacity) || 1);   // (on: the shots it has left)
+  else if (!full && s && s.used && rangeOn()) f = (now - s.until) / RANGE_RELOAD_MS;   // (the Shooting Range's second: the ring filling)
   ring.style.strokeDashoffset = String(C * (1 - clamp(f, 0, 1)));
 }
 function updateButton(now) {
@@ -897,45 +905,53 @@ function tickFlash(now) {
 // ---- THE SKILLS ON THE UNIT PICKER (b1105nx; user 2026-12-01: "We need to introduce the skill effects somewhere in the game. I'm
 // thinking about this area at unit selection menu. And they should be hidden when there's a unit file showing. Use design canvas
 // to provide few visual samples.", then of the canvas's three: "Yes, implement sample B on PT"): in the empty space under the
-// offline unit picker's PROFILE folder, six stickers, one a class in its colour with its effect's sign, and under them a ticket
-// with one class's skill: the sticker tapped, AR until then, and the last one tapped when it comes back (b1105ny; user: "make the
-// skill intro in unit selection menu not playing itself.": it turned every 2.5 s before). It sits in the folder itself, below its edge,
+// offline unit picker's PROFILE folder, six stickers, one a class in its colour, and under them a ticket with the skill of the
+// sticker tapped (b1105ny; user: "make the skill intro in unit selection menu not playing itself.": it turned every 2.5 s before).
+// Each sticker the skill's bolt, and none picked, and no ticket, until one is tapped; a tap anywhere else takes the pick away
+// (b1105og; user 2026-12-02: "change all skill icon to the bolt icon in selection menu. Also, don't make it selected unless
+// there's been a tap on it, and make the selection disappear once the taps happens somewhere else again."; each class's own
+// effect's sign and AR picked from the start before, and the last one tapped when it came back). It sits in the folder itself, below its edge,
 // so it goes the moment a unit's file fills the folder and comes back when the folder is empty again; a portrait phone hides the
 // empty folder and it with it; a short screen (a phone on its side) takes the stickers in one row (style.css). The online pickers
 // have no folder.
-const INTRO = [   // class, its colour (the game's own), its effect's word, its sign, what it does (the shield: damage taken)
-  ['AR', 'var(--cyan)', 'WIND', 'wind', ['−30%', 'RPM +10%']],
-  ['SMG', 'var(--lime)', 'WIND', 'wind', ['−30%', 'SPREAD −20%']],
-  ['SG', 'var(--yellow)', 'FLAME', 'flame', ['−60%', 'DODGE ×1.5']],
-  ['MG', 'var(--teal)', 'BOLT', 'bolt', ['−30%', 'RPM +10%', 'SPREAD −20%']],
-  ['RF', 'var(--lavender)', 'BOLT', 'bolt', ['−30%', 'RECOVERY +10%']],
-  ['SR', 'var(--slate)', 'SCOPE', 'scope', ['−40%', 'QUICK SHOT']],
+const INTRO = [   // class, its colour (the game's own), its effect's word, what it does (the shield: damage taken)
+  ['AR', 'var(--cyan)', 'WIND', ['−30%', 'RPM +10%']],
+  ['SMG', 'var(--lime)', 'WIND', ['−30%', 'SPREAD −20%']],
+  ['SG', 'var(--yellow)', 'FLAME', ['−60%', 'DODGE ×1.5']],
+  ['MG', 'var(--teal)', 'BOLT', ['−30%', 'RPM +10%', 'SPREAD −20%']],
+  ['RF', 'var(--lavender)', 'BOLT', ['−30%', 'RECOVERY +10%']],
+  ['SR', 'var(--slate)', 'SCOPE', ['−40%', 'QUICK SHOT']],
 ];
 const INTRO_TILT = [-6, 4, -3, 5, -4, 3];
 function introSign(kind) {
   const st = 'fill="none" stroke="#1B1B2F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"', fl = 'fill="#FFFFFF" stroke="#1B1B2F" stroke-width="2.3" stroke-linejoin="round"';
   const body = {
-    wind: `<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8" ${st}></path>`,
-    flame: `<path d="M12 2.5c1.2 3.6 5.3 5.7 5.3 10.6a5.3 5.3 0 0 1-10.6 0c0-2.5 1.2-4.1 2.5-5.3.2 1.9 1 3.1 2.2 3.5-.6-2.8-.2-6 .6-8.8z" ${fl}></path>`,
     bolt: `<path d="M13.5 2 5 13.6h6.2L10 22l8.6-11.8h-6.3L13.5 2z" ${fl}></path>`,
-    scope: `<circle cx="12" cy="12" r="6.6" ${st}></circle><path d="M12 2v5M12 17v5M2 12h5M17 12h5" ${st}></path><circle cx="12" cy="12" r="1.7" fill="#1B1B2F"></circle>`,
     shield: `<path d="M12 2.8 4.8 5.9v5.6c0 4.3 3 7.8 7.2 9.7 4.2-1.9 7.2-5.4 7.2-9.7V5.9L12 2.8z" ${fl}></path><path d="M8.6 12h6.8" ${st}></path>`,
   }[kind];
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 }
 function introHTML() {
-  const stickers = INTRO.map(([c, col, , sign], i) => `<button type="button" class="sk-st" data-i="${i}" aria-label="${c} skill"><span class="sk-dot" style="--c:${col};--r:${INTRO_TILT[i]}deg">${introSign(sign)}</span><span class="sk-cl">${c}</span></button>`).join('');
-  const tickets = INTRO.map(([c, col, word, , fx], i) => `<div class="sk-ti" data-i="${i}" hidden><div class="sk-l1"><span class="sk-badge" style="--c:${col}">${c}</span><span class="sk-fx">${word}</span><span class="sk-len">1 MAG</span></div>`
+  const stickers = INTRO.map(([c, col], i) => `<button type="button" class="sk-st" data-i="${i}" aria-label="${c} skill"><span class="sk-dot" style="--c:${col};--r:${INTRO_TILT[i]}deg">${introSign('bolt')}</span><span class="sk-cl">${c}</span></button>`).join('');
+  const tickets = INTRO.map(([c, col, word, fx], i) => `<div class="sk-ti" data-i="${i}" hidden><div class="sk-l1"><span class="sk-badge" style="--c:${col}">${c}</span><span class="sk-fx">${word}</span><span class="sk-len">1 MAG</span></div>`
     + `<div class="sk-l2"><span class="sk-sh">${introSign('shield')}${fx[0]}</span>${fx.slice(1).map((x) => `<span>${x}</span>`).join('')}</div></div>`).join('');
   return `<div class="sk-intro" role="group" aria-label="Skills"><div class="sk-head"><span class="sk-tag">SKILLS</span><span class="sk-sub"><span>ONCE PER LIFE</span> <span>FULL MAG ON USE</span></span></div>`
-    + `<div class="sk-grid">${stickers}</div><div class="sk-tick" aria-live="polite">${tickets}</div></div>`;
+    + `<div class="sk-grid">${stickers}</div><div class="sk-tick" aria-live="polite" hidden>${tickets}</div></div>`;
 }
-let _intro = null, _introSel = 0;   // the stickers shown now ({ el, sel }); the class last tapped, for the next time they show
+let _intro = null, _introAway = false;   // the stickers shown now ({ el, sel: the sticker picked, -1 none }); the tap elsewhere watched
 function introPick(i) {
   const it = _intro; if (!it) return;
-  it.sel = i; _introSel = i;
+  it.sel = i;
   for (const b of it.el.querySelectorAll('.sk-st')) b.classList.toggle('on', Number(b.dataset.i) === i);
   for (const t of it.el.querySelectorAll('.sk-ti')) t.hidden = Number(t.dataset.i) !== i;
+  const tick = it.el.querySelector('.sk-tick'); if (tick) tick.hidden = i < 0;
+}
+// a tap anywhere but on a sticker takes the pick away (watched from the first showing, the page's whole life)
+function introWatchAway() {
+  if (_introAway) return; _introAway = true;
+  document.addEventListener('pointerdown', (e) => {
+    if (_intro && _intro.sel >= 0 && !(e.target && e.target.closest && e.target.closest('.sk-intro .sk-st'))) introPick(-1);
+  }, true);
 }
 // every frame of the menus: the stickers put under an empty folder
 function tickIntro(now) {
@@ -947,7 +963,7 @@ function tickIntro(now) {
     const el = side.lastElementChild;
     _intro = { el, sel: -1 };
     for (const b of el.querySelectorAll('.sk-st')) b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); introPick(Number(b.dataset.i)); });
-    introPick(_introSel);
+    introPick(-1); introWatchAway();
   }
 }
 
