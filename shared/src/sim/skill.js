@@ -11,7 +11,7 @@
 //     round as it goes, for a magazine's worth of shots ("For Hoshino/Haruka, and skills ends after the seventh shot. For Aris, the
 //     skill ends after eight shots."); a unit down ends it.
 //   THE CLASS'S NUMBERS (SKILL_RULES) while it lasts, on a copy of the unit (skillBuffedUnit): damage taken; fire rate; the bloom's
-//     cap and its recovery; the dodge's length and time; the sniper's charge and its release floor; for a bot, the shotgun's engage
+//     cap and its recovery; the dodge's length and time (every class's, b1105oj); the sniper's charge and its release floor; for a bot, the shotgun's engage
 //     band 40% nearer and its dodges at the threat ("remove the lock range change for all unit during their skill time. Except
 //     shotgun units.").
 //   A BOT uses it once its health is down to half ("keep BOTs' activation timing as when their HP drops to 50%"); a commander's own
@@ -30,14 +30,16 @@ export const SKILL_CLASS_KEYS = { 'Assault Rifle': 'AR', 'Submachine Gun': 'SMG'
 // band's middle (band, a share of its lock range) and its dodges at the threat (dodgeForward), the sniper's full charge (chargeMs)
 // and its release floor (floorMs). Damage taken: b1105nv's plan less a tenth (b1105oc; user: "+10% more damage resistance to all
 // unit during their skill time. For example, -20% received damage becomes -30%."), the shotgun's half at b1105ny ("make SG's -30%
-// received damage -50% instead.") less that tenth too.
+// received damage -50% instead.") less that tenth too. The dodge 1.5 times as far over 0.4 s, the shotgun's, every class's from
+// b1105oj (user: "give all other skills the 1.5distance/0.4sec dodge from SG skill. The BOTs keep the vertical direction dodge."): a
+// bot of another class still dodges across the threat's line (no dodgeForward), the shotgun's alone at it.
 export const SKILL_RULES = {
-  AR: { fx: 'wind', taken: 0.7, rate: 1.1 },
-  SMG: { fx: 'wind', taken: 0.7, bloomCap: 0.8 },
+  AR: { fx: 'wind', taken: 0.7, rate: 1.1, step: 1.5, stepMs: 400 },
+  SMG: { fx: 'wind', taken: 0.7, bloomCap: 0.8, step: 1.5, stepMs: 400 },
   SG: { fx: 'chi', taken: 0.4, step: 1.5, stepMs: 400, band: 0.6, dodgeForward: true },
-  MG: { fx: 'bolt', taken: 0.7, rate: 1.1, bloomCap: 0.8 },
-  RF: { fx: 'bolt', taken: 0.7, bloomRecover: 1.1 },
-  SR: { fx: 'scope', taken: 0.6, chargeMs: 500, floorMs: 0 },
+  MG: { fx: 'bolt', taken: 0.7, rate: 1.1, bloomCap: 0.8, step: 1.5, stepMs: 400 },
+  RF: { fx: 'bolt', taken: 0.7, bloomRecover: 1.1, step: 1.5, stepMs: 400 },
+  SR: { fx: 'scope', taken: 0.6, chargeMs: 500, floorMs: 0, step: 1.5, stepMs: 400 },
 };
 
 // the unit as it stands without the skill (the buffed copy keeps it, out of sight of every loop and every copy)

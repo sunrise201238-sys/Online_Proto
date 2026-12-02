@@ -1036,13 +1036,15 @@ function tickFlash(now) {
 // so it goes the moment a unit's file fills the folder and comes back when the folder is empty again; a portrait phone hides the
 // empty folder and it with it; a short screen (a phone on its side) takes the stickers in one row (style.css). The online pickers
 // have no folder.
-const INTRO = [   // class, its colour (the game's own), its effect's word, what it does (the shield: damage taken)
-  ['AR', 'var(--cyan)', 'WIND', ['−30%', 'RPM +10%']],
-  ['SMG', 'var(--lime)', 'WIND', ['−30%', 'SPREAD −20%']],
-  ['SG', 'var(--yellow)', 'FLAME', ['−60%', 'DODGE ×1.5']],
-  ['MG', 'var(--teal)', 'BOLT', ['−30%', 'RPM +10%', 'SPREAD −20%']],
-  ['RF', 'var(--lavender)', 'BOLT', ['−30%', 'RECOVERY +10%']],
-  ['SR', 'var(--slate)', 'SCOPE', ['−40%', 'QUICK SHOT']],
+// (the effect's word on the ticket, WIND, FLAME, BOLT or SCOPE, gone in b1105oj; user: "remove the wind/flame/bolt title from the
+//  skill intro"; DODGE ×1.5 every class's from then on)
+const INTRO = [   // class, its colour (the game's own), what it does (the shield: damage taken)
+  ['AR', 'var(--cyan)', ['−30%', 'RPM +10%', 'DODGE ×1.5']],
+  ['SMG', 'var(--lime)', ['−30%', 'SPREAD −20%', 'DODGE ×1.5']],
+  ['SG', 'var(--yellow)', ['−60%', 'DODGE ×1.5']],
+  ['MG', 'var(--teal)', ['−30%', 'RPM +10%', 'SPREAD −20%', 'DODGE ×1.5']],
+  ['RF', 'var(--lavender)', ['−30%', 'RECOVERY +10%', 'DODGE ×1.5']],
+  ['SR', 'var(--slate)', ['−40%', 'QUICK SHOT', 'DODGE ×1.5']],
 ];
 const INTRO_TILT = [-6, 4, -3, 5, -4, 3];
 function introSign(kind) {
@@ -1055,7 +1057,7 @@ function introSign(kind) {
 }
 function introHTML() {
   const stickers = INTRO.map(([c, col], i) => `<button type="button" class="sk-st" data-i="${i}" aria-label="${c} skill"><span class="sk-dot" style="--c:${col};--r:${INTRO_TILT[i]}deg">${introSign('bolt')}</span><span class="sk-cl">${c}</span></button>`).join('');
-  const tickets = INTRO.map(([c, col, word, fx], i) => `<div class="sk-ti" data-i="${i}" hidden><div class="sk-l1"><span class="sk-badge" style="--c:${col}">${c}</span><span class="sk-fx">${word}</span><span class="sk-len">1 MAG</span></div>`
+  const tickets = INTRO.map(([c, col, fx], i) => `<div class="sk-ti" data-i="${i}" hidden><div class="sk-l1"><span class="sk-badge" style="--c:${col}">${c}</span><span class="sk-len">1 MAG</span></div>`
     + `<div class="sk-l2"><span class="sk-sh">${introSign('shield')}${fx[0]}</span>${fx.slice(1).map((x) => `<span>${x}</span>`).join('')}</div></div>`).join('');
   return `<div class="sk-intro" role="group" aria-label="Skills"><div class="sk-head"><span class="sk-tag">SKILLS</span><span class="sk-sub"><span>ONCE PER LIFE</span> <span>FULL MAG ON USE</span></span></div>`
     + `<div class="sk-grid">${stickers}</div><div class="sk-tick" aria-live="polite" hidden>${tickets}</div></div>`;

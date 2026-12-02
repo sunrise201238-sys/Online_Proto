@@ -13,7 +13,7 @@ import { normalizeFrame, enqueueFrame, consumeFrames, INPUT_QUEUE_CATCHUP } from
 const skillEvents = (m) => m.events.filter((e) => e.type === 'skill');
 const match = (p1 = 'unit1', p2 = 'unit9', extra = {}) => createMatchState({ mapKey: 'arena1', p1UnitKey: p1, p2UnitKey: p2, startTime: 1000, ...extra });
 
-test('the classes and their numbers, as PT b1105oc has them', () => {
+test('the classes and their numbers, as PT b1105oj has them', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(SKILL_RULES).map(([k, r]) => [k, r.taken])), { AR: 0.7, SMG: 0.7, SG: 0.4, MG: 0.7, RF: 0.7, SR: 0.6 });
   assert.equal(skillClassOf(UNIT_DATA.unit2), 'SG');
   assert.equal(skillClassOf(UNIT_DATA.unit19), 'SR');
@@ -25,6 +25,13 @@ test('the classes and their numbers, as PT b1105oc has them', () => {
   const ar = skillBuffedUnit(UNIT_DATA.unit1);
   assert.equal(ar.fireCooldownMs, UNIT_DATA.unit1.fireCooldownMs / 1.1);
   assert.equal(ar.botBandScale, undefined, 'no lock range change but the shotgun\'s');
+  // (b1105oj: the shotgun's dodge every class's; a bot of another class still dodges across, the shotgun's alone at the threat)
+  for (const key of ['unit1', 'unit3', 'unit5', 'unit19']) {
+    const u = skillBuffedUnit(UNIT_DATA[key]);
+    assert.equal(u.stepDistance, (UNIT_DATA[key].stepDistance ?? STEP_DISTANCE) * 1.5, `${key}'s dodge 1.5 times as far`);
+    assert.equal(u.stepDurationMs, 400, `${key}'s dodge over 0.4 s`);
+    assert.equal(u.botDodgeForward, undefined, `${key}'s bot still dodges across`);
+  }
   const sr = skillBuffedUnit(UNIT_DATA.unit3);
   assert.equal(sr.chargeMs, 500); assert.equal(sr.sniperFloorMs, 0);
   assert.ok(!Object.keys(sg).includes('__skillBase'), 'the base is out of sight of loops and copies');
