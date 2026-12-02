@@ -135,8 +135,9 @@ test('mg burst — fighter shoots MG with shootHold input', () => {
 // on a target standing 48 u away, read hit by hit off the target's HP. Every hit takes the unit's own damage and the last one
 // what is left, so the hits to a full-HP kill are 100 over the damage, rounded up: Hina's 29 (25 at her 4 until then), Maki's
 // 25 (23 at her 4.5). Hits are counted, not rounds: a round of an open cone that misses changes nothing here.
-test('the machine guns\' bullets — Hina\'s takes 3.5 and Maki\'s 4 off a standing target, 29 and 25 hits to the kill (b1105jg)', () => {
-  for (const [key, damage, hits] of [['unit5', 3.5, 29], ['unit21', 4, 25]]) {
+// (b1105ov, user 2026-12-02: "Change Maki damage from 4 to 5." — Maki's 5, 20 hits to the kill, the last one a whole 5; Hina's 3.5 stands.)
+test('the machine guns\' bullets — Hina\'s takes 3.5 and Maki\'s 5 off a standing target, 29 and 20 hits to the kill (b1105jg, b1105ov)', () => {
+  for (const [key, damage, hits] of [['unit5', 3.5, 29], ['unit21', 5, 20]]) {
     assert.equal(UNIT_DATA[key].damage, damage, `${key}: the table's damage`);
     assert.equal(Math.ceil(100 / damage), hits);
     const m = createMatchState({ p1UnitKey: key, p2UnitKey: 'unit1', startTime: 1000 });
