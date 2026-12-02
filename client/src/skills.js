@@ -4,7 +4,7 @@
 // waiting for their cards; none in Sudden Death. Here: its look round the unit in the game's own scene, by class (the low-poly
 // look's arcs for the machine guns and the rifles, 破風 for the assault rifles and the SMGs, 氣焰 for the shotguns, 準星 for the
 // snipers; each with the bolt from the sky at the press and the body's outline); the SKILL button on the thumb grid (F on a
-// keyboard: main.js makes the button and takes its press) and on a commander's cards; your own arcs' screen flash; the press's
+// keyboard: main.js makes the button and takes its press) and on a commander's cards; the press's
 // sound (main.js plays it, the game's own: sfx_data.js skill_on); the six skills on the offline unit picker.
 // OFFLINE the page runs the skill itself, on its units: mech.unit is the class's copy while it lasts (main.js reads it for its
 // numbers, and its four hits ask skillTakenMul). ONLINE the server runs it: its start and its end reach the page as events
@@ -32,10 +32,10 @@ const WIND_K = { count: 0.3, len: 1.5, thick: 1.05, idle: 4.2 };
 // WHAT A BURST SHOWS (b1105om, as PT b1105om; user 2026-12-02: "Style A. Keep the bolt from above, the expanding ground rim. Make all
 // bursts use bolt from above and bolt style ground rim and bolt style screen flash. And show the surrounding bolts on the activation as
 // well.", the star for all: "YES", the arcs as long as the ring): every class's press the bolt's own (the bolt from the sky, the arcs
-// round the body over the shock ring's six steps, the shock ring, your own unit's screen flash), the body's outline through the burst,
+// round the body over the shock ring's six steps, the shock ring), the body's outline through the burst,
 // the sniper's crosshair kept. A sniper's press without the arcs from b1105op; the eight-pointed burst inside the ring gone, a
-// sniper's in b1105oq, every class's in b1105or; the crosshair off through the finale's shots from b1105or. Kept in the code but
-// off: the arcs through the whole burst
+// sniper's in b1105oq, every class's in b1105or; the crosshair off through the finale's shots from b1105or; your own unit's
+// screen flash at the press gone in b1105os. Kept in the code but off: the arcs through the whole burst
 // (arcsWhole), 破風 (wind), 氣焰 (chi), the quieter looks' own spreads at the press (spreads).
 const LOOK_ON = { arcsWhole: false, wind: false, chi: false, scope: true, spreads: false };
 // the crosshair's size, its cross's length and its lines' width (b1105og; user 2026-12-02, showing PT's 準星大小 1.95, 十字長度 1 and
@@ -59,7 +59,7 @@ let T = null;             // the game's handles (skillsSetup: main.js)
 const SK = new WeakMap(); // mech -> its skill: { until, start, used, shots, fireSeen, rule, fx, base, buffed, and its looks }
 const live = new Set();   // the looks built, to take down with their match
 let _cardFire = null;     // a press on a command-mode card's SKILL button: that card's slot, for the next frame
-let _res = null, _flashEl = null, _flashAt = -1e9, _flashO = 0, _lastMatch = null, _btn = null, _btnHud = null, _err = 0;
+let _res = null, _lastMatch = null, _btn = null, _btnHud = null, _err = 0;
 
 const rnd = Math.random;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -99,9 +99,8 @@ function begin(mech, s, now) {
   if (!s.pvfx) s.pvfx = buildPoly(mech);
   s.pvfx.step = -1; s.pvfx.sky.shown = 0; for (const a of s.pvfx.arcs) a.end = -1;
 }
-// the start told: its sound (main.js: the game's own sound, heard from the unit's place) and, for your own unit's arcs, the flash
+// the start told: its sound (main.js: the game's own sound, heard from the unit's place; your own unit's screen flash gone in b1105os)
 function announce(mech, s, now) {
-  if (mech === T.state.player) _flashAt = now;   // (every class's from b1105om; the bolt's alone before)
   try { if (T.playSkillSound) T.playSkillSound(mech); } catch (e) { fault(e); }
 }
 // THE PRESS, offline (the page runs the skill): the unit standing and no range target, its skill unused this life, not Sudden
@@ -1053,23 +1052,6 @@ function tickCards(now) {
   }
 }
 
-// ---- the screen flash: over the game's own box (#app), not the whole window, and taken away whole when done (b1105oe; user, with an
-// iPhone's picture: "a skill activation would cause a constant color block on the left and right sides if the screen." — the flash
-// was a layer fixed over the whole window, left in place after each flash at no opacity with its colour on, and an iPhone's Safari
-// fills the bars either side of the page with the colour of such a layer, opacity or none: the bars kept the unit's tone)
-function tickFlash(now) {
-  const t = now - _flashAt;
-  let o = 0; if (t >= 0 && t < 260) o = Math.max(0, t < 30 ? 0.32 : t < 70 ? 0.08 : t < 110 ? 0.26 : 0.26 * (1 - (t - 110) / 150));
-  if (o === _flashO) return;
-  if (!_flashEl) { _flashEl = document.createElement('div'); _flashEl.className = 'skill-flash'; }
-  if (o > 0) {
-    const host = document.getElementById('app') || document.body;
-    if (_flashEl.parentNode !== host) host.appendChild(_flashEl);
-    if (_flashO === 0) { _flashEl.style.background = toneOf(T.state.player); _flashEl.style.display = 'block'; }
-    _flashEl.style.opacity = String(o);
-  } else { _flashEl.style.display = 'none'; _flashEl.style.background = ''; _flashEl.style.opacity = '0'; }
-  _flashO = o;
-}
 // ---- THE SKILLS ON THE UNIT PICKER (b1105nx; user 2026-12-01: "We need to introduce the skill effects somewhere in the game. I'm
 // thinking about this area at unit selection menu. And they should be hidden when there's a unit file showing. Use design canvas
 // to provide few visual samples.", then of the canvas's three: "Yes, implement sample B on PT"): in the empty space under the
@@ -1191,12 +1173,11 @@ function frame(dt, now) {
     _cardFire = null; T.takeSkillTap(); T.drainSkillStarts();   // (a press, or a start told, between matches is none)
     const fv = T.finaleView ? T.finaleView() : null;   // (the match's closing shots: 'loser' or 'winner', none after them)
     if (fv) finaleLooks(now, dt, fv === 'winner');
-    tickFlash(now); return;
+    return;
   }
   if (st.online) onlineFrame(dt, now); else offlineFrame(dt, now);
   updateButton(now);
   if (st.hud && st.hud.classList.contains('dio-cmd')) tickCards(now);
-  tickFlash(now);
 }
 // OFFLINE: the page runs the skill. The press (the thumb grid's, F's: main.js; a card's); the skill's magazine, a shot counted at
 // each new last-shot time, the skill done with no shot left or its unit down; a bot's own press.
@@ -1224,8 +1205,8 @@ function offlineFrame(dt, now) {
 }
 // ONLINE: the server runs the skill (shared skill.js). Each unit's as the server's events tell it (connection.js): on from its
 // start until its end, used for the rest of that unit's life; the class's copy on the unit meanwhile (the HUD's numbers read
-// it). A press is the page's frame (the thumb grid's, F's: main.js) or a card's message; each start's sound and flash once its
-// unit shows it.
+// it). A press is the page's frame (the thumb grid's, F's: main.js) or a card's message; each start's sound once its unit
+// shows it.
 function onlineFrame(dt, now) {
   if (_cardFire) { const slot = _cardFire; _cardFire = null; T.sendSkillUse(slot); }
   for (const m of T.getAllFighters()) {

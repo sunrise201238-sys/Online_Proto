@@ -1701,9 +1701,6 @@ html.hud-range .fullscreen-btn.in-match { top: 10px; left: 12px; }
 .dio-card .skill-cardbtn.is-down{transform:translate(2px,calc(-50% + 2px)) rotate(-3deg);box-shadow:1px 1px 0 #1b1b2f}
 .dio-card .skill-cardbtn:focus-visible{outline:3px solid #ffffff;outline-offset:2px}
 .dio-layer.dio-compact .dio-card .skill-cardbtn{width:28px;height:28px;margin-left:6px;border-width:2px}
-/* the skill's screen flash: inside the game's own box (#app), shown only while it flashes (b1105oe: a layer fixed to the window, left
-   there with its colour on, tinted an iPhone's side bars in landscape; skills.js tickFlash) */
-.skill-flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2147483000;mix-blend-mode:screen;display:none}
 
 /* THE SKILLS ON THE UNIT PICKER (skills.js, b1105nx): six stickers and a ticket under the offline picker's empty PROFILE folder;
    a short screen (a phone on its side) takes the stickers in one row; a portrait phone hides them with the empty folder. */
