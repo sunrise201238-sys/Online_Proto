@@ -345,10 +345,12 @@ export function createConnection() {
     // mode ('sd' = Duel | 'trio') and the Sudden Death rules flag (owner
     // 2026-10-07: everyone at 1 HP — the main menu's Normal | Sudden Death
     // chip). Server rejects if not p1 or mid-match.
-    sendSetMode: (mode, mainMode, suddenDeath) => {
+    // (NO BURST, b1105ox: the host's bolt switch rides the same message, the room's rule as Sudden Death is)
+    sendSetMode: (mode, mainMode, suddenDeath, noBurst) => {
       if (!connected) return;
       const msg = mainMode ? { mode, mainMode } : { mode };
       if (typeof suddenDeath === 'boolean') msg.suddenDeath = suddenDeath;
+      if (typeof noBurst === 'boolean') msg.noBurst = noBurst;
       socket.emit('match:set-mode', msg);
     },
     // Host-only: flip the Sudden Death rules alone (the room's rules chip).

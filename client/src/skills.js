@@ -2,7 +2,8 @@
 // to 1.0.2."): the page's side of it. Its numbers and its rules are the shared sim's (shared skill.js): one a life, by the weapon
 // class; the magazine filled and the bloom gone at the press; over with that magazine (the assault rifles and the SMGs with a second,
 // the reload between them the gun's own, b1105ow); a bot's at half health, a commander's units
-// waiting for their cards; none in Sudden Death. Here: its look round the unit in the game's own scene, by class (the low-poly
+// waiting for their cards; none in Sudden Death, none in a match played with NO BURST (b1105ox). Here: its look round the unit in
+// the game's own scene, by class (the low-poly
 // look's arcs for the machine guns and the rifles, 破風 for the assault rifles and the SMGs, 氣焰 for the shotguns, 準星 for the
 // snipers; each with the bolt from the sky at the press and the body's outline); the SKILL button on the thumb grid (F on a
 // keyboard: main.js makes the button and takes its press) and on a commander's cards; the press's
@@ -67,7 +68,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---- the skill on the page's units
 const halfHp = (mech) => skillHalfHp(mech?.unit);
-const sdOn = () => !!(T && T.state && T.state.suddenDeathActive);
+// (NO BURST, b1105ox; user 2026-12-02: a "No Burst" option on the main menu, "Also make sure the no burst option is available in
+//  online mode.": main.js state.noBurstActive, the match's flag — the lobby's bolt switch offline, the room's rule online. No skill
+//  in such a match either, so every place that asks whether Sudden Death is on asks this as well: the offline press, a bot's and a
+//  card's with it; the looks made under the loading screen; the BURST button and the cards' buttons, which hide.)
+const sdOn = () => !!(T && T.state && (T.state.suddenDeathActive || T.state.noBurstActive));
 // one a life; on the Shooting Range back one second after it is over, the button's ring filling over that second (b1105og; user
 // 2026-12-02: "make skill automatically reloads complete in 1sec in shooting range.")
 const RANGE_RELOAD_MS = 1000;

@@ -1223,10 +1223,16 @@ html.hud-range .fullscreen-btn.in-match { top: 10px; left: 12px; }
    menu instead of the dice itself. Keep current visual layout"): an invisible pad on the die takes the taps around it, 16 px out
    on the left, the top and the bottom and 12 px on the right, inside the paper's edges: about 64 x 68 px where the die is 36 x 36.
    A tap on the pad is a tap on the die (main.js .memo-dice), and it presses the die as a tap on it does. Nothing drawn changes. */
-.menu .memo .memo-dice::before { content: ''; position: absolute; top: -19px; left: -19px; right: -15px; bottom: -19px; border-radius: 12px; }
+/* (b1105ox: the pad's left side is 5 px out now, -8px from inside the 3 px border, half the way to the bolt switch that stands
+   there; the switch's own pad takes the rest) */
+.menu .memo .memo-dice::before { content: ''; position: absolute; top: -19px; left: -8px; right: -15px; bottom: -19px; border-radius: 12px; }
 .menu .memo .memo-dice .btn-icon { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; pointer-events: none; }
 .menu .memo .memo-dice .btn-icon .pip { fill: currentColor; stroke: none; }
 .menu .memo .memo-dice:active { transform: rotate(-6deg) translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+/* (b1105ox: the pad stays where it is while the die is pressed, shifted back by the press's own 2 px. It went with the die, so a
+   press begun on the pad's edge ended off it and the click fell to the memo, the map picker; with the bolt switch's pad right
+   beside it, that edge is where the two meet) */
+.menu .memo .memo-dice:active::before { transform: translate(-2px, -2px); }
 .menu .map-slot.memo:has(.memo-dice:active) { transform: translateY(-8px) rotate(2.5deg); box-shadow: 5px 7px 0 rgba(27, 27, 47, 0.92); }
 .menu .memo .memo-dice.rolled { animation: memo-dice-roll 0.5s ease-out; }
 @keyframes memo-dice-roll { 0% { transform: rotate(-6deg) scale(1); } 35% { transform: rotate(174deg) scale(1.18); } 70% { transform: rotate(354deg) scale(0.96); } 100% { transform: rotate(354deg) scale(1); } }
@@ -1566,6 +1572,47 @@ html.hud-range .fullscreen-btn.in-match { top: 10px; left: 12px; }
 .memo-crayon { position: absolute; left: 11px; top: 197px; display: inline-block; font-family: var(--font-crayon); font-weight: 400; font-size: 17px; line-height: 1; letter-spacing: 0.02em; color: #E0382C; white-space: nowrap; transform: rotate(-4deg); transform-origin: 0 50%; mix-blend-mode: multiply; filter: url(#crayon); -webkit-text-stroke: 0.35px rgba(224, 56, 44, 0.9); pointer-events: none; z-index: 1; }
 .menu .end-memo .memo-crayon-end { top: 170px; }
 .memo-crayon-flow { position: static; margin: 2px 0 0 2px; align-self: flex-start; }
+
+/* ---- NO BURST's bolt switch (b1105ox; user 2026-12-02; the design canvas's round 11, sample F2; main.js burstBoltHTML): a
+   square sticker in the die's own make (36 px, the same border, corner and shadow), tilted the other way. BURST on: yellow, an
+   ink bolt. BURST off: ink, the bolt a white outline struck through in magenta, and beside it the words NO Burst in the
+   memos' red crayon (.memo-crayon above; .burst-crayon places them). Under Sudden Death (.bolt-na): the struck bolt in flat
+   grey, the ink at three tenths on white, and no press. An invisible pad round it takes the taps, as the die's does.
+   On the lobby's map memo it stands left of the die, 10 px between them, the words left of it on the die's row: a map's own
+   crayon word (the Backrooms' Anomaly!, 197 px down) stays, a line above them, about 10 px of paper between the two lines.
+   On the host's two online mode pages it hangs right of the rules chip, which keeps its place; the words right of it, left out
+   on a screen too narrow to hold them (under 560 px: the switch's own look says it). ---- */
+.menu .burst-bolt { position: absolute; z-index: 1; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 10px; border: 3px solid var(--ink); background: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: rotate(5deg); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.menu .burst-bolt.bolt-on { background: var(--yellow); }
+.menu .burst-bolt::before { content: ''; position: absolute; top: -19px; left: -19px; right: -19px; bottom: -19px; border-radius: 12px; }   /* (16 px out past the 3 px border, as the die's) */
+.menu .burst-bolt .bolt-icon { width: 21px; height: 21px; display: block; pointer-events: none; }
+.menu .burst-bolt .bolt-lit { fill: var(--ink); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.menu .burst-bolt .bolt-out { fill: none; stroke: #ffffff; stroke-width: 2; stroke-linejoin: round; }
+.menu .burst-bolt .bolt-slash-edge { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.menu .burst-bolt .bolt-slash { fill: none; stroke: var(--magenta); stroke-width: 2.6; stroke-linecap: round; }
+.menu .burst-bolt:active { transform: rotate(5deg) translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.menu .burst-bolt:active::before { transform: translate(-2px, -2px); }   /* (its pad stays put through the press, as the die's) */
+.menu .burst-bolt.bolt-na { background: #BBBBC1; border-color: #BBBBC1; box-shadow: 3px 3px 0 #BBBBC1; cursor: default; }
+.menu .burst-bolt.bolt-na:active { transform: rotate(5deg); box-shadow: 3px 3px 0 #BBBBC1; }
+.menu .burst-bolt.bolt-na:active::before { transform: none; }
+.menu .burst-bolt.bolt-na .bolt-slash-edge { stroke: #BBBBC1; }
+.menu .burst-bolt.bolt-na .bolt-slash { stroke: #FFC5E4; }
+.menu .burst-bolt.flipped { animation: burst-bolt-flip 0.26s ease-out; }
+@keyframes burst-bolt-flip { 0% { transform: rotate(5deg) scale(0.82); } 60% { transform: rotate(5deg) scale(1.14); } 100% { transform: rotate(5deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .menu .burst-bolt.flipped { animation: none; } }
+.menu .memo .burst-bolt { right: 60px; bottom: 18px; }
+/* (on the memo the pad runs on to the die's edge, 10 px out, and the switch sits a layer under the die: the die's own pad, 5 px, is
+   on top where the two overlap, so no bare paper is left between the two tilted stickers for a tap to fall through to the map picker) */
+.menu .memo .burst-bolt::before { right: -13px; }
+.menu .map-slot.memo:has(.burst-bolt:active) { transform: translateY(-8px) rotate(2.5deg); box-shadow: 5px 7px 0 rgba(27, 27, 47, 0.92); }   /* (the paper stays put while the switch is pressed, as for the die) */
+.menu .memo .burst-crayon { left: auto; top: auto; right: 104px; bottom: 28px; transform-origin: 100% 50%; }
+/* (a phone held upright: the lobby wraps and the memo is half the sheet wide, about 165 px on a 390 px screen, too narrow for the
+   words beside the switch; they go on the ruled line over the two stickers, the upright memo being tall, with paper to spare) */
+@media (max-width: 760px) and (orientation: portrait) { .menu .memo .burst-crayon { right: 12px; bottom: 64px; } }
+.menu .rules-chip-bolt { position: relative; }
+.menu .rules-chip-bolt .burst-bolt { left: calc(100% + 12px); top: 50%; margin-top: -18px; }
+.menu .rules-chip-bolt .burst-crayon { left: calc(100% + 58px); top: 50%; margin-top: -6px; }
+@media (max-width: 559px) { .menu .rules-chip-bolt .burst-crayon { display: none; } }
 
 /* ---- a narrow landscape screen (b1105ah; b1105al, user: "hp boxes too big. buttons way too small. HP boxes sizes not
    aligned. i can afford smaller hp boxes" — the phone is about 709 x 327 CSS px): the chips in a SMALL cut — 34 px, a

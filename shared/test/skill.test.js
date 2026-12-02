@@ -126,6 +126,21 @@ test('none in Sudden Death', () => {
   assert.equal(useSkill(m, 'p1', 2000), false);
 });
 
+// NO BURST (b1105ox; user 2026-12-02: a "No Burst" option, offline and online): the match's rule (matchState.noBurst: the lobby's bolt
+// switch offline, the room's online) stops every way a skill starts, the press, a bot's own at half health and the tap in a frame
+// (so the page's prediction the same way); nothing is told, no event; with the rule off the same match takes the press.
+test('none in a match played with NO BURST: the press, a bot\'s own and the tap in the frame alike', () => {
+  const m = match(); m.noBurst = true;
+  assert.equal(useSkill(m, 'p1', 2000), false);
+  m.fighters.p2.hp = 50; assert.equal(botUseSkill(m, 'p2', 2000), false);
+  tickMatch(m, { p1: { ...emptyInput(), skillTap: true }, p2: emptyInput() }, 1016, 0.016);
+  assert.equal(skillOnOf(m, 'p1'), false); assert.equal(skillOnOf(m, 'p2'), false);
+  assert.equal(skillEvents(m).length, 0);
+  assert.equal(m.fighters.p1.unit, UNIT_DATA.unit1, 'the unit its own, no copy on it');
+  m.noBurst = false;
+  assert.equal(useSkill(m, 'p1', 2000), true); assert.equal(skillOnOf(m, 'p1'), true);
+});
+
 test('the press as a tap in the frame, taken by the tick (and by the page\'s prediction the same way)', () => {
   const m = match(); const inputs = { p1: { ...emptyInput(), skillTap: true }, p2: emptyInput() };
   tickMatch(m, inputs, 1016, 0.016);

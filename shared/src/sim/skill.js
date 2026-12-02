@@ -4,7 +4,9 @@
 // button and its sound are the page's (client skills.js).
 //   ONE A LIFE: ready from the spawn and from each respawn (a Trio respawn is a new unit with one of its own); nothing brings it back
 //     ("Make the skill available at the beginning spawn and respawn." and "make the skill available only one time per unit life.");
-//     none in Sudden Death ("No skills in SD mode."; matchState.suddenDeath).
+//     none in Sudden Death ("No skills in SD mode."; matchState.suddenDeath); none in a match played with NO BURST (b1105ox; user
+//     2026-12-02: a "No Burst" option on the main menu, "Also make sure the no burst option is available in online mode.":
+//     matchState.noBurst, the lobby's bolt switch offline, the room's rule online, set by its host with the mode).
 //   ONE MAGAZINE: the press fills the magazine ("activating the skill should instantly make the magazine full.") and takes the bloom
 //     built up away ("when the skill is activated, reset the unit's bloom (if appliable)."); the skill lasts until that magazine is
 //     empty ("Change all duration of skills to until the magazine is empty, just like snipers."), or, for a unit that loads round by
@@ -106,10 +108,11 @@ export function skillOnOf(matchState, id) {
   const s = matchState.skills?.[id];
   return !!(s && s.on && s.f === matchState.fighters[id]);
 }
-// The press: the unit standing, its skill not yet used this life, not Sudden Death (matchState.suddenDeath). The class's copy of
+// The press: the unit standing, its skill not yet used this life, not Sudden Death (matchState.suddenDeath) and not a match played
+// with NO BURST (matchState.noBurst, b1105ox: a player's press, a commander's card and a bot's own all come here). The class's copy of
 // the unit on it, the magazine full (a reload under way dropped), the bloom gone; the start told (an event).
 export function useSkill(matchState, id, now) {
-  if (matchState.suddenDeath) return false;
+  if (matchState.suddenDeath || matchState.noBurst) return false;
   const s = stateOf(matchState, id), f = s?.f;
   if (!f || !(f.hp > 0) || s.used || s.on) return false;
   const base = skillBaseOf(f.unit), rule = SKILL_RULES[skillClassOf(base)];

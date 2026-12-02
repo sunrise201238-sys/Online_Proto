@@ -109,6 +109,7 @@ function createLobby() {
     state: 'waiting',                 // 'waiting' | 'active' | 'ended'
     mode: '1v1',                      // '1v1' | '2v2' — host pushes via match:set-mode
     mainMode: 'sd',                   // 'sd' ("Duel") | 'trio' — host pushes via match:set-mode
+    noBurst: false,                   // NO BURST (b1105ox; user 2026-12-02: "Also make sure the no burst option is available in online mode."): no unit's BURST in this room's matches (shared skill.js useSkill) — host pushes via match:set-mode { noBurst }, as the rules below
     suddenDeath: false,               // SUDDEN DEATH rules (owner 2026-10-07, "make it available online"): everyone at 1 HP, bots on the SD brain, no sniper rifles — host pushes via match:set-mode { suddenDeath }. (Not mainMode 'sd', which is Duel.)
     botSlots: new Set(),              // slots filled with bots while state==='active'
     startBotSlots: new Set(),         // botSlots FROZEN at match start — the commandable set (owner 2026-08-22): a mid-match disconnect's leftover bot is never adopted
@@ -300,6 +301,7 @@ function startMatchFor(lobby) {
   // brain (shared ai.js, flag fighter.botSD). Command-mode humans keep the
   // plain brain under their orders.
   lobby.match.suddenDeath = lobby.suddenDeath;
+  lobby.match.noBurst = lobby.noBurst;   // NO BURST (b1105ox): the room's rule on the match, read by the shared useSkill
   // START HOLD (owner 2026-10-07, "character already starts moving when
   // banner is still there"): the match stands still until holdUntil —
   // tickLobby ignores inputs and skips the bots, the clients mute their own
@@ -346,9 +348,9 @@ function startMatchFor(lobby) {
   lobby.startedAt = startTime;
   lobby.endedAt = 0;
   lobby.winnerId = null;
-  io.to(lobby.id).emit('match:start', { startTime, mapKey, mode: lobby.mode, mainMode: lobby.mainMode, suddenDeath: lobby.suddenDeath, loadUntil: lobby.match.loadUntil, introUntil: lobby.match.introUntil, holdUntil: lobby.match.holdUntil, shotSeed: lobby.match.shotSeed });
+  io.to(lobby.id).emit('match:start', { startTime, mapKey, mode: lobby.mode, mainMode: lobby.mainMode, suddenDeath: lobby.suddenDeath, noBurst: lobby.noBurst, loadUntil: lobby.match.loadUntil, introUntil: lobby.match.introUntil, holdUntil: lobby.match.holdUntil, shotSeed: lobby.match.shotSeed });
   emitLobbyConfig(lobby);
-  console.log(`[${lobby.id}] ${lobby.mode}${lobby.suddenDeath ? ' SUDDEN DEATH' : ''} match started (bots: ${Array.from(lobby.botSlots).join(',') || 'none'}; loading wait: ${loaders.join(',') || 'none'})`);
+  console.log(`[${lobby.id}] ${lobby.mode}${lobby.suddenDeath ? ' SUDDEN DEATH' : ''}${lobby.noBurst ? ' NO BURST' : ''} match started (bots: ${Array.from(lobby.botSlots).join(',') || 'none'}; loading wait: ${loaders.join(',') || 'none'})`);
 }
 
 // the match's hold, its clock started at `t0`: the game-start intro's length from there and, in Sudden Death, the banner
@@ -453,7 +455,7 @@ function beginReselect(lobby) {
   lobby.config.p1.mapKey = null;
   promoteHostIfMissing(lobby);
   emitLobbyConfig(lobby);
-  console.log(`[${lobby.id}] reselect — back to the waiting room (${lobby.mainMode} ${lobby.mode}${lobby.suddenDeath ? ', SUDDEN DEATH' : ''}; players: ${Array.from(occupiedSlotsOf(lobby)).join(',') || 'none'})`);
+  console.log(`[${lobby.id}] reselect — back to the waiting room (${lobby.mainMode} ${lobby.mode}${lobby.suddenDeath ? ', SUDDEN DEATH' : ''}${lobby.noBurst ? ', NO BURST' : ''}; players: ${Array.from(occupiedSlotsOf(lobby)).join(',') || 'none'})`);
 }
 // A PLAYER'S LEAVING DOES NOT MOVE THE ROOM IN THE SAME BREATH (rematch.js, its story): for END_LEAVE_NOTICE_MS after a
 // player left the end page the room stands as it is — the pages show the seat as left — and is looked at again when the
@@ -498,6 +500,7 @@ function emitLobbyConfig(lobby) {
     mode: lobby.mode,
     mainMode: lobby.mainMode,
     suddenDeath: lobby.suddenDeath,
+    noBurst: lobby.noBurst,   // (NO BURST, b1105ox: the room's rule, for every page's picker)
     botUnits,
     rosters,
     occupied: Array.from(occupied),
@@ -535,6 +538,9 @@ function emitSnapshotsFor(lobby) {
   const extra = {
     mode: lobby.mode,
     suddenDeath: lobby.suddenDeath,   // (the client reads the rules off the first snapshot, like the map)
+    // (NO BURST, b1105ox: read the same way; in the snapshot only when the room has it, so a snapshot of any other match is not a byte
+    //  longer than it was — the page takes the snapshot's word, else the room's config)
+    ...(lobby.noBurst ? { noBurst: true } : {}),
     loadUntil: lobby.match.loadUntil ?? 0,     // (server clock: THE LOADING WAIT's latest end while some page is still loading, 0 once the clock has started — b1105hh)
     introUntil: lobby.match.introUntil ?? 0,   // (server clock: the game-start intro's end, START gone — b1105gz)
     holdUntil: lobby.match.holdUntil ?? 0,   // (server clock; the client mutes its input frames until then)
@@ -648,7 +654,7 @@ function tickLobby(lobby, late = false) {
   // 2.5 THE SKILL (shared skill.js; b1105od): a commander's card presses, then the bots' own — a bot's once its health is down
   //     to half; a commander's units (their own, and a same-side unit that was a bot at the start) wait for their cards ("Wait for
   //     command"). After the tick, so each start rides this tick's snapshot (tickMatch clears the events at its top); a human's own
-  //     press was a tap in its frame (applyInput). None while the match is held; none in Sudden Death (useSkill).
+  //     press was a tap in its frame (applyInput). None while the match is held; none in Sudden Death, none in a NO BURST room (useSkill).
   if (!holding) {
     for (const s of lobby.skillOrders) useSkill(lobby.match, s, now);
     for (const id of driven) if (!skillWaitsForCommander(lobby, id)) botUseSkill(lobby.match, id, now);
@@ -913,7 +919,7 @@ io.on('connection', (socket) => {
   // the next tick (tickLobby 2.5); useSkill decides the rest (the unit standing, its skill unused this life, not Sudden Death).
   socket.on('skill:use', (data) => {
     const lb = lobbyForSocket(socket);
-    if (!lb || lb.state !== 'active' || !lb.match || lb.suddenDeath) return;
+    if (!lb || lb.state !== 'active' || !lb.match || lb.suddenDeath || lb.noBurst) return;   // (none in a NO BURST room, b1105ox)
     const sender = lb.players.get(socket.id);
     if (!lb.commandSlots.has(sender)) return;
     const slot = typeof data?.slot === 'string' && SLOT_IDS.includes(data.slot) ? data.slot : sender;
@@ -1050,6 +1056,11 @@ io.on('connection', (socket) => {
     // the player's own call).
     if (typeof data?.suddenDeath === 'boolean' && data.suddenDeath !== lb.suddenDeath) {
       lb.suddenDeath = data.suddenDeath;
+      changed = true;
+    }
+    // NO BURST (b1105ox): the host's bolt switch beside that chip rides along the same way, alone or with the picks.
+    if (typeof data?.noBurst === 'boolean' && data.noBurst !== lb.noBurst) {
+      lb.noBurst = data.noBurst;
       changed = true;
     }
     if (data?.mode !== '1v1' && data?.mode !== '2v2') {

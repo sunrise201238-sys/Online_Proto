@@ -1023,6 +1023,15 @@ state.dummyMode = false;
 // picked on the map menu.
 state.suddenDeath = false;
 state.suddenDeathActive = false;
+// NO BURST (b1105ox; user 2026-12-02: "I want to add a \"No Burst\" option in main menu.", through the design canvas's samples to
+// F2, "Also make sure the no burst option is available in online mode.", "Implement in PT and 1.0.2"): a match with no unit's BURST,
+// the player's, the bots' and a commander's cards' alike. noBurst is the sticky choice, kept for the visit as Sudden Death's is:
+// the lobby's bolt switch on the map memo, beside its die (burstBoltHTML); online the host's, on the two mode pages beside the
+// rules chip. noBurstActive is the per-match flag: offline the choice, on every map; online the ROOM's rule, read off the match's
+// first snapshot. With it on no skill starts (offline skills.js, online the shared useSkill on the server and in the prediction),
+// and the BURST button and the cards' buttons hide as they do in Sudden Death (skills.js sdOn). OFF by default: BURST is on.
+state.noBurst = false;
+state.noBurstActive = false;
 // A fighter's HP cap for the HUD bars: 1 in Sudden Death, else the unit's.
 function mechMaxHp(m) {
   return state.suddenDeathActive ? 1 : (m.unit.hp ?? MAX_HP);
@@ -9072,6 +9081,7 @@ function startMatchNow() {
   state.spectateSlot = state.spectatorActive ? 'player' : null;
   // Sudden Death: 1 HP for everyone (the Shooting Range keeps its dummies).
   state.suddenDeathActive = !!(state.suddenDeath && state.mapKey !== 'range');
+  state.noBurstActive = !!state.noBurst;   // NO BURST (b1105ox): the lobby's bolt switch, on every map
   if (state.suddenDeathActive) {
     for (const s of ['player', 'ally', 'enemy', 'enemy2']) {
       const m = state[s];
@@ -9268,7 +9278,7 @@ function startOnlineMatch() {
     mechsCreatedFor: null,        // signature key; set when ensureOnlineMatchSetup builds rig
     modePushedToServer: false,    // set true once host has pushed state.mode → server
     // THE ROOM CHANGED UNDER THE PAGE (b1105it):
-    hostMode: null,               // the mode this page chose as a host — { mode, mainMode, suddenDeath } — sent again to a room it comes back into as the host
+    hostMode: null,               // the mode this page chose as a host — { mode, mainMode, suddenDeath, noBurst } — sent again to a room it comes back into as the host
     modeSent: null,               // that pick while the server's echo is still on its way (THE PICK ON ITS WAY)
     joinSeen: 0,                  // the connection the page's room belongs to, by the connection's own count
     roomPending: false,           // the room changed and its config has not come yet
@@ -9277,6 +9287,7 @@ function startOnlineMatch() {
   // Sudden Death online is the ROOM's rule (lobby:config / the snapshot),
   // read in ensureOnlineMatchSetup — never a leftover of an offline match.
   state.suddenDeathActive = false;
+  state.noBurstActive = false;   // (NO BURST, b1105ox: the room's rule too)
   state.online.conn.open();
 
   state.phase = 'online';
@@ -9365,7 +9376,7 @@ function buildOnlineInputFrame() {
     shootHold: !!input.shootHold,
     // (THE SKILL's press, b1105od: shared applyInput takes it — on the server and in the prediction; in the frame only when pressed,
     //  so the other frames are not a byte longer — inputqueue.js reads it missing as no press)
-    ...(input.skillTap && !state.suddenDeathActive ? { skillTap: true } : {}),
+    ...(input.skillTap && !state.suddenDeathActive && !state.noBurstActive ? { skillTap: true } : {}),   // (none in a NO BURST room, b1105ox)
     targetSwitch: !!input.targetSwitchTap,
     aimX: input.x,   // raw aim-stick → Kei charged-sweep horizontal aim
     aimY: input.y,   // raw aim-stick → Kei charged-sweep vertical (pitch) aim
@@ -9572,7 +9583,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105ow 12-02';
+const CLIENT_BUILD_TAG = 'b1105ox 12-02';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -10199,7 +10210,7 @@ function noteRoomConfig(onl, cfg, prev) {
   // (THE PICK ON ITS WAY, b1105it: over once the room's config shows it, or the room will not take it, or the page is no host)
   const sent = onl.modeSent;
   if (sent && (onl.myPlayerId !== 'p1' || cfg.modeLocked
-      || (cfg.mode === sent.mode && cfg.mainMode === sent.mainMode && !!cfg.suddenDeath === sent.suddenDeath))) {
+      || (cfg.mode === sent.mode && cfg.mainMode === sent.mainMode && !!cfg.suddenDeath === sent.suddenDeath && !!cfg.noBurst === !!sent.noBurst))) {
     onl.modeSent = null;
     onl.pickedMainMode = null;
   }
@@ -10306,7 +10317,8 @@ function cloneSnapshotForPrediction(snap) {
     // The match's spread seed (match:start): the prediction samples each
     // round's direction exactly as the server does (shared spawnProjectiles).
     shotSeed: state.online?.conn?.getMatchStart?.()?.shotSeed ?? null,
-    suddenDeath: !!state.suddenDeathActive   // (THE SKILL: none in Sudden Death, in the prediction as on the server)
+    suddenDeath: !!state.suddenDeathActive,   // (THE SKILL: none in Sudden Death, in the prediction as on the server)
+    noBurst: !!state.noBurstActive            // (nor in a NO BURST room, b1105ox)
   };
   // THE SKILL (shared skill.js; b1105od): each seat's as the events seen tell it (connection.js) — used this life, on from its
   // press with the class's copy of the unit — so the replay fires, moves and dodges as the server does; a press in the frames
@@ -10530,9 +10542,10 @@ function settleNewRoom(onl, conn, cfg) {
   if (host && !cfg.modeLocked && onl.hostMode) {
     const m = onl.hostMode;
     state.suddenDeath = m.suddenDeath;   // (the rules chip is the host's pick)
+    state.noBurst = !!m.noBurst;         // (and the bolt switch beside it, b1105ox)
     onl.pickedMainMode = m.mainMode;
     onl.modeSent = m;
-    conn.sendSetMode(m.mode, m.mainMode, m.suddenDeath);
+    conn.sendSetMode(m.mode, m.mainMode, m.suddenDeath, !!m.noBurst);
     onl.modePushedToServer = true;
   } else {
     onl.pickedMainMode = null;
@@ -10673,10 +10686,15 @@ function showOnlineModePicker(onl) {
   // rules chip from the main menu sits on both host stages — the host's
   // Normal | Sudden Death pick rides the same match:set-mode as the team
   // size (joiners inherit it through lobby:config).
+  // NO BURST online (b1105ox; user 2026-12-02: "Also make sure the no burst option is available in online mode."; the design
+  // canvas's round 11, the online board): the online pages have no map memo and no die, so the lobby's bolt switch stands right
+  // of this chip on both host stages, the words NO Burst in red crayon right of it while BURST is off; greyed under Sudden
+  // Death. The pick rides the same match:set-mode, and the room's pickers show it (showOnlineUnitPicker's rules tag).
   const rulesChip = () => `
-        <div class="mode-chip rules-chip">
+        <div class="mode-chip rules-chip rules-chip-bolt">
           <button data-rules="normal" class="${state.suddenDeath ? '' : 'mode-active'}">Health Point</button>
           <button data-rules="sd" class="${state.suddenDeath ? 'mode-active sd-active' : ''}">Sudden Death</button>
+          ${burstBoltHTML()}
         </div>`;
   const renderStage = (mainMode) => {
     markMenuSwap();   // innerHTML swap without clearMenus — same ghost-click exposure
@@ -10706,6 +10724,14 @@ function showOnlineModePicker(onl) {
         renderStage(mainMode);
       });
     });
+    // the bolt switch (b1105ox): BURST on or off for the room's matches; nothing under Sudden Death, where there is none
+    menu.querySelector('.burst-bolt')?.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state.suddenDeath) return;
+      state.noBurst = !state.noBurst;
+      renderStage(mainMode);
+      menu.querySelector('.burst-bolt')?.classList.add('flipped');
+    });
     menu.querySelectorAll('button[data-main-mode-pick]').forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -10722,9 +10748,9 @@ function showOnlineModePicker(onl) {
         onl.pickedMainMode = mainMode;
         // (b1105it: the whole pick is kept — sent again to a room the page comes back into as the host, THE ROOM CHANGED
         //  UNDER THE PAGE — and held as on its way until the room's config shows it)
-        onl.hostMode = { mode: btn.dataset.modePick, mainMode, suddenDeath: !!state.suddenDeath };
+        onl.hostMode = { mode: btn.dataset.modePick, mainMode, suddenDeath: !!state.suddenDeath, noBurst: !!state.noBurst };
         onl.modeSent = onl.hostMode;
-        onl.conn.sendSetMode(btn.dataset.modePick, mainMode, !!state.suddenDeath);
+        onl.conn.sendSetMode(btn.dataset.modePick, mainMode, !!state.suddenDeath, !!state.noBurst);
         onl.modePushedToServer = true;
       });
     });
@@ -10759,6 +10785,9 @@ function showOnlineUnitPicker(onl, conn) {
   //  stands, did not set these rules, and its own flag was the last room's)
   if (typeof cfg?.suddenDeath === 'boolean' && (onl.myPlayerId !== 'p1' || !onl.modeSent)) state.suddenDeath = cfg.suddenDeath;
   const sdRoom = onl.myPlayerId === 'p1' ? !!state.suddenDeath : !!cfg?.suddenDeath;
+  // NO BURST (b1105ox): the room's rule on every player's picker, a tag as Sudden Death's (which stands alone where both are
+  // set: there is no BURST in Sudden Death anyway). The host's own pick while it is on its way, else the room's config.
+  const nbRoom = !sdRoom && !!(onl.myPlayerId === 'p1' && onl.modeSent ? onl.modeSent.noBurst : cfg?.noBurst);
   // hidden units (Mika) are out of every picker, online and offline.
   const unitEntries = Object.entries(UNIT_DATA).filter(([, u]) => !u.offlineOnly && !u.hidden);
   // Trio: three ordered picks (repeats allowed), held on onl so the menu can
@@ -10779,6 +10808,7 @@ function showOnlineUnitPicker(onl, conn) {
     <h2>${trio ? `Pick Your Unit (${picks.length + 1}/3)` : 'Pick Your Unit'}</h2>
     <div class="menu-divider">Online ${trio ? 'Trio ' : ''}${mode} — you are ${onl.myPlayerId}${onl.myPlayerId === 'p1' ? ' (host)' : ''}</div>
     ${sdRoom ? '<div class="menu-divider sd-rules-tag">Rules: SUDDEN DEATH — everyone at 1 HP</div>' : ''}
+    ${nbRoom ? '<div class="menu-divider sd-rules-tag nb-rules-tag">Rules: NO BURST</div>' : ''}
     ${lastLine}
     ${pickedLine}
     ${unitGridHTML(unitEntries)}
@@ -11169,6 +11199,10 @@ function ensureOnlineMatchSetup(snap) {
     // bars hidden, over a Health Point match. Part of the signature now, as the view is: other rules build the set-up
     // anew, the same rules build nothing.
     onl.matchSD = !!(snap.suddenDeath ?? onl.conn?.getLobbyConfig?.()?.suddenDeath);
+    // NO BURST (b1105ox): the room's rule as well, read here once a match the same way. Nothing is built for it: the BURST button
+    // and the cards' buttons hide by the flag (skills.js), the press leaves the frames (buildOnlineInputFrame), the prediction
+    // carries it (cloneSnapshotForPrediction).
+    state.noBurstActive = !!(snap.noBurst ?? onl.conn?.getLobbyConfig?.()?.noBurst);
   }
   const sig = `${base}|${onl.commandMode ? 'command' : 'classic'}|${onl.matchSD ? 'sd' : 'hp'}`;
   if (onl.mechsCreatedFor === sig) return;
@@ -11913,7 +11947,8 @@ function onlinePickerSig(onl, conn) {
   const mine = onl.myPlayerId === 'p1' ? onl.modeSent : null;   // (the host's own pick, while it is on its way)
   const trio = (onl.pickedMainMode ?? cfg?.mainMode) === 'trio';
   const sd = mine ? mine.suddenDeath : !!cfg?.suddenDeath;
-  return `${onl.myPlayerId}|${trio ? 'trio' : 'duel'}|${onl.modeSent?.mode ?? cfg?.mode ?? '1v1'}|${sd ? 'sd' : 'hp'}`;
+  const nb = mine ? !!mine.noBurst : !!cfg?.noBurst;   // (NO BURST, b1105ox: the picker's rules tag follows the room too)
+  return `${onl.myPlayerId}|${trio ? 'trio' : 'duel'}|${onl.modeSent?.mode ?? cfg?.mode ?? '1v1'}|${sd ? 'sd' : 'hp'}${nb ? '|nb' : ''}`;
 }
 function refreshUnitPickerIfStale(onl, conn) {
   if (onl.unitPickerSig === onlinePickerSig(onl, conn)) return;
@@ -12104,6 +12139,16 @@ function showSelectMenu() {
       rollLobbyMap();
       refresh();
       menu.querySelector('.memo-dice')?.classList.add('rolled');
+      return;
+    }
+    // the memo's bolt switch (b1105ox, burstBoltHTML): BURST on or off for the match — the picker stays shut; nothing under
+    // Sudden Death, where there is none
+    if (e.target.closest('.burst-bolt')) {
+      if (!state.suddenDeath) {
+        state.noBurst = !state.noBurst;
+        refresh();
+        menu.querySelector('.burst-bolt')?.classList.add('flipped');
+      }
       return;
     }
     clearMenus();
@@ -12302,7 +12347,24 @@ function renderLobbySlots(menu) {
   menu.querySelector('.map-slot').innerHTML = `<span class="slot-art slot-art-map"><img src="${mapCardFile(state.mapKey)}" alt="${m.name}" draggable="false"></span><span class="memo-tape"></span>
     <span class="slot-text"><b class="slot-name">${mapShortName(m)}</b><small class="slot-sub"><i class="pip-map">MAP</i>${mapSectionName(state.mapKey).replace(' map', '')}${size ? ` · ${size}` : ''}</small></span>
     <span class="slot-change">Change</span>${crayonHTML(m)}
-    <span class="memo-dice" role="button" aria-label="Random map" title="A random map — scene or concept">${LOBBY_DIE_ICON}</span>`;
+    <span class="memo-dice" role="button" aria-label="Random map" title="A random map — scene or concept">${LOBBY_DIE_ICON}</span>${burstBoltHTML()}`;
+}
+// NO BURST's bolt switch (b1105ox; user 2026-12-02; the design canvas's rounds 8 to 11, the pick sample F2: "Option F with the No
+// Burst message from option G. Use the red crayon style for the message. No need the Burst On message."): a square sticker in the
+// die's own make, on the lobby's map memo left of the die ("put it next to the random map dice") and, online, right of the host's
+// rules chip. BURST on: yellow, an ink bolt, nothing written. BURST off (state.noBurst): ink, the bolt a white outline struck
+// through in magenta, and the words NO Burst in the memos' red crayon beside it (.memo-crayon; a map's own crayon word, the
+// Backrooms' Anomaly!, stays above it: "Keep them shown since both fit."). Under Sudden Death, where there is no BURST: the struck
+// bolt greyed, no words, and a tap does nothing. The taps are the pages' own (the memo's click in showSelectMenu, the mode
+// pages' in showOnlineModePicker); style.css .burst-bolt.
+const BURST_BOLT_PATH = 'M13.5 2 5 13.6h6.2L10 22l8.6-11.8h-6.3L13.5 2z';
+const BURST_BOLT_ON = `<svg class="bolt-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="bolt-lit" d="${BURST_BOLT_PATH}"/></svg>`;
+const BURST_BOLT_OFF = `<svg class="bolt-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="bolt-out" d="${BURST_BOLT_PATH}"/><path class="bolt-slash-edge" d="M4 3.5l16 17"/><path class="bolt-slash" d="M4 3.5l16 17"/></svg>`;
+function burstBoltHTML() {
+  const sd = !!state.suddenDeath, off = !!state.noBurst;
+  const title = sd ? 'No BURST in Sudden Death' : off ? 'BURST is off for the match. Tap to turn it on.' : 'BURST is on. Tap for a match with no BURST.';
+  return `<span class="burst-bolt${sd ? ' bolt-na' : off ? '' : ' bolt-on'}" role="button" aria-label="BURST" aria-pressed="${!sd && !off}"${sd ? ' aria-disabled="true"' : ''} title="${title}">${sd || off ? BURST_BOLT_OFF : BURST_BOLT_ON}</span>`
+    + (off && !sd ? '<span class="memo-crayon burst-crayon">NO Burst</span>' : '');
 }
 // The memo's die (b1105aa; user: "a random map dice at the bottom right of the map memo paper that picks randomly from
 // both scene map and concept map pool"): one draw over every map of both tabs together — the scene maps and the concept
