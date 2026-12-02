@@ -24,7 +24,6 @@ export function normalizeFrame(frame) {
     moveX: numericOrZero(frame.moveX),
     moveZ: numericOrZero(frame.moveZ),
     boost: !!frame.boost,
-    sprintLocked: !!frame.sprintLocked,
     shootHold: !!frame.shootHold,
     jump: !!frame.jump,
     jumpHeld: !!frame.jump,

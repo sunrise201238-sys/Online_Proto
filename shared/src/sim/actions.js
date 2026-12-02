@@ -136,7 +136,7 @@ function _spawnNonCharge(matchState, owner, target, now, aim = null) {
 export function tickSniperCharge(matchState, fighter, now, input = null, obstacles = null) {
   if (!fighter.sniperChargeTargetId) return;
 
-  const sprintHeld = !!(input && (input.boost || input.sprintLocked));
+  const sprintHeld = !!(input && input.boost);
   const chargeStartAt = fighter.sniperChargeUntil - (fighter.unit.chargeMs ?? 1000);
   // Floating unlock: the fastest release counts from the DEFENDER's confirmed
   // glint (sniperGlintAt), not the attacker's press. Offline/bot defenders

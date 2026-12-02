@@ -53,7 +53,7 @@ function pushed(start, at, how = 'walk', jumpAt = -1, ticks = 150) {
   let now = 1000;
   for (let n = 0; n < ticks; n += 1) {
     const dx = AX(at[0]) - f.pos.x, dz = AZ(at[1]) - f.pos.z, d = Math.hypot(dx, dz) || 1; const inp = { ...emptyInput(), moveX: dx / d, moveZ: dz / d };
-    if (how === 'sprint') { inp.boost = true; inp.sprintLocked = true; } if (how === 'dodge' && n === 5) inp.stepTap = true; if (n === jumpAt) inp.jump = true;
+    if (how === 'sprint') inp.boost = true; if (how === 'dodge' && n === 5) inp.stepTap = true; if (n === jumpAt) inp.jump = true;
     now += MS; tickMatch(m, { p1: inp }, now, DT);
   }
   return { x: MX(f.pos.x), z: MZ(f.pos.z), feet: (f.pos.y - G) / 4, floor: floor / 4 };
@@ -69,7 +69,7 @@ function ran(start, at, how = 'walk', jumpAt = -1, ticks = 150) {
   f.pos = { x: AX(start[0]), y: floor + G, z: AZ(start[1]) }; f.vel = { x: 0, y: 0, z: 0 }; f.airborne = false; f.grounded = true; f.floorY = f.pos.y;
   const dx = AX(at[0]) - f.pos.x, dz = AZ(at[1]) - f.pos.z, d = Math.hypot(dx, dz) || 1; let now = 1000, left = null, last = floor, most = 0;   // (one heading for the whole run)
   for (let n = 0; n < ticks; n += 1) {
-    const inp = { ...emptyInput(), moveX: dx / d, moveZ: dz / d }; if (how === 'sprint') { inp.boost = true; inp.sprintLocked = true; } if (how === 'dodge' && n === 5) inp.stepTap = true; if (n === jumpAt) inp.jump = true;
+    const inp = { ...emptyInput(), moveX: dx / d, moveZ: dz / d }; if (how === 'sprint') inp.boost = true; if (how === 'dodge' && n === 5) inp.stepTap = true; if (n === jumpAt) inp.jump = true;
     now += MS; tickMatch(m, { p1: inp }, now, DT);
     const feet = f.pos.y - G; if (f.airborne) { if (left == null) left = last; } else { if (left != null) most = Math.max(most, left - feet); left = null; last = feet; }
   }

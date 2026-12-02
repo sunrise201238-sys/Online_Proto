@@ -833,7 +833,7 @@ export function tickChargedBeams(matchState, inputs, botSet, now, dt, obstacles)
       f.chargedBeamPitch = clamp(Math.atan(chargedBeamTanY(matchState, f)), -KEI_BEAM_MAX_PITCH, KEI_BEAM_MAX_PITCH);
     } else {
       const input = inputs[f.id];
-      if (input && (input.boost || input.sprintLocked)) { endChargedBeamShared(f, now); continue; } // sprint cancels
+      if (input && input.boost) { endChargedBeamShared(f, now); continue; } // sprint cancels
       if (input && input.freeAim) {
         // FREE POV (user 2026-10-30): the channel follows the crosshair — yaw and pitch — at the sweep rate.
         const yaw = input.aimYaw || 0;

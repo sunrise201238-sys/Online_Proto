@@ -7,7 +7,6 @@
 import {
   BOOST_MOVE_SPEED,
   WALK_SPEED,
-  SPRINT_LOCK_RELEASE_GRACE_MS,
   STEP_DISTANCE,
   STEP_DURATION_MS,
   STEP_BOOST_COST,
@@ -53,7 +52,6 @@ export function emptyInput() {
     moveX: 0,           // -1..1, world-space
     moveZ: 0,
     boost: false,       // sprint held this frame
-    sprintLocked: false,
     jump: false,        // jump button pressed this frame
     stepTap: false,     // dodge tap this frame
     shootTap: false,    // shoot tap this frame
@@ -162,23 +160,14 @@ export function applyInput(matchState, fighter, input, now, obstacles, surfaces)
     if (live) { fighter.targetId = live.id; opp = live; }
   }
   const moveMag = Math.sqrt(input.moveX * input.moveX + input.moveZ * input.moveZ);
-  const hasDirInput = moveMag > 0.15;
   // The reload hold (user 2026-10-23, Kurumi): a unit flagged reloadHolds neither walks nor sprints while its magazine is
   // being changed; the dodge and the jump stay open. Mirrored in the client's updatePlayer; the bots in ai.js / updateEnemy.
   const reloadHeld = reloadHolds(fighter.unit, fighter, now);
-  let sprintLocked = input.sprintLocked;
-  // Sprint-lock release grace (2026-08-01, mirrors the client rule): a stick
-  // flip crosses the neutral deadzone for a few frames — only a SUSTAINED
-  // neutral counts as the let-go-to-stop release. Tracked per fighter on the
-  // server clock; server-internal field, never serialized.
-  if (hasDirInput) fighter.dirNeutralSince = 0;
-  else if (!fighter.dirNeutralSince) fighter.dirNeutralSince = now;
-  const dirReleased = !hasDirInput && now - fighter.dirNeutralSince >= SPRINT_LOCK_RELEASE_GRACE_MS;
-  // Jump breaks the sprint lock — EXCEPT while a flight unit is airborne:
-  // there, held jump is the climb verb and must coexist with locked sprint.
-  const jumpBreaksLock = input.jump && !(fighter.unit?.flight && fighter.airborne);
-  if (dirReleased || jumpBreaksLock || input.stepTap || fighter.boost <= 0) sprintLocked = false;
-  const boostActive = !reloadHeld && (input.boost || sprintLocked);   // (no dash out of a held reload)
+  // THE SPRINT IS ITS HOLD (b1105oz; user 2026-12-02: "remove this mechanics for both desktop and mobile ends without changing the
+  // gameplay/other controls/behavior"): the frame's `boost` alone, the key held or the stick's head against its ring. Until then a frame
+  // could carry a lock as well (`sprintLocked`, the keys' double-tap), which kept the sprint on without the hold until the direction had
+  // stood neutral for 180 ms, a jump, a dodge or an empty gauge; the lock, its release grace and the fighter's dirNeutralSince are gone.
+  const boostActive = !reloadHeld && input.boost;   // (no dash out of a held reload)
 
   const hasBoost = fighter.boost > 0;
   const emptyPenaltyActive = now < fighter.emptyRecoverUntil;

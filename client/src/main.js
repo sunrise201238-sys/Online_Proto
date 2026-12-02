@@ -1440,12 +1440,6 @@ const STEP_BOOST_COST = 48;
 const STEP_HOMING_CUT_MS = 260;
 // --- Jump defaults (used when a unit's UNIT_DATA entry omits the field) ---
 const JUMP_BOOST_COST = STEP_BOOST_COST;     // unit.jumpBoostCost default (= 48)
-// Sprint-lock release grace: a joystick flip (left→right) crosses the center
-// deadzone for a few frames and used to read as the let-go-to-stop gesture,
-// killing the locked sprint mid-flip. Only a neutral stick SUSTAINED this
-// long releases the lock. Kept well under the 260 ms double-tap window so
-// the two gestures can't tangle. Mirrors shared/src/sim/constants.js.
-const SPRINT_LOCK_RELEASE_GRACE_MS = 180;
 const JUMP_INITIAL_VELOCITY = 30;            // unit.jumpVelocity default
 const JUMP_HOVER_MS = 300;                   // unit.jumpHoverMs default
 const JUMP_COOLDOWN_MS = 1500;               // unit.jumpCooldownMs default
@@ -1501,8 +1495,7 @@ const input = {
   boost: false,
   boostHeld: false,
   stickSprint: false,     // the stick's head pushed against its ring (b1105mp; dragged past it in b1105mo — setupHUD THE STICK'S SPRINT): the sprint's hold on a touch screen
-  sprintLocked: false,
-  dirNeutralSince: 0,     // sprint-lock release grace: when the stick went neutral (0 = has direction)
+  // (no sprintLocked since b1105oz: the keys' double-tap lock is gone, a sprint is its hold — boostHeld the key's, stickSprint the stick's)
   jump: false,
   stepTap: false,
   shootTap: false,
@@ -3263,13 +3256,11 @@ function teardownHud() {
   input.boost = false;
   input.boostHeld = false;
   input.stickSprint = false;
-  input.sprintLocked = false;
   input.shootTap = false;
   input.shootHold = false;
   input.jump = false;
   input.jumpDown = false;
   input.stepTap = false;
-  input.dirNeutralSince = 0;
 }
 
 // ---- THE ALLY TACTIC (shared tactic.js; PT b1105gq, user 2026-11-12) ------------------------------------------------
@@ -3713,7 +3704,6 @@ function setupHUD() {
     touchSteeringActive = false;
     input.x = 0;
     input.y = 0;
-    input.sprintLocked = false;
     input.boost = false;
     input.boostHeld = false;
     stickSprintSet(false);
@@ -5931,7 +5921,7 @@ function updateChargedBeams(now, dt) {
     // frozen for the whole channel). Mirrors shared tickChargedBeams, whose
     // botSet carries command-mode slots too.
     if (m === state.player && !playerIsBotDriven()) {
-      if (input.boostHeld || input.sprintLocked) { endChargedBeam(m, now); continue; } // sprint cancels (the key's hold; the stick's sprint does not — it is the beam's aimer here, stickSprintLive)
+      if (input.boostHeld) { endChargedBeam(m, now); continue; } // sprint cancels (the key's hold; the stick's sprint does not — it is the beam's aimer here, stickSprintLive)
       if (state.freePov) {
         // FREE POV (user 2026-10-30; mirrors the sim's tickChargedBeams): the channel follows the crosshair at the sweep rate.
         const sd = freePovShotDir();
@@ -6337,7 +6327,7 @@ function updatePlayer(now) {
   if (arenaPads.length) {
     const pr = padHumanInput(state.player.state, state.player.body.position, state.player.body.velocity, { jumpDown: !!input.jumpDown }, arenaPads, now, padOthersOf(state.player), arenaObstacles);
     if (pr === 'charging' || pr === 'moved') {
-      input.stepTap = false; input.shootTap = false; input.sprintLocked = false; input.boost = false;
+      input.stepTap = false; input.shootTap = false; input.boost = false;
       if (pr === 'moved') state.player.grounded = true;
       updateBoost(state.player, now, 'idle');
       return;
@@ -6348,22 +6338,15 @@ function updatePlayer(now) {
   const e = state.enemy.root.position;
   const stepState = state.player.state;
   const inStep = now <= stepState.stepUntil;
-  const hasDirInput = Math.hypot(input.x, input.y) > 0.15;
   // The reload hold (shared actions.js reloadHolds; mirrors the sim's applyInput): a unit flagged reloadHolds neither walks
   // nor sprints while its magazine is being changed; the dodge and the jump stay open.
   const reloadHeld = reloadHolds(state.player.unit, stepState, now);
-  // Sprint-lock release grace (2026-08-01): a joystick flip (left→right)
-  // crosses the neutral deadzone for a few frames and used to read as the
-  // let-go-to-stop gesture, killing the lock mid-flip. Only a SUSTAINED
-  // neutral (>= SPRINT_LOCK_RELEASE_GRACE_MS) releases the lock now.
-  if (hasDirInput) input.dirNeutralSince = 0;
-  else if (!input.dirNeutralSince) input.dirNeutralSince = now;
-  const dirReleased = !hasDirInput && now - input.dirNeutralSince >= SPRINT_LOCK_RELEASE_GRACE_MS;
-  // Jump breaks the sprint lock — EXCEPT while a flight unit is airborne:
-  // there, held jump is the climb verb and must coexist with locked sprint.
-  const jumpBreaksLock = jumpPress && !(state.player.unit.flight && state.player.state.airborne);
-  if (dirReleased || jumpBreaksLock || input.stepTap || state.player.state.boost <= 0) input.sprintLocked = false;
-  input.boost = !reloadHeld && (input.boostHeld || stickSprintLive() || input.sprintLocked);   // (no dash out of a held reload; stickSprintLive: the stick's head against its ring, b1105mp)
+  // THE SPRINT IS ITS HOLD (b1105oz; user 2026-12-02, of the Guide's "On PC, double-tap the sprint key to keep sprinting.": "I actually
+  // want you to remove this mechanics for both desktop and mobile ends without changing the gameplay/other controls/behavior."): the key
+  // held (boostHeld) or the stick's head against its ring (stickSprintLive). The keys' double-tap lock, input.sprintLocked, which kept the
+  // sprint on without a hold until the direction had stood neutral for 180 ms, a jump, a dodge or an empty gauge, is gone with its release
+  // rules; a phone had had no way to set it since b1105mo took its SPRINT button. The sim's applyInput is the same.
+  input.boost = !reloadHeld && (input.boostHeld || stickSprintLive());   // (no dash out of a held reload; stickSprintLive: the stick's head against its ring, b1105mp)
 
   const forward = new THREE.Vector3();
   camera.getWorldDirection(forward);
@@ -6518,7 +6501,6 @@ function updatePlayer(now) {
       state.player.state.momentumVX = 0;
       state.player.state.momentumVZ = 0;
       state.player.state.boost = Math.max(0, state.player.state.boost - (stepU?.stepBoostCost ?? STEP_BOOST_COST));
-      input.sprintLocked = false;
       state.player.state.refillPausedUntil = now + BOOST_REFILL_PAUSE_MS;
       clearIncomingHoming(state.player, now);
       action = 'step';
@@ -9321,7 +9303,7 @@ function showOnlineConnectPage() {
 
 // (an empty frame — sent and predicted during a Sudden Death start hold,
 // so the local unit stands exactly where the server keeps it)
-const ONLINE_HOLD_FRAME = Object.freeze({ moveX: 0, moveZ: 0, boost: false, sprintLocked: false, jump: false, stepTap: false, shootTap: false, shootHold: false, targetSwitch: false, aimX: 0, aimY: 0 });
+const ONLINE_HOLD_FRAME = Object.freeze({ moveX: 0, moveZ: 0, boost: false, jump: false, stepTap: false, shootTap: false, shootHold: false, targetSwitch: false, aimX: 0, aimY: 0 });
 function buildOnlineInputFrame() {
   if ((state.online?.holdLocalUntil ?? 0) > performance.now()) return ONLINE_HOLD_FRAME;
   // Convert joystick (screen-space) into world-space move using the camera's
@@ -9333,42 +9315,14 @@ function buildOnlineInputFrame() {
   const right = new THREE.Vector3(-forward.z, 0, forward.x);
   const move = forward.clone().multiplyScalar(-input.y).add(right.multiplyScalar(input.x));
 
-  // Mirror updatePlayer's per-frame sprint normalization for online mode.
-  // Without this, the PC sprint-lock workflow can leak input.boost=true:
-  //   1. double-tap K → sprintLocked=true, boost=true
-  //   2. tap shoot, release K (keyup-K leaves boost=true because
-  //      sprintLocked is still true at that moment)
-  //   3. release WASD (keyup-WASD clears sprintLocked but never touches boost)
-  // → input.boost stays asserted forever even with no keys held, and the
-  // server keeps draining the boost gauge to zero. Offline doesn't see
-  // this because updatePlayer re-derives input.boost every frame; mobile
-  // doesn't see it because the joystick's pointerup explicitly clears all
-  // three flags. Doing the same derivation here makes the online PC path
-  // behave identically.
-  const hasDirInput = Math.hypot(input.x, input.y) > 0.15;
-  // Sprint-lock release grace — same rule as updatePlayer (see the comment
-  // there): only a SUSTAINED neutral stick releases the lock, so joystick
-  // flips through center keep the locked sprint online too.
-  const nowMs = performance.now();
-  if (hasDirInput) input.dirNeutralSince = 0;
-  else if (!input.dirNeutralSince) input.dirNeutralSince = nowMs;
-  const dirReleased = !hasDirInput && nowMs - input.dirNeutralSince >= SPRINT_LOCK_RELEASE_GRACE_MS;
-  const playerBoost = state.player?.state?.boost;
-  if (
-    dirReleased
-    || input.jump
-    || input.stepTap
-    || (playerBoost != null && playerBoost <= 0)
-  ) {
-    input.sprintLocked = false;
-  }
-  input.boost = input.boostHeld || stickSprintLive() || input.sprintLocked;   // (stickSprintLive: the stick's head against its ring, b1105mp — the frame's `boost`, as the button's hold was)
+  // The frame's sprint, from the holds, every frame, as updatePlayer does it offline: the key held or the stick's head against its ring
+  // (stickSprintLive, b1105mp). (b1105oz: the keys' double-tap lock is gone, and its field with it — the frame is that much shorter.)
+  input.boost = input.boostHeld || stickSprintLive();
 
   return {
     moveX: move.x,
     moveZ: move.z,
     boost: !!input.boost,
-    sprintLocked: !!input.sprintLocked,
     jump: !!input.jump,
     jumpDown: !!input.jumpDown,   // (the jump button held, whatever the tap above says — the transporters' hold, pads.js)
     stepTap: !!input.stepTap,
@@ -9583,7 +9537,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105oy 12-02';
+const CLIENT_BUILD_TAG = 'b1105oz 12-02';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -13232,7 +13186,6 @@ function showGuidePopup() {
             <li>When the magazine is empty you reload by yourself. Some shotguns load one shell at a time.</li>
             <li>Getting hit slows you down for a moment.</li>
             <li>Sprinting has no limit. After a dodge or a jump you wait a moment before the next one.</li>
-            <li>On PC, <strong class="guide-hl">double-tap the sprint key to keep sprinting</strong>.</li>
             <li><strong class="guide-hl">You can't be hit while dodging.</strong></li>
             <li>Walls and boxes stop bullets. Hide behind them, and fight from the distance your gun likes.</li>
             <li>A triangle on the edge of the screen points at a unit that is off the screen.</li>
@@ -13446,7 +13399,6 @@ window.addEventListener('resize', () => {
   disposeDioramaPost();   // render targets re-size lazily on the next frame
 });
 
-let lastSprintKeyAt = 0;
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();
@@ -13456,13 +13408,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'a' || e.key === 'ArrowLeft') keyState.left = true;
   else if (k === 'd' || e.key === 'ArrowRight') keyState.right = true;
   else if (k === ' ') { input.jump = true; input.jumpDown = true; }   // (jumpDown: the key's own held state — the transporters' hold, pads.js)
-  else if (k === 'k' || k === 'shift') {   // (Shift too, user 2026-10-30: sprint; a double-tap locks it, as K)
-    const now = performance.now();
-    const hasDir = Math.hypot(input.x, input.y) > 0.15;
-    if (now - lastSprintKeyAt < 260 && hasDir) input.sprintLocked = true;
-    lastSprintKeyAt = now;
-    input.boostHeld = true; input.boost = true;
-  }
+  else if (k === 'k' || k === 'shift') { input.boostHeld = true; input.boost = true; }   // (Shift too, user 2026-10-30: sprint, for as long as it is held. Two presses within 260 ms locked it until b1105oz)
   else if (k === 'l') input.stepTap = true;
   else if (k === 'j') { input.shootTap = true; input.shootHold = true; }
   else if (k === 'f') { if (!e.ctrlKey && !e.metaKey && !e.altKey) input.skillTap = true; }   // (THE SKILL's press, b1105od)
@@ -13481,14 +13427,10 @@ window.addEventListener('keyup', (e) => {
   else if (k === 'a' || e.key === 'ArrowLeft') keyState.left = false;
   else if (k === 'd' || e.key === 'ArrowRight') keyState.right = false;
   else if (k === ' ') { input.jump = false; input.jumpDown = false; }
-  else if (k === 'k' || k === 'shift') { input.boostHeld = false; if (!input.sprintLocked) input.boost = false; }
+  else if (k === 'k' || k === 'shift') { input.boostHeld = false; input.boost = false; }
   else if (k === 'j') input.shootHold = false;
   else if (k === 'q') keyState.rotL = false;
   else if (k === 'e') keyState.rotR = false;
-  // NOTE (2026-08-01): all-dir-keys-released no longer clears the sprint lock
-  // here — the per-frame paths (updatePlayer / the online input builder) do
-  // it via the SPRINT_LOCK_RELEASE_GRACE_MS rule, so an A→D swap with a
-  // brief no-key gap keeps the lock, same as a joystick flip.
 });
 
 function syncKeyboardMovement() {
@@ -22988,7 +22930,7 @@ function animate() {
       updateDyingBulletTrails(now);
     } else if (state.running) {
       syncKeyboardMovement();
-      const playerSprintHeld = !!(input.boostHeld || stickSprintLive() || input.sprintLocked);
+      const playerSprintHeld = !!(input.boostHeld || stickSprintLive());
       getAllFighters().forEach((m) => {
         // Spectator: the player-slot unit is a bot — the human's sprint key
         // must not cancel its sniper charge.

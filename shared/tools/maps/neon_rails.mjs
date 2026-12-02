@@ -232,7 +232,7 @@ function slopeLegs(arena) {
   // a body run outward from a place: where it comes to stand, and where it last stood before it went down
   const run = (x, z, h, nx, nz, sprint) => { const m = createMatchState({ mapKey: 'neon', mode: '1v1', p1UnitKey: 'unit1', p2UnitKey: 'unit1', startTime: 1000 }); const p = m.fighters.p1; for (const q of Object.values(m.fighters)) { q.hp = 1e9; q.invulnerableUntil = 0; }
     p.pos = { x, y: h + G, z }; p.floorY = p.pos.y; let now = 1000, last = { x, z }, down = null;
-    for (let t = 0; t < 84 && !down; t += 1) { now += MS; m.tick = (m.tick ?? 0) + 1; const inp = emptyInput(); inp.moveX = nx; inp.moveZ = nz; if (sprint) { inp.boost = true; inp.sprintLocked = true; } tickMatch(m, { p1: inp, p2: emptyInput() }, now, DT, []);
+    for (let t = 0; t < 84 && !down; t += 1) { now += MS; m.tick = (m.tick ?? 0) + 1; const inp = emptyInput(); inp.moveX = nx; inp.moveZ = nz; if (sprint) inp.boost = true; tickMatch(m, { p1: inp, p2: emptyInput() }, now, DT, []);
       const feet = p.pos.y - G; if (feet <= h - DROP) down = { ...last }; else if (!p.airborne) last = { x: p.pos.x, z: p.pos.z }; }   // (2.4 m under where it set out, in the air or on a floor: it went down; where it last stood is where)
     return down; };
   // (nine run-ups, 0.5 m to 2.5 m: a kerb beside a ramp holds or lets pass by how the body meets it — at one place a sprint from 1.1 m went over and from 0.75 m and 1.5 m did not)

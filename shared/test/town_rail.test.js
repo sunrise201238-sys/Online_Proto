@@ -47,7 +47,7 @@ test('a body walked or sprinted at the railing from the pavement is held at it, 
     for (const q of [f, e]) { q.hp = 1e9; q.invulnerableUntil = 1e15; }
     e.pos = { x: -300, y: G, z: -300 }; e.floorY = G; f.pos = { x: PAVEMENT[0], y: PAVEMENT[2] + G, z: PAVEMENT[1] }; f.vel = { x: 0, y: 0, z: 0 }; f.airborne = false; f.grounded = true; f.floorY = f.pos.y;
     let now = 1000;
-    for (let n = 0; n < 150; n += 1) { const inp = { ...emptyInput(), moveX: 1, moveZ: 0 }; if (how === 'sprint') { inp.boost = true; inp.sprintLocked = true; } if (n === jumpAt) inp.jump = true; now += MS; tickMatch(m, { p1: inp }, now, DT); }
+    for (let n = 0; n < 150; n += 1) { const inp = { ...emptyInput(), moveX: 1, moveZ: 0 }; if (how === 'sprint') inp.boost = true; if (n === jumpAt) inp.jump = true; now += MS; tickMatch(m, { p1: inp }, now, DT); }
     return { x: f.pos.x, feet: f.pos.y - G };
   };
   for (const how of ['walk', 'sprint']) { const r = run(how); assert.ok(r.x < -79.92 && Math.abs(r.feet - PAVEMENT[2]) < 0.05, `a ${how} east from the pavement is held at the bar: x ${r.x.toFixed(2)}, feet ${r.feet.toFixed(2)}`); }
