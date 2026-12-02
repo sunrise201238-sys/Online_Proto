@@ -242,9 +242,9 @@ function buildPoly(mech) {
   bOut.renderOrder = 27; bIn.renderOrder = 28; bIn.position.y = 0.015; burst.add(bOut, bIn);
   const pv = { g, dims, H, outer, core, arcs, sky, shock, burst, bOut, step: -1, stepAt: 0, color: '',
     cam: new THREE.Vector3(), hulls: null, hullMat: null, hullU: null };
-  // the spread at the press for 破風 and 準星 (b1105oh); 氣焰 takes the shock ring itself (tickPoly)
+  // the spread at the press for the quieter three (破風 and 準星 b1105oh, 氣焰 b1105oi)
   pv.sfx = SKILL_RULES[skillClassOf(mech.unit)].fx;
-  if (pv.sfx === 'wind' || pv.sfx === 'scope') pv.spread = buildSpread(g, pv.sfx, dims.y0, flat, white);
+  if (pv.sfx === 'wind' || pv.sfx === 'scope' || pv.sfx === 'chi') pv.spread = buildSpread(g, pv.sfx, dims.y0, flat, white);
   live.add({ mech, vfx: pv, kind: 'poly' });
   return pv;
 }
@@ -357,10 +357,10 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
   // the start: the burst and the shock ring, step by step
   const bOn = on && !only && step >= 0 && step < BURST.length;
   v.burst.visible = bOn; if (bOn) { v.burst.scale.setScalar(BURST[step] * d.r * 2); if (fresh && step === 0) v.burst.rotation.y = rnd() * Math.PI; }
-  // (the shock ring the bolt's and, from b1105oh, 氣焰's: user, of the spreads' design canvas: "Implement spread B on PT and 1.0.2.
-  //  But keep the flames effect same as bolt's ground rim."; 破風 and 準星 have rings of their own in its rhythm, the spread)
+  // (the shock ring the bolt's own; the quieter three have rings of their own in its rhythm, the spread: 破風's and 準星's from
+  //  b1105oh, 氣焰's from b1105oi, which until then wore the bolt's ring)
   const sIdx = on && step >= 0 && step < SHOCK.length ? step : -1, sR = sIdx >= 0 ? SHOCK[sIdx] * d.r : 0;
-  const sOn = sIdx >= 0 && (!only || v.sfx === 'chi');
+  const sOn = sIdx >= 0 && !only;
   v.shock.visible = sOn; if (sOn) { v.shock.scale.setScalar(sR); v.shock.material.color.set(step < 2 ? '#ffffff' : tone); }
   if (v.spread) tickSpread(v.spread, sIdx, sR, d.r, tone);
   // the body's outline: white and thick at first, then pulsing in the skill's colour
@@ -380,16 +380,45 @@ function disposePoly(v) {
 // its radii, white for the first two and the tone after), each quieter look its own. 破風: eight wind
 // blades in a ring, each a crescent on a lighter core running a little longer (the look's own blades), flying out as the ring turns
 // 15 degrees a step, thinning at the end. 準星: a thin ring with four sharp points turned in, turning from 45 degrees to upright as
-// it opens (the crosshair's lock-on). 氣焰 has none of its own: the bolt's shock ring.
+// it opens (the crosshair's lock-on). 氣焰 (b1105oi; user, of the design canvas's flame spreads: "Implement C2 on PT and 1.0.2.";
+// the bolt's shock ring until then): one wide band, two fifths of the unit's radius across, its edge waving a little, wearing the body
+// flame's own texture (FLAME_NOISE, two samples of it averaged and cut soft about the middle, as the flame's) opening out from the
+// feet a little every step, laid over the ground as light is (screen: never past white on a bright floor), and at its front a faint
+// thin line keeping its shape.
 const SPB = 8, SPN = 14, SCSEG = 48;                       // the blades, the points along a blade's edge, the scope ring's sides
+const CRSEG = 96, CR_W = 0.2, CR_AMP = 0.02, CR_WAVES = 10, CR_FREQ = 2, CR_ALPHA = 0.6, CR_EDGE = 0.35;   // 氣焰's band: its sides, half its width (of the unit's radius), its wave, its texture's scale (a cell a half radius), its opacity and its front line's
 const SP_W = [0.34, 0.36, 0.33, 0.28, 0.22, 0.15];          // a blade's width, of the unit's radius, step by step
 const SP_SPAN = (34 * Math.PI) / 180, SP_TURN = (15 * Math.PI) / 180;
 const SC_TURN = [45, 30, 18, 9, 3, 0].map((a) => (a * Math.PI) / 180);   // the scope ring's turn, step by step
+// 氣焰's band's material: the flame's texture in the ground's own plane (the band's own points, the feet at the middle), added over
+// the ground as light is; its front line the same without the texture
+function ringFlameMat(U, textured, opacity) {
+  const { THREE } = T;
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff'), side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false, fog: false, toneMapped: false,
+    premultipliedAlpha: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstColorFactor, blendDst: THREE.OneFactor,
+    blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  if (textured) {
+    m.onBeforeCompile = (shd) => {
+      shd.uniforms.uFreq = U.uFreq; shd.uniforms.uOff = U.uOff;
+      shd.vertexShader = 'varying vec2 vSkG;\n' + shd.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSkG = position.xz;');
+      shd.fragmentShader = 'uniform float uFreq;\nuniform vec2 uOff;\nvarying vec2 vSkG;\n' + FLAME_NOISE + shd.fragmentShader.replace('#include <color_fragment>', [
+        '#include <color_fragment>',
+        '{',
+        '  vec2 skP = vSkG * uFreq + uOff;',
+        '  float skN = 0.5 * skNoise(skP) + 0.5 * skNoise(skP * 1.37 + vec2(7.3, 2.1));',
+        '  diffuseColor.a *= smoothstep(0.32, 0.66, skN);',
+        '}'].join('\n'));
+    };
+    m.customProgramCacheKey = () => 'skill-ring-flame';
+  }
+  return m;
+}
 function buildSpread(g, kind, y0, flat, white) {
   const { THREE } = T;
-  const nV = kind === 'wind' ? SPB * (SPN + 1) * 2 : (SCSEG + 1) * 2 + 12;
+  const nV = kind === 'wind' ? SPB * (SPN + 1) * 2 : kind === 'chi' ? (CRSEG + 1) * 2 : (SCSEG + 1) * 2 + 12;
   const idx = [];
   if (kind === 'wind') { for (let b = 0; b < SPB; b += 1) { const B = b * (SPN + 1) * 2; for (let i = 0; i < SPN; i += 1) { const a = B + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
+  else if (kind === 'chi') { for (let i = 0; i < CRSEG; i += 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   else { for (let i = 0; i < SCSEG; i += 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const T0 = (SCSEG + 1) * 2; for (let j = 0; j < 4; j += 1) idx.push(T0 + j * 3, T0 + j * 3 + 1, T0 + j * 3 + 2); }
   const mk = (mat, ro, lift) => {
     const geo = new THREE.BufferGeometry(), pos = new Float32Array(nV * 3), attr = new THREE.BufferAttribute(pos, 3);
@@ -397,8 +426,19 @@ function buildSpread(g, kind, y0, flat, white) {
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = ro; mesh.visible = false; mesh.position.y = y0 + lift; g.add(mesh);
     return { geo, pos, attr, mesh, mat };
   };
+  if (kind === 'chi') {
+    const U = { uFreq: { value: 1 }, uOff: { value: new THREE.Vector2() } };
+    return { kind, U, outer: mk(ringFlameMat(U, true, CR_ALPHA), 27, 0.065), core: mk(ringFlameMat(U, false, CR_EDGE), 28, 0.072), step: -1, white: white.clone(), half: new THREE.Color() };
+  }
   return { kind, outer: mk(flat(white.clone()), 27, 0.065), core: mk(flat(white.clone(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), 28, 0.078),
     step: -1, white: white.clone(), half: new THREE.Color() };
+}
+// a band round the feet, its middle at Rm (waving a little round the ring), hw either side of it
+function spreadWave(pos, Rm, hw, phase) {
+  for (let i = 0; i <= CRSEG; i += 1) {
+    const th = (i / CRSEG) * Math.PI * 2, r = Rm * (1 + CR_AMP * Math.sin(CR_WAVES * th + phase)), c = Math.cos(th), n = Math.sin(th), o = i * 6, ri = Math.max(0, r - hw);
+    pos[o] = c * (r + hw); pos[o + 1] = 0; pos[o + 2] = n * (r + hw); pos[o + 3] = c * ri; pos[o + 4] = 0; pos[o + 5] = n * ri;
+  }
 }
 // a crescent on the ground from angle phi: its inner edge at R + lo * w * s, its outer at R + hi * w * s (s its bulge, none at the tips)
 function spreadBlade(pos, k, R, phi, w, lo, hi, t0, t1) {
@@ -434,6 +474,11 @@ function tickSpread(sp, k, R, r, tone) {
         const phi = rot + (b * Math.PI * 2) / SPB, at = b * (SPN + 1) * 2;
         spreadBlade(sp.outer.pos, at, R, phi, w, 0, 1, 0, 1); spreadBlade(sp.core.pos, at, R, phi, w, 0.18, 0.5, -0.06, 1.06);
       }
+    } else if (sp.kind === 'chi') {
+      const hw = r * CR_W, ph = k * 0.7;
+      spreadWave(sp.outer.pos, R - hw * 0.4, hw, ph); spreadWave(sp.core.pos, R + hw * 0.6, r * 0.012, ph);
+      if (sp.step < 0) sp.U.uOff.value.set(rnd() * 64, rnd() * 64);   // (each press its own patches)
+      sp.U.uFreq.value = CR_FREQ / Math.max(0.1, r) / (1 + 0.16 * k);  // (the pattern opening out from the feet step by step)
     } else {
       const rot = SC_TURN[k], len = r * 0.55, bw = r * 0.3;
       spreadRing(sp.outer.pos, R, r * 0.06); spreadTicks(sp.outer.pos, R, rot, len, bw);
@@ -442,7 +487,8 @@ function tickSpread(sp, k, R, r, tone) {
     sp.outer.attr.needsUpdate = true; sp.core.attr.needsUpdate = true; sp.step = k;
   }
   sp.outer.mat.color.set(k < 2 ? '#ffffff' : tone);
-  if (k < 2) sp.core.mat.color.copy(sp.white); else sp.core.mat.color.copy(sp.half.set(tone).lerp(sp.white, 0.5));
+  if (sp.kind === 'chi') sp.core.mat.color.copy(sp.outer.mat.color);   // (its front line the band's own colour)
+  else if (k < 2) sp.core.mat.color.copy(sp.white); else sp.core.mat.color.copy(sp.half.set(tone).lerp(sp.white, 0.5));
 }
 
 // ---- three quieter looks (b1105nj to b1105nx; user 2026-12-01: "Make few more skill visual effect. No need to be as obvious as
