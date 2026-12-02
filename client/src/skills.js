@@ -32,8 +32,10 @@ const WIND_K = { count: 0.3, len: 1.5, thick: 1.05, idle: 4.2 };
 // WHAT A BURST SHOWS (b1105om, as PT b1105om; user 2026-12-02: "Style A. Keep the bolt from above, the expanding ground rim. Make all
 // bursts use bolt from above and bolt style ground rim and bolt style screen flash. And show the surrounding bolts on the activation as
 // well.", the star for all: "YES", the arcs as long as the ring): every class's press the bolt's own (the bolt from the sky, the arcs
-// round the body over the shock ring's six steps, the eight-pointed burst and the shock ring, your own unit's screen flash), the
-// body's outline through the burst, the sniper's crosshair kept. Kept in the code but off: the arcs through the whole burst
+// round the body over the shock ring's six steps, the shock ring, your own unit's screen flash), the body's outline through the burst,
+// the sniper's crosshair kept. A sniper's press without the arcs from b1105op; the eight-pointed burst inside the ring gone, a
+// sniper's in b1105oq, every class's in b1105or; the crosshair off through the finale's shots from b1105or. Kept in the code but
+// off: the arcs through the whole burst
 // (arcsWhole), 破風 (wind), 氣焰 (chi), the quieter looks' own spreads at the press (spreads).
 const LOOK_ON = { arcsWhole: false, wind: false, chi: false, scope: true, spreads: false };
 // the crosshair's size, its cross's length and its lines' width (b1105og; user 2026-12-02, showing PT's 準星大小 1.95, 十字長度 1 and
@@ -211,15 +213,14 @@ function placeCrawler(d, ya, yb, swing, H) {   // -> [its top, its angle]
 // light, and motion on twos (a new pose 12 times a second, as hand-drawn cartoons move). The arcs are fat zigzag strips,
 // the skill's colour round a white core, always facing the camera, sharp at every bend and pointed at both ends; the body
 // wears a solid outline in the skill's colour, white and thick for the first moment (the thin ten-sided ring round the feet
-// went in b1105nw, user: "remove ground rim effect for all skills"); the start is a fat bolt from the sky, an eight-pointed burst
-// on the ground and an eight-sided shock ring. (Its faceted shards, PT's 火花, were off from b1105nh: not taken over.)
+// went in b1105nw, user: "remove ground rim effect for all skills"); the start is a fat bolt from the sky and an eight-sided shock
+// ring on the ground (an eight-pointed burst inside it too until b1105or). (Its faceted shards, PT's 火花, were off from b1105nh: not taken over.)
 const NP = 5;                                    // points a strip: three sharp turns between its two tips
 const TAPER = [0.14, 0.85, 1, 0.85, 0.14];
 const SKYTAPER = [0.35, 1, 1, 0.85, 0.45];         // the sky bolt lands blunt on the head
 const MAXA = 14;                                 // the arcs at most
 const MAXB = MAXA + 1;                           // the arcs and the bolt from the sky
 const SKY = [[0, 1], [2, 2], [4, 4]];            // the sky bolt's three strikes, in steps from the press
-const BURST = [0.45, 1, 1.3, 1.15, 0.7];         // the ground burst's size, step by step
 const SHOCK = [1.3, 2.2, 3, 3.6, 4, 4.2];        // the shock ring's, in the unit's radii
 const HULLPX = [3.5, 5, 4, 5.5];                 // the outline's pulse, in CSS px
 // (b1105nz; user: "make the color edge around unit during skill time slightly thicker.": the pulse in the skill's colour a quarter
@@ -273,19 +274,14 @@ function buildPoly(mech) {
   const outer = strip(flat(col), 30), core = strip(flat(white, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), 31);
   const arcs = []; for (let i = 0; i < MAXA; i += 1) arcs.push({ pts: new Float32Array(NP * 3), end: -1, from: 0, lit: false, vertical: i === 0 });
   const sky = { pts: new Float32Array(NP * 3), shown: 0, at: -1 };
-  // the shock ring (eight-sided) and the ground burst (eight points, a white star on a coloured one)
+  // the shock ring (eight-sided; the ground burst inside it, eight points, a white star on a coloured one, went in b1105or)
   const sgeo = new THREE.RingGeometry(0.84, 1, 8, 1); sgeo.rotateX(-Math.PI / 2);
   const shock = new THREE.Mesh(sgeo, flat(white)); shock.position.y = dims.y0 + 0.07; shock.renderOrder = 27; shock.visible = false; g.add(shock);
-  const starGeo = (rOut, rIn) => { const p = [0, 0, 0], ix = []; for (let i = 0; i < 16; i += 1) { const a = (i / 16) * Math.PI * 2, r = i % 2 ? rIn : rOut; p.push(Math.cos(a) * r, 0, Math.sin(a) * r); } for (let i = 0; i < 16; i += 1) ix.push(0, 1 + ((i + 1) % 16), 1 + i); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); geo.setIndex(ix); return geo; };
-  const burst = new THREE.Group(); burst.position.y = dims.y0 + 0.06; burst.visible = false; g.add(burst);
-  const bOut = new THREE.Mesh(starGeo(1, 0.42), flat(col)), bIn = new THREE.Mesh(starGeo(0.62, 0.26), flat(white, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
-  bOut.renderOrder = 27; bIn.renderOrder = 28; bIn.position.y = 0.015; burst.add(bOut, bIn);
-  const pv = { g, dims, H, outer, core, arcs, sky, shock, burst, bOut, step: -1, stepAt: 0, color: '',
+  const pv = { g, dims, H, outer, core, arcs, sky, shock, step: -1, stepAt: 0, color: '',
     cam: new THREE.Vector3(), hulls: null, hullMat: null, hullU: null };
   // the arcs round the body at the press: every class's but the sniper's (b1105op; user 2026-12-02: "Remove activation surrounding
-  // bolt effect for Sniper units."); the eight-pointed burst inside the shock ring too (b1105oq; user: "remove the inner stars inside
-  // the ground rim for Sniper units.")
-  pv.pressArcs = skillClassOf(mech.unit) !== 'SR'; pv.pressStar = pv.pressArcs;
+  // bolt effect for Sniper units.")
+  pv.pressArcs = skillClassOf(mech.unit) !== 'SR';
   // the spread at the press for the quieter three (破風 and 準星 b1105oh, 氣焰 b1105oi)
   pv.sfx = SKILL_RULES[skillClassOf(mech.unit)].fx;
   pv.mkSpread = () => buildSpread(g, pv.sfx, dims.y0, flat, white);   // (made when first wanted: PT's chip may show them mid-match, b1105on)
@@ -362,13 +358,12 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
   const { THREE } = T;
   const on = enabled && now < s.until && mech.state.hp > 0 && mech.root.visible;
   const stepMs = 1000 / ARC.fps;
-  let fresh = false;
-  if (v.step < 0) { v.step = 0; v.stepAt = s.start; fresh = true; }
-  if (now - v.stepAt >= stepMs) { const k = Math.floor((now - v.stepAt) / stepMs); v.step += k; v.stepAt += k * stepMs; fresh = true; }
+  if (v.step < 0) { v.step = 0; v.stepAt = s.start; }
+  if (now - v.stepAt >= stepMs) { const k = Math.floor((now - v.stepAt) / stepMs); v.step += k; v.stepAt += k * stepMs; }
   const step = v.step, left = (s.until - now) / stepMs;
   const shrink = left < 1 ? 0.45 : left < 2 ? 0.75 : 1;   // the last two steps take it away
   const tone = toneOf(mech);
-  if (v.color !== tone) { const c = new THREE.Color(tone); v.outer.mat.color.copy(c); v.bOut.material.color.copy(c); v.color = tone; }
+  if (v.color !== tone) { const c = new THREE.Color(tone); v.outer.mat.color.copy(c); v.color = tone; }
   const d = v.dims, H = v.H;
   // the strips: the arcs, struck anew on the steps, and the sky bolt's strikes (the quieter three, `only`, the bolt alone: b1105nx;
   // user: "Give all other skills the same thunderbolt from above activation effect just like the bolt style skill.")
@@ -405,11 +400,10 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
     }
   }
   for (const L of [v.outer, v.core]) { L.mesh.visible = nb > 0; L.geo.setDrawRange(0, nb * (NP - 1) * 6); if (nb) L.attr.needsUpdate = true; }
-  // the start: the burst and the shock ring, step by step
-  const bOn = on && (!only || !LOOK_ON.spreads) && v.pressStar && step >= 0 && step < BURST.length;   // (none at a sniper's press: b1105oq)
-  v.burst.visible = bOn; if (bOn) { v.burst.scale.setScalar(BURST[step] * d.r * 2); if (fresh && step === 0) v.burst.rotation.y = rnd() * Math.PI; }
-  // (the burst and the shock ring every class's from b1105om; while the quieter three's own spreads were on, b1105oh to b1105ol, those
-  //  three had them in their place, LOOK_ON.spreads)
+  // the start: the shock ring, step by step. The eight-pointed burst inside it went in b1105or (user 2026-12-02: "remove all inner
+  //  stars inside the ground rim for all units."; a sniper's in b1105oq)
+  // (the shock ring every class's from b1105om; while the quieter three's own spreads were on, b1105oh to b1105ol, those three had
+  //  their own in its place, LOOK_ON.spreads)
   const sIdx = on && step >= 0 && step < SHOCK.length ? step : -1, sR = sIdx >= 0 ? SHOCK[sIdx] * d.r : 0;
   const sOn = sIdx >= 0 && (!only || !LOOK_ON.spreads);
   v.shock.visible = sOn; if (sOn) { v.shock.scale.setScalar(sR); v.shock.material.color.set(step < 2 ? '#ffffff' : tone); }
@@ -1145,8 +1139,8 @@ function tickIntro(now) {
 
 // a unit's looks: drawn every frame while its skill lasts (made beforehand, or here if they were not); `shown` false turns every
 // part of them off at once (the finale's shot of the fallen unit, b1105nw). Off, they are taken off once and then left alone
-// (b1105of: a unit's looks wait made, hidden, from the match's start)
-function looksOf(m, s, now, dt, shown) {
+// (b1105of: a unit's looks wait made, hidden, from the match's start); `scopeOn` false the crosshair alone (the finale's shots, b1105or)
+function looksOf(m, s, now, dt, shown, scopeOn = true) {
   const fx = s.fx || 'bolt', want = shown && now < s.until;
   if (!want && s.lookOff) return;
   s.lookOff = !want;
@@ -1154,24 +1148,25 @@ function looksOf(m, s, now, dt, shown) {
     if (!s.pvfx) s.pvfx = buildPoly(m);   // (for the quieter three, its outline and its bolt from the sky)
     if (fx === 'wind' && LOOK_ON.wind && !s.wvfx) s.wvfx = buildWind(m);
     if (fx === 'chi' && LOOK_ON.chi && !s.cvfx) s.cvfx = buildChi(m);
-    if (fx === 'scope' && LOOK_ON.scope && !s.svfx) s.svfx = buildScope(m);
+    if (fx === 'scope' && LOOK_ON.scope && scopeOn && !s.svfx) s.svfx = buildScope(m);
   }
   if (s.pvfx) tickPoly(m, s, now, dt, shown, fx !== 'bolt');
   if (s.wvfx) tickWind(m, s, now, dt, shown && fx === 'wind' && LOOK_ON.wind);
   if (s.cvfx) tickChi(m, s, now, dt, shown && fx === 'chi' && LOOK_ON.chi);
-  if (s.svfx) tickScope(m, s, now, dt, shown && fx === 'scope' && LOOK_ON.scope);
+  if (s.svfx) tickScope(m, s, now, dt, shown && scopeOn && fx === 'scope' && LOOK_ON.scope);
 }
 // THE FINALE (b1105nw; user 2026-12-01: "The skill effect visual should not be shown in loser camera, should be kept playing during
 // winner camera."): the match over, the looks are still drawn every frame: all off while the camera is on the fallen unit (its
 // shot, and the take to the winner until half-way, the game's own switch of the shot's unit), on and moving from there (the
 // take's second half, the winner's shot, its hold). A standing unit's skill is held on through it, so it never runs out on the
-// winner's shot; a fallen unit's ends with it.
+// winner's shot; a fallen unit's ends with it. The crosshair off through both shots (b1105or; user 2026-12-02: "When sniper shows up
+// in winner camera, do not show the cross hair effect.").
 function finaleLooks(now, dt, shown) {
   for (const m of T.getAllFighters()) {
     const s = SK.get(m); if (!s) continue;
     if (now < s.until) { if (m.state && m.state.hp > 0) s.until = Math.max(s.until, now + 2500); else s.until = now; }
     if (s.buffed && now >= s.until) end(m, s);
-    looksOf(m, s, now, dt, shown);
+    looksOf(m, s, now, dt, shown, false);
   }
 }
 // ---- the frame (main.js, every frame, right after the 3D characters' animation; the menus' frames too)
