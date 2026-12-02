@@ -22,7 +22,9 @@ import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, s
 // THE LOOK'S NUMBERS, as tuned on PT (b1105nd to b1105nx: the user's tuned lever values made each lever's 1, the levers then at 1):
 // the arcs' width, white core, reach out from the body, length, how many are lit at once, steps a second and count; the flame's
 // thickness, height, tongues, threads and opacity, and its steps; the wind's blades (count, length, width) and how much of it shows
-const ARC = { thick: 0.6, core: 0.35, reach: 1.25, span: 1.25, lit: 0.76, fps: 12, count: 9 };
+// (lit: the chance an arc lights each turn, 0.456 from b1105ol; user, showing PT's 電弧出現率 at 0.6: "Make this default 1. Then apply
+//  to 1.0.2."; 0.76 before)
+const ARC = { thick: 0.6, core: 0.35, reach: 1.25, span: 1.25, lit: 0.456, fps: 12, count: 9 };
 const FLAME_K = { thick: 1.2, height: 6, count: 0.4, steam: 0.5, alpha: 0.2, fps: 0.9 };
 const WIND_K = { count: 0.3, len: 1.5, thick: 1.05, idle: 4.2 };
 // the crosshair's size, its cross's length and its lines' width (b1105og; user 2026-12-02, showing PT's 準星大小 1.95, 十字長度 1 and
