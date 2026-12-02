@@ -950,7 +950,7 @@ function ensureButton() {
   return b;
 }
 export function skillButtonHtml() {
-  return `<svg class="cd-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg>${ICON}<span class="btn-label">SKILL</span>`;
+  return `<svg class="cd-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg>${ICON}<span class="btn-label">BURST</span>`;   // (its name BURST for the players, b1105ok: "change name to Burst.")
 }
 // a SKILL button's face (b1105nv; user: "skill buttons has the reload rim effect like reload/dodge/jump buttons", and of the glow and
 // the white ring running down while it is on: "Yes"): used, the dodge's and jump's cooling look, its ring empty (b1105ob; the
@@ -983,7 +983,7 @@ function updateButton(now) {
 // marks each); online a card the commander may order alone (main.js onlineCommandable), and a press is a message to the server.
 const CARD_C = 276.46;   // the ring's length (r 44 of 100)
 function cardButton(slot) {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'skill-cardbtn'; b.setAttribute('aria-label', 'SKILL'); b.dataset.slot = slot;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'skill-cardbtn'; b.setAttribute('aria-label', 'BURST'); b.dataset.slot = slot;
   b.innerHTML = `<svg class="cd-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/></svg>${ICON}`;
   b._ring = b.querySelector('circle');
   const keep = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
@@ -1056,10 +1056,10 @@ function introSign(kind) {
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 }
 function introHTML() {
-  const stickers = INTRO.map(([c, col], i) => `<button type="button" class="sk-st" data-i="${i}" aria-label="${c} skill"><span class="sk-dot" style="--c:${col};--r:${INTRO_TILT[i]}deg">${introSign('bolt')}</span><span class="sk-cl">${c}</span></button>`).join('');
+  const stickers = INTRO.map(([c, col], i) => `<button type="button" class="sk-st" data-i="${i}" aria-label="${c} burst"><span class="sk-dot" style="--c:${col};--r:${INTRO_TILT[i]}deg">${introSign('bolt')}</span><span class="sk-cl">${c}</span></button>`).join('');
   const tickets = INTRO.map(([c, col, fx], i) => `<div class="sk-ti" data-i="${i}" hidden><div class="sk-l1"><span class="sk-badge" style="--c:${col}">${c}</span><span class="sk-len">1 MAG</span></div>`
     + `<div class="sk-l2"><span class="sk-sh">${introSign('shield')}${fx[0]}</span>${fx.slice(1).map((x) => `<span>${x}</span>`).join('')}</div></div>`).join('');
-  return `<div class="sk-intro" role="group" aria-label="Skills"><div class="sk-head"><span class="sk-tag">SKILLS</span><span class="sk-sub"><span>ONCE PER LIFE</span> <span>FULL MAG ON USE</span></span></div>`
+  return `<div class="sk-intro" role="group" aria-label="Burst"><div class="sk-head"><span class="sk-tag">BURST</span><span class="sk-sub"><span>ONCE PER LIFE</span> <span>FULL MAG ON USE</span></span></div>`
     + `<div class="sk-grid">${stickers}</div><div class="sk-tick" aria-live="polite" hidden>${tickets}</div></div>`;
 }
 let _intro = null, _introAway = false;   // the stickers shown now ({ el, sel: the sticker picked, -1 none }); the tap elsewhere watched
