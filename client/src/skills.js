@@ -24,7 +24,9 @@ import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, s
 // thickness, height, tongues, threads and opacity, and its steps; the wind's blades (count, length, width) and how much of it shows
 // (lit: the chance an arc lights each turn, 0.456 from b1105ol; user, showing PT's 電弧出現率 at 0.6: "Make this default 1. Then apply
 //  to 1.0.2."; 0.76 before)
-const ARC = { thick: 0.6, core: 0.35, reach: 1.25, span: 1.25, lit: 0.456, fps: 12, count: 9 };
+// (reach: how far out the arcs at the press stand, 1.875 from b1105op, PT's 按下時電弧距離 at the user's 1.5 (user: "Use this for
+//  surrounding bolt at activation."; 1.25 before); reachDur: those through the burst, off (LOOK_ON.arcsWhole), at the 1.25 kept)
+const ARC = { thick: 0.6, core: 0.35, reach: 1.875, reachDur: 1.25, span: 1.25, lit: 0.456, fps: 12, count: 9 };
 const FLAME_K = { thick: 1.2, height: 6, count: 0.4, steam: 0.5, alpha: 0.2, fps: 0.9 };
 const WIND_K = { count: 0.3, len: 1.5, thick: 1.05, idle: 4.2 };
 // WHAT A BURST SHOWS (b1105om, as PT b1105om; user 2026-12-02: "Style A. Keep the bolt from above, the expanding ground rim. Make all
@@ -280,6 +282,9 @@ function buildPoly(mech) {
   bOut.renderOrder = 27; bIn.renderOrder = 28; bIn.position.y = 0.015; burst.add(bOut, bIn);
   const pv = { g, dims, H, outer, core, arcs, sky, shock, burst, bOut, step: -1, stepAt: 0, color: '',
     cam: new THREE.Vector3(), hulls: null, hullMat: null, hullU: null };
+  // the arcs round the body at the press: every class's but the sniper's (b1105op; user 2026-12-02: "Remove activation surrounding
+  // bolt effect for Sniper units.")
+  pv.pressArcs = skillClassOf(mech.unit) !== 'SR';
   // the spread at the press for the quieter three (破風 and 準星 b1105oh, 氣焰 b1105oi)
   pv.sfx = SKILL_RULES[skillClassOf(mech.unit)].fx;
   pv.mkSpread = () => buildSpread(g, pv.sfx, dims.y0, flat, white);   // (made when first wanted: PT's chip may show them mid-match, b1105on)
@@ -333,17 +338,17 @@ function hullsFor(mech, pv) {
   pv.hulls = list; pv.hullMat = mat; pv.hullU = U;
   return list;
 }
-function rollPolyArc(a, d, H) {
+function rollPolyArc(a, d, H, reach) {   // reach: how far out (the press's or the burst's, ARC.reach or ARC.reachDur: b1105op)
   const out = a.pts; let sg = rnd() < 0.5 ? 1 : -1;
   if (a.vertical) {
-    const rr = d.r * (1.02 + rnd() * 0.12) * ARC.reach, ya = d.y0 + H * (0.08 + rnd() * 0.2);
+    const rr = d.r * (1.02 + rnd() * 0.12) * reach, ya = d.y0 + H * (0.08 + rnd() * 0.2);
     let yb = Math.min(d.y1, ya + H * (0.4 + rnd() * 0.25) * ARC.span), ang; if (!d.hasFace) yb = Math.min(yb, d.headY);
     [yb, ang] = placeCrawler(d, ya, yb, 0.36, H);
     for (let i = 0; i < NP; i += 1) { const t = i / (NP - 1), j = i > 0 && i < NP - 1 ? 1 : 0; sg = -sg; const aa = ang + sg * (0.2 + rnd() * 0.16) * j; out[i * 3] = Math.cos(aa) * rr; out[i * 3 + 1] = ya + (yb - ya) * t; out[i * 3 + 2] = Math.sin(aa) * rr; }
   } else {
     const reachUp = H * 0.16;   // how far above its centre the arc's zigzag and tilt can reach
     let h = d.y0 + H * (0.24 + 0.68 * rnd()); if (!d.hasFace) h = Math.min(h, d.headY - reachUp);
-    const span = (0.9 + rnd() * 0.8) * ARC.span, rb = d.r * (1.05 + rnd() * 0.22) * ARC.reach, tilt = (rnd() - 0.5) * H * 0.12; let a0; [h, a0] = placeArc(d, h, span, reachUp, H);
+    const span = (0.9 + rnd() * 0.8) * ARC.span, rb = d.r * (1.05 + rnd() * 0.22) * reach, tilt = (rnd() - 0.5) * H * 0.12; let a0; [h, a0] = placeArc(d, h, span, reachUp, H);
     for (let i = 0; i < NP; i += 1) { const t = i / (NP - 1), j = i > 0 && i < NP - 1 ? 1 : 0; sg = -sg; const aa = a0 + span * t; out[i * 3] = Math.cos(aa) * rb; out[i * 3 + 1] = h + tilt * (t - 0.5) + sg * H * (0.055 + rnd() * 0.045) * j; out[i * 3 + 2] = Math.sin(aa) * rb; }
   }
 }
@@ -370,15 +375,17 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
   if (on) {
     v.g.updateWorldMatrix(true, false); T.camera.getWorldPosition(v.cam); v.g.worldToLocal(v.cam);
     const cx = v.cam.x, cy = v.cam.y, cz = v.cam.z, hw = H * 0.028 * shrink * ARC.thick;
-    // (the arcs: every class's over the press's six steps, as long as the shock ring, going thin over its last two and gone with it
-    //  (b1105om); through the whole burst only where LOOK_ON.arcsWhole has them, the bolt look's own, off from b1105om)
-    const arcsWhole = LOOK_ON.arcsWhole && !only, arcsOn = arcsWhole || step < SHOCK.length;
+    // (the arcs: every class's but the sniper's over the press's six steps (v.pressArcs, b1105op), as long as the shock ring, going thin
+    //  over its last two and gone with it (b1105om); through the whole burst only where LOOK_ON.arcsWhole has them, the bolt look's
+    //  own, off from b1105om. Each arc as far out as its distance, the press's or the burst's (ARC.reach, ARC.reachDur), as it is
+    //  struck: b1105op)
+    const arcsWhole = LOOK_ON.arcsWhole && !only, press = step < SHOCK.length, arcsOn = press ? v.pressArcs : arcsWhole;
     const aw = arcsWhole ? 1 : step >= SHOCK.length - 1 ? 0.45 : step >= SHOCK.length - 2 ? 0.75 : 1;
     if (arcsOn) {
       const count = ARC.count;
       for (let i = 0; i < count; i += 1) {
         const a = v.arcs[i];
-        if (step > a.end) { a.lit = rnd() < ARC.lit; a.from = step; a.end = step + (a.lit ? 1 + (rnd() < 0.5 ? 1 : 0) : rnd() < 0.5 ? 0 : 1); if (a.lit) rollPolyArc(a, d, H); }
+        if (step > a.end) { a.lit = rnd() < ARC.lit; a.from = step; a.end = step + (a.lit ? 1 + (rnd() < 0.5 ? 1 : 0) : rnd() < 0.5 ? 0 : 1); if (a.lit) rollPolyArc(a, d, H, press ? ARC.reach : ARC.reachDur); }
         if (!a.lit) continue;
         const thin = (step === a.end && a.end > a.from ? 0.6 : 1) * aw;
         writeStrip(v.outer.pos, nb * NP * 2, a.pts, hw * thin, TAPER, cx, cy, cz, 0);
