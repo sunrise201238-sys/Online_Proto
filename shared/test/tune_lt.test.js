@@ -11,9 +11,12 @@
 // b1105mz gave 0.15; her 0.008 a round and her 0.06 a second back stand.)
 // (b1105nb, user 2026-11-30: "Change hina bloom cap to 0.1", "PT and 1.0.1 (online and offline)." — her cone's test below holds the cap 0.1 where
 // b1105na gave 0.13; her 0.008 a round and her 0.06 a second back stand.)
+// (b1105ou, user 2026-12-02: "change koyuki bloom cap from 0.12 to 0.06. PT and 1.0.2 (online and offline)." — Koyuki's cone, the last test here:
+// the cap 0.06 where it was 0.12; her 0.006 a round, her 0.03 a second back and her ungated bot stand.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatchState, tickMatch, emptyInput, TICK_RATE_MS, TICK_DT, UNIT_DATA, effectiveSpread, bloomAfterTime, botGateDistance, sureHitDistance } from '../src/sim/index.js';
+import { skillBuffedUnit } from '../src/sim/skill.js';
 
 const duel = (shooter, dist, targetHp = 1e9) => {
   const m = createMatchState({ mapKey: 'arena1', p1UnitKey: shooter, p2UnitKey: 'unit1', startTime: 1000 });
@@ -94,4 +97,30 @@ test("Iori's 0.75 s beat leaves a part of every round's bloom: a held trigger's 
   for (let n = 0; n < 5; n += 1) assert.ok(near(cones[n], n * left, 1e-6), `round ${n + 1} left from ${cones[n]}`);
   assert.ok(sureHitDistance(cones[1]) > u.lockRange && sureHitDistance(cones[2]) < u.lockRange);   // the 2nd round still a sure hit at her whole 135 lock (144 u); the 3rd inside 72 u, the 4th 48, the 5th 36
   assert.ok(Math.abs(sureHitDistance(cones[4]) - 36.1) < 0.1);
+});
+
+test("Koyuki's cone opens by 0.006 a round up to 0.06: the 11th round is the first from the cap, 1.12 s into the spray, and it is back at nothing 2.2 s after the last round", () => {
+  const u = UNIT_DATA.unit12;
+  assert.equal(u.bloomPerShot, 0.006);                                                       // b1105lo; 0.004 before
+  assert.equal(u.bloomCap, 0.06);                                                            // b1105ou; 0.12 before
+  assert.equal(u.spreadAngle, 0); assert.equal(u.bloomRecoverDelayMs, 200);                  // as they were
+  assert.equal(u.bloomRecoverPerSec, 0.03); assert.equal(u.botGateWidth, 0);                 // as they were: 0.03 a second back, no gate line
+  const { m, p1, cones, at, now: end } = spray('unit12', 20, 30);
+  assert.equal(cones.length, 30);
+  for (let n = 1; n <= 30; n += 1) assert.ok(near(cones[n - 1], Math.min(0.06, 0.006 * (n - 1))), `round ${n} left from ${cones[n - 1]}`);
+  assert.ok(cones[9] < 0.06 - 1e-9 && near(cones[10], 0.06));                                // the 10th still opening (0.054), the 11th at the cap
+  assert.equal(at[10] - at[0], 1120);                                                        // ten 112 ms beats (the 21st round and 2240 ms at the 0.12 cap)
+  // the line at the cap: a sure hit inside 53.3 u (26.7 at the 0.12 cap); her bot has no gate line at any cone
+  assert.ok(near(sureHitDistance(u.bloomCap), 3.2 / 0.06));
+  assert.equal(botGateDistance(u, u.bloomCap), Infinity);
+  // the machine guns' BURST: the cap 0.8 of hers while it lasts, 0.048 (0.096 at the 0.12 cap)
+  assert.ok(near(skillBuffedUnit(u).bloomCap, 0.048));
+  // the trigger let go at the cap: the cone waits out the 200 ms and is 0 again 2 s after that (4 s from the 0.12 cap)
+  let now = end, cleared = null; const last = p1.lastFireAt;
+  for (let i = 0; i < 8000 / TICK_RATE_MS && cleared === null; i += 1) {
+    tickMatch(m, { p1: emptyInput(), p2: emptyInput() }, now, TICK_DT, []);
+    if (p1.bloom <= 1e-9) cleared = now - last;
+    now += TICK_RATE_MS;
+  }
+  assert.ok(cleared !== null && Math.abs(cleared - (200 + 1000 * 0.06 / 0.03)) <= 2 * TICK_RATE_MS, 'cleared after ' + cleared + ' ms');
 });

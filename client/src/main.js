@@ -586,8 +586,8 @@ const UNIT_DATA = {
     spreadAngle: 0,   // (b1105fw, user 2026-11-11: "Change every units accuracy from 0.02 to 0. Except Aris" and "Even for those who are not 0.02, change theirs to 0 as well"; 0.02 until then) base SA (rad, full cone) — Koyuki M60 — same as 0.8.3 RPK (base 0.04 -> 0.02): sure-hit 160 at base, 27 at cap (bloom port 2026-09-22)
     sdReach: 80,               // SD engage reach (owner 2026-10-11): the band's far edge and the cap on every enemy's floor — 80, not the cone's sure-hit 160
     bloomPerShot: 0.006,   // (PT b1105ln, 1.0.0 b1105lo, user 2026-11-27: "1.5 times the bloom per shot universally"; 0.004 until then) SA added per shot
-    bloomCap: 0.12,            // SA ceiling while spraying
-    bloomRecoverPerSec: 0.03,  // SA recovered per second
+    bloomCap: 0.06,            // SA ceiling while spraying (PT and 1.0.2 b1105ou, user 2026-12-02: "change koyuki bloom cap from 0.12 to 0.06. PT and 1.0.2 (online and offline)."; 0.12 until then): the sure-hit at the cap 53.3 (26.7 at 0.12); the first round from the cap is the 11th, 1.12 s into the spray on her 112 ms beat (the 21st and 2.24 s); her bot has no gate line (botGateWidth 0), so the cap moves where her rounds go, never when she fires
+    bloomRecoverPerSec: 0.03,  // SA recovered per second: the cap back to 0 in 2 s after the 200 ms, 2.2 s after the last round, from b1105ou's 0.06 (4.2 s from the 0.12 cap until then)
     bloomRecoverDelayMs: 200,  // recovery starts this long after the last shot (0 = between the shots of a burst too)
     damage: 4.5,               // 7.62 chunk — outhits Mika's 9mm (4) per shot; same 600 RPM rhythm
     magCapacity: 100,
@@ -9572,7 +9572,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105ot 12-02';
+const CLIENT_BUILD_TAG = 'b1105ou 12-02';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
