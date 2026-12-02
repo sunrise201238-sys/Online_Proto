@@ -9583,7 +9583,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105ox 12-02';
+const CLIENT_BUILD_TAG = 'b1105oy 12-02';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -13171,6 +13171,11 @@ function showMapPicker(onPick = null, onBack = () => showSelectMenu()) {
 // stays true when a track is added.
 // b1105ly, user 2026-11-28 (Kurumi's shield and her health 100): the Health Point line said "every unit has 100 HP, Kurumi has 120" — every unit
 // has 100 now, and the line says what is hers instead: her shield stops the shots that hit it.
+// (b1105oy; user 2026-12-02: "update the in game Guide. PT and 1.0.2": read line by line against the game. BURST and NO BURST, which it
+//  did not have, are in: the map card's die and bolt switch, the BURST button and F, a section of its own, each weapon type's own
+//  gain in words, the numbers staying on the unit list's stickers, and a commander's cards. Three lines put right: All random rolls
+//  the units and leaves the start to GO!!, as it has since b1105p; "short bursts" of fire said otherwise now that BURST is a thing
+//  of its own; the sniper's early shot no longer "costs stamina", the gauge held full since b1105mq.)
 function showGuidePopup() {
   const out = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
   const model = (page, title) => out(`https://sketchfab.com/3d-models/${page}`, title);
@@ -13199,17 +13204,18 @@ function showGuidePopup() {
           <h4>Main menu</h4>
           <ul>
             <li>Tap your unit card to change units, and the map card to change maps. In the unit list, tap the photo on the card to see the full picture.</li>
+            <li>On the map card, the die picks a random map, and the bolt beside it turns <strong>BURST</strong> on or off. When it is off the card says <strong>NO BURST</strong>, and nobody has BURST in that match.</li>
             <li><strong>Teams</strong>: 1v1, or 2v2 with a bot teammate. <strong>Roster</strong>: Duel or Trio.</li>
             <li><strong>Play as</strong>: Shooter, you control your unit. Command, your unit fights by itself and you give orders.</li>
             <li><strong>Rules</strong>: Health Point or Sudden Death.</li>
             <li><strong>Practice</strong>: Dummy bots, their shots do no damage. Spectator, a bot plays your unit and you watch.</li>
-            <li><strong>All random</strong> picks everything and starts. <strong>Online</strong> plays against a person. <strong>GO!!</strong> starts against bots.</li>
+            <li><strong>All random</strong> rolls every unit, yours and the bots'. <strong>GO!!</strong> starts against bots. <strong>Online</strong> plays against a person: the host sets the rules and turns BURST on or off.</li>
           </ul>
 
           <h4>Controls</h4>
           <ul>
-            <li>Phone: the stick on the left moves you. Push it to the edge of its ring to sprint. The buttons fire, dodge, jump and switch target.</li>
-            <li>PC: move W A S D or the arrow keys · fire J · sprint K or Shift · dodge L, Q or right-click · jump Space · switch target U · point of view T · map R · ally command E · Shooter or Command V.</li>
+            <li>Phone: the stick on the left moves you. Push it to the edge of its ring to sprint. The buttons fire, dodge, jump, switch target and use BURST.</li>
+            <li>PC: move W A S D or the arrow keys · fire J · sprint K or Shift · dodge L, Q or right-click · jump Space · BURST F · switch target U · point of view T · map R · ally command E · Shooter or Command V.</li>
           </ul>
 
           <h4>Point of view</h4>
@@ -13222,7 +13228,7 @@ function showGuidePopup() {
           <h4>Fighting</h4>
           <ul>
             <li>Your unit locks on to an enemy by itself. The lock icon turns red when that enemy fires.</li>
-            <li>Holding fire makes your shots spread wider. Short bursts stay accurate, and a short pause brings the spread back.</li>
+            <li>Holding fire makes your shots spread wider. A few shots at a time stay accurate, and a short pause brings the spread back.</li>
             <li>When the magazine is empty you reload by yourself. Some shotguns load one shell at a time.</li>
             <li>Getting hit slows you down for a moment.</li>
             <li>Sprinting has no limit. After a dodge or a jump you wait a moment before the next one.</li>
@@ -13236,6 +13242,15 @@ function showGuidePopup() {
             <li>Online 2v2 with a player as your teammate: the same button shows four quick messages instead. Tap one and your teammate sees it for 2 seconds. You can send one every 3 seconds.</li>
           </ul>
 
+          <h4>BURST</h4>
+          <ul>
+            <li>Every unit has one <strong>BURST</strong> per life. Tap the BURST button, or press F on PC. In Trio, every new unit has its own.</li>
+            <li>It fills your magazine right away and lasts until that magazine is empty. For AR and SMG it lasts two magazines.</li>
+            <li>While it lasts you take less damage and your dodge goes further. Each weapon type adds something of its own, listed under Weapon types.</li>
+            <li>A bot uses its BURST when its HP drops to half.</li>
+            <li>There is no BURST in Sudden Death, or in a match with the bolt on the map card switched off.</li>
+          </ul>
+
           <h4>On some maps</h4>
           <ul>
             <li><strong>Ladder</strong>: press jump at it to get on, then move up or down. Press jump again to let go.</li>
@@ -13244,12 +13259,12 @@ function showGuidePopup() {
 
           <h4>Weapon types</h4>
           <ul>
-            <li><strong>AR</strong>, assault rifle: good at middle distance.</li>
-            <li><strong>RF</strong>, rifle: strong single shots, slower to fire.</li>
-            <li><strong>SMG</strong>: very fast fire, best up close.</li>
-            <li><strong>SG</strong>, shotgun: huge damage up close, weak far away.</li>
-            <li><strong>MG</strong>, machine gun: big magazine and long sprays, but walks slowly.</li>
-            <li><strong>SR</strong>, sniper: hits from far away. Each shot needs a short aim first. Sprinting stops the aim and fires sooner, but costs stamina.</li>
+            <li><strong>AR</strong>, assault rifle: good at middle distance. BURST: fires faster.</li>
+            <li><strong>RF</strong>, rifle: strong single shots, slower to fire. BURST: the spread comes back faster.</li>
+            <li><strong>SMG</strong>: very fast fire, best up close. BURST: a tighter spread.</li>
+            <li><strong>SG</strong>, shotgun: huge damage up close, weak far away. BURST: takes far less damage.</li>
+            <li><strong>MG</strong>, machine gun: big magazine and long sprays, but walks slowly. BURST: fires faster with a tighter spread.</li>
+            <li><strong>SR</strong>, sniper: hits from far away. Each shot needs a short aim first. Sprinting stops the aim and fires sooner. BURST: the aim is faster, and sprinting fires at once.</li>
           </ul>
 
           <h4>Command mode</h4>
@@ -13258,6 +13273,7 @@ function showGuidePopup() {
             <li><strong>Move</strong>: tap your unit, then tap a spot, or drag from the unit. It fights its way there and guards the spot for 40 seconds. Hold the tap to choose an upper or lower floor.</li>
             <li><strong>Attack one enemy</strong>: tap your unit, then the enemy. It sticks to that enemy until one of them falls. Tap the same enemy again to cancel.</li>
             <li><strong>Hide</strong>: tap your unit, then the shield above its card. It stays out of the enemies' sight and only shoots back from cover. Double-tap the unit or give a new order to stop.</li>
+            <li><strong>BURST</strong>: tap the BURST button on a unit's card. In Command mode your units don't use it by themselves.</li>
             <li>Double-tap your unit to cancel all its orders.</li>
             <li>With nothing selected: drag the area ring to move it, double-tap the ring to remove it, and tap a marked enemy to drop the attack order on it.</li>
             <li>Camera: drag to move, pinch or the mouse wheel to zoom, and a two-finger twist, right-drag or Q and E to turn.</li>
