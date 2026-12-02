@@ -2,19 +2,21 @@ import '../tools/maps/arena_files.mjs';   // (the modelled maps' data from their
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createMatchState, tickMatch, emptyInput, respawnFighterNext, UNIT_DATA, STEP_DISTANCE,
+  createMatchState, tickMatch, emptyInput, respawnFighterNext, UNIT_DATA, STEP_DISTANCE, TICK_RATE_MS, TICK_DT, skillShotsAll,
   SKILL_RULES, skillClassOf, skillBaseOf, skillBuffedUnit, skillTakenOf, skillOnOf, useSkill, botUseSkill, tickSkills, seedSkill
 } from '../src/sim/index.js';
 import { normalizeFrame, enqueueFrame, consumeFrames, INPUT_QUEUE_CATCHUP } from '../src/sim/inputqueue.js';
 
 // THE SKILL (b1105od, skill.js): one a life, by the weapon class; the magazine filled and the bloom gone at the press; over when
-// that magazine is spent (a magazine's worth of shots for a unit that loads round by round), or the unit is down; the class's
+// that magazine is spent (a magazine's worth of shots for a unit that loads round by round; two magazines for the assault rifles and
+// the SMGs from b1105ow, the reload between them under the skill), or the unit is down; the class's
 // numbers on a copy of the unit; nothing on the fighter for a snapshot but the unit (never sent) — two events, its start and end.
 const skillEvents = (m) => m.events.filter((e) => e.type === 'skill');
 const match = (p1 = 'unit1', p2 = 'unit9', extra = {}) => createMatchState({ mapKey: 'arena1', p1UnitKey: p1, p2UnitKey: p2, startTime: 1000, ...extra });
 
 test('the classes and their numbers, as PT b1105oj has them', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(SKILL_RULES).map(([k, r]) => [k, r.taken])), { AR: 0.7, SMG: 0.7, SG: 0.4, MG: 0.7, RF: 0.7, SR: 0.6 });
+  assert.deepEqual(Object.fromEntries(Object.entries(SKILL_RULES).map(([k, r]) => [k, r.mags || 1])), { AR: 2, SMG: 2, SG: 1, MG: 1, RF: 1, SR: 1 });   // (b1105ow)
   assert.equal(skillClassOf(UNIT_DATA.unit2), 'SG');
   assert.equal(skillClassOf(UNIT_DATA.unit19), 'SR');
   assert.equal(skillClassOf(UNIT_DATA.unit5), 'MG');
@@ -46,7 +48,12 @@ test('the press: the copy on the unit, the magazine full, the bloom gone, the st
   assert.deepEqual(skillEvents(m), [{ type: 'skill', id: 'p1', on: true, life: 0, shot0: 0 }]);
   assert.equal(skillOnOf(m, 'p1'), true);
   assert.equal(useSkill(m, 'p1', 2100), false, 'not twice at once');
-  m.fighters.p1.ammo = 0; m.events = []; tickSkills(m);
+  // (b1105ow: an assault rifle's lasts two magazines: the first spent, it stays on through the reload; the second spent, it is over)
+  const mag = UNIT_DATA.unit1.magCapacity;
+  f.shotsFired = mag; f.ammo = 0; m.events = []; tickSkills(m);
+  assert.deepEqual(skillEvents(m), [], 'on with the first magazine spent');
+  assert.equal(skillOnOf(m, 'p1'), true);
+  f.shotsFired = 2 * mag; f.ammo = 0; m.events = []; tickSkills(m);
   assert.deepEqual(skillEvents(m), [{ type: 'skill', id: 'p1', on: false, life: 0 }]);
   assert.equal(f.unit, UNIT_DATA.unit1, 'the unit as it was');
   assert.equal(useSkill(m, 'p1', 3000), false, 'one a life');
@@ -64,6 +71,38 @@ test('a unit that loads round by round as it goes: over after a magazine\'s wort
   f.shotsFired = 10; useSkill(m, 'p1', 2000);
   for (let k = 1; k <= 6; k += 1) { f.shotsFired = 10 + k; tickSkills(m); assert.equal(skillOnOf(m, 'p1'), true, `shot ${k}`); }
   f.shotsFired = 17; tickSkills(m); assert.equal(skillOnOf(m, 'p1'), false, 'the seventh');
+});
+
+// TWO MAGAZINES (b1105ow; user 2026-12-02: "make the burst duration for AR and SMG units two mags instead of one.", then "Go with option 2."):
+// a held trigger from the press on a target standing 48 u away. Saori (an assault rifle, 30 a magazine) and Marina (an SMG, 71): the
+// first magazine spent, the gun reloads as ever, its own time, with the skill on through it (the class's damage share on the unit), then
+// the second magazine, and the skill is over with its last round. Koyuki (a machine gun, 100): over with her one magazine, no reload in it.
+test('the assault rifles and the SMGs: two magazines, the reload between them the gun\'s own with the skill on through it (b1105ow)', () => {
+  for (const [key, mags] of [['unit1', 2], ['unit13', 2], ['unit12', 1]]) {
+    const m = match(key); const f = m.fighters.p1, foe = m.fighters.p2;
+    f.hp = 1e9; foe.hp = 1e9; f.invulnerableUntil = 0; foe.invulnerableUntil = 0; f.targetId = 'p2';
+    const base = UNIT_DATA[key], mag = base.magCapacity; let now = 2000;
+    assert.equal(skillShotsAll(base), mags * mag, `${key}: every shot it gives`);
+    assert.equal(useSkill(m, 'p1', now), true);
+    const shot0 = f.shotsFired ?? 0; let reloads = 0, reloadAt = null, reloadMs = null, onInReload = true, takenInReload = null, over = null;
+    for (let i = 0; i < 60000 / TICK_RATE_MS && over === null; i += 1) {
+      now += TICK_RATE_MS;
+      tickMatch(m, { p1: { ...emptyInput(), shootHold: true }, p2: emptyInput() }, now, TICK_DT);
+      const reloading = (f.reloadingUntil || 0) > now;
+      if (reloading && reloadAt === null) { reloads += 1; reloadAt = now; }
+      if (!reloading && reloadAt !== null && reloadMs === null) reloadMs = now - reloadAt;   // (the round after it may leave the same tick)
+      if (reloading) { onInReload = onInReload && skillOnOf(m, 'p1'); takenInReload = skillTakenOf(m, f); }
+      if (!skillOnOf(m, 'p1')) over = (f.shotsFired ?? 0) - shot0;
+    }
+    assert.equal(over, mags * mag, `${key}: over after ${over} shots`);
+    assert.equal(reloads, mags - 1, `${key}: ${reloads} reloads inside it`);
+    if (mags > 1) {
+      assert.ok(onInReload, `${key}: on through the reload`);
+      assert.equal(takenInReload, SKILL_RULES[skillClassOf(base)].taken, `${key}: the class's share of a hit through the reload`);
+      assert.ok(Math.abs(reloadMs - base.reloadMs) <= 2 * TICK_RATE_MS, `${key}: the reload its own ${base.reloadMs} ms (${reloadMs})`);
+    }
+    assert.equal(f.unit, base, `${key}: the unit as it was after`);
+  }
 });
 
 test('a unit down ends it; a Trio respawn is a new unit with one of its own', () => {

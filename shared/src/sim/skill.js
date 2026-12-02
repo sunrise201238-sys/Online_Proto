@@ -9,7 +9,11 @@
 //     built up away ("when the skill is activated, reset the unit's bloom (if appliable)."); the skill lasts until that magazine is
 //     empty ("Change all duration of skills to until the magazine is empty, just like snipers."), or, for a unit that loads round by
 //     round as it goes, for a magazine's worth of shots ("For Hoshino/Haruka, and skills ends after the seventh shot. For Aris, the
-//     skill ends after eight shots."); a unit down ends it.
+//     skill ends after eight shots."); a unit down ends it. TWO MAGAZINES for the assault rifles and the SMGs (b1105ow; user
+//     2026-12-02: "make the burst duration for AR and SMG units two mags instead of one.", then of the two ways put to them, the
+//     first magazine's end refilled at once or reloaded as ever: "Go with option 2."): the first magazine empty, the gun reloads as
+//     it always does with the skill on through the reload, and the skill ends when the second is empty (SKILL_RULES mags: the shots
+//     left counted over both from the press, the server's shot counter and the page's alike).
 //   THE CLASS'S NUMBERS (SKILL_RULES) while it lasts, on a copy of the unit (skillBuffedUnit): damage taken; fire rate; the bloom's
 //     cap and its recovery; the dodge's length and time (every class's, b1105oj); the sniper's charge and its release floor; for a bot, the shotgun's engage
 //     band 40% nearer and its dodges at the threat ("remove the lock range change for all unit during their skill time. Except
@@ -34,8 +38,8 @@ export const SKILL_CLASS_KEYS = { 'Assault Rifle': 'AR', 'Submachine Gun': 'SMG'
 // b1105oj (user: "give all other skills the 1.5distance/0.4sec dodge from SG skill. The BOTs keep the vertical direction dodge."): a
 // bot of another class still dodges across the threat's line (no dodgeForward), the shotgun's alone at it.
 export const SKILL_RULES = {
-  AR: { fx: 'wind', taken: 0.7, rate: 1.1, step: 1.5, stepMs: 400 },
-  SMG: { fx: 'wind', taken: 0.7, bloomCap: 0.8, step: 1.5, stepMs: 400 },
+  AR: { fx: 'wind', taken: 0.7, rate: 1.1, step: 1.5, stepMs: 400, mags: 2 },   // (mags: how many magazines it lasts, 1 where none is said; b1105ow)
+  SMG: { fx: 'wind', taken: 0.7, bloomCap: 0.8, step: 1.5, stepMs: 400, mags: 2 },
   SG: { fx: 'chi', taken: 0.4, step: 1.5, stepMs: 400, band: 0.6, dodgeForward: true },
   MG: { fx: 'bolt', taken: 0.7, rate: 1.1, bloomCap: 0.8, step: 1.5, stepMs: 400 },
   RF: { fx: 'bolt', taken: 0.7, bloomRecover: 1.1, step: 1.5, stepMs: 400 },
@@ -49,11 +53,15 @@ export const skillClassOf = (unit) => SKILL_CLASS_KEYS[((skillBaseOf(unit)?.name
 // half the unit's total health: a bot's skill waits for its health to be down to it
 export const skillHalfHp = (unit) => 0.5 * (skillBaseOf(unit)?.hp ?? 100);
 // the shots the skill has left: the magazine's rounds, or, for a unit that loads round by round as it goes, a magazine's worth
-// less the shots fired since the press
+// less the shots fired since the press; a class that lasts more than one magazine (the assault rifles and the SMGs, two, b1105ow)
+// its magazines' worth less the shots since the press, so the reload between them leaves it on
+const skillMagsOf = (base) => SKILL_RULES[skillClassOf(base)]?.mags || 1;
 export function skillShotsLeft(base, shots, ammo) {
-  const mag = base?.magCapacity || 1;
-  return base?.autoReload ? Math.max(0, mag - (shots || 0)) : Math.max(0, ammo ?? 0);
+  const mag = base?.magCapacity || 1, n = skillMagsOf(base);
+  return base?.autoReload || n > 1 ? Math.max(0, n * mag - (shots || 0)) : Math.max(0, ammo ?? 0);
 }
+// every shot the skill gives (the page's button, its ring running down over all of them)
+export const skillShotsAll = (base) => skillMagsOf(base) * (base?.magCapacity || 1);
 // the unit's copy with the class's numbers on it (the page's units and the sim's alike: the same fields)
 export function skillBuffedUnit(base, rule = SKILL_RULES[skillClassOf(base)]) {
   const u = { ...base };

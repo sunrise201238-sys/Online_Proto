@@ -1,6 +1,7 @@
 // THE SKILL (b1105od; user 2026-12-01: the skill built and tuned on PT from b1105nc to b1105oc, then "Implement the skills mechanics
 // to 1.0.2."): the page's side of it. Its numbers and its rules are the shared sim's (shared skill.js): one a life, by the weapon
-// class; the magazine filled and the bloom gone at the press; over with that magazine; a bot's at half health, a commander's units
+// class; the magazine filled and the bloom gone at the press; over with that magazine (the assault rifles and the SMGs with a second,
+// the reload between them the gun's own, b1105ow); a bot's at half health, a commander's units
 // waiting for their cards; none in Sudden Death. Here: its look round the unit in the game's own scene, by class (the low-poly
 // look's arcs for the machine guns and the rifles, 破風 for the assault rifles and the SMGs, 氣焰 for the shotguns, 準星 for the
 // snipers; each with the bolt from the sky at the press and the body's outline); the SKILL button on the thumb grid (F on a
@@ -17,7 +18,7 @@
 // and in a Trio's roster still to come, has its looks made before the match shows (skillsPrebuild, from main.js matchWarmDraw,
 // just before the warm frame, which draws what the scene holds hidden: their shaders are compiled there and kept), its body
 // measured once, in its standing pose (dimsOf, inStandPose); a press only shows them.
-import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, skillShotsLeft } from '@gvg/shared/src/sim/skill.js';
+import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, skillShotsLeft, skillShotsAll } from '@gvg/shared/src/sim/skill.js';
 
 // THE LOOK'S NUMBERS, as tuned on PT (b1105nd to b1105nx: the user's tuned lever values made each lever's 1, the levers then at 1):
 // the arcs' width, white core, reach out from the body, length, how many are lit at once, steps a second and count; the flame's
@@ -73,8 +74,11 @@ const RANGE_RELOAD_MS = 1000;
 const rangeOn = () => !!(T && T.state && T.state.mapKey === 'range');
 const skillReady = (mech, s, now = performance.now()) => !(s && s.used) || (rangeOn() && !(now < s.until + RANGE_RELOAD_MS));
 // the shots the skill has left (skill.js): the magazine on the unit's state, or, for a unit that loads round by round as it goes,
-// a magazine's worth less the shots since the press (offline counted on the frame; online the server's own count)
+// a magazine's worth less the shots since the press (offline counted on the frame; online the server's own count); the assault
+// rifles and the SMGs two magazines' worth less them, so the reload between the two leaves the skill on (b1105ow)
 const shotsLeft = (m, s) => skillShotsLeft((s && s.base) || skillBaseOf(m.unit) || {}, s && s.shots, m.state && m.state.ammo);
+// every shot the skill gives, the button's ring running down over all of them (skill.js)
+const shotsAll = (m, s) => skillShotsAll((s && s.base) || skillBaseOf(m.unit) || {});
 // the share of a hit's damage the unit takes, offline (main.js, its four hits): the class's while the skill is on
 export function skillTakenMul(mech) {
   try {
@@ -1005,7 +1009,7 @@ function paintSkill(b, m, s, now, C) {
   b.classList.toggle('skill-on', active); b.classList.toggle('cooling', !active && !full);
   const ring = b._ring || (b._ring = b.querySelector('.cd-ring circle')); if (!ring) return;
   let f = 0;
-  if (active) f = shotsLeft(m, s) / Math.max(1, ((s.base || skillBaseOf(m.unit) || {}).magCapacity) || 1);   // (on: the shots it has left)
+  if (active) f = shotsLeft(m, s) / Math.max(1, shotsAll(m, s));   // (on: the shots it has left, of both magazines where it lasts two, b1105ow)
   else if (!full && s && s.used && rangeOn()) f = (now - s.until) / RANGE_RELOAD_MS;   // (the Shooting Range's second: the ring filling)
   ring.style.strokeDashoffset = String(C * (1 - clamp(f, 0, 1)));
 }
@@ -1075,6 +1079,8 @@ const INTRO = [   // class, its colour (the game's own), what it does (the shiel
   ['SR', 'var(--slate)', ['−40%', 'QUICK SHOT', 'DODGE ×1.5']],
 ];
 const INTRO_TILT = [-6, 4, -3, 5, -4, 3];
+// the ticket's length: one magazine, or the class's magazines (the assault rifles and the SMGs, 2 MAGS, b1105ow)
+const magsLen = (c) => { const n = (SKILL_RULES[c] || {}).mags || 1; return n > 1 ? `${n} MAGS` : '1 MAG'; };
 function introSign(kind) {
   const st = 'fill="none" stroke="#1B1B2F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"', fl = 'fill="#FFFFFF" stroke="#1B1B2F" stroke-width="2.3" stroke-linejoin="round"';
   const body = {
@@ -1085,7 +1091,7 @@ function introSign(kind) {
 }
 function introHTML() {
   const stickers = INTRO.map(([c, col], i) => `<button type="button" class="sk-st" data-i="${i}" aria-label="${c} burst"><span class="sk-dot" style="--c:${col};--r:${INTRO_TILT[i]}deg">${introSign('bolt')}</span><span class="sk-cl">${c}</span></button>`).join('');
-  const tickets = INTRO.map(([c, col, fx], i) => `<div class="sk-ti" data-i="${i}" hidden><div class="sk-l1"><span class="sk-badge" style="--c:${col}">${c}</span><span class="sk-len">1 MAG</span></div>`
+  const tickets = INTRO.map(([c, col, fx], i) => `<div class="sk-ti" data-i="${i}" hidden><div class="sk-l1"><span class="sk-badge" style="--c:${col}">${c}</span><span class="sk-len">${magsLen(c)}</span></div>`
     + `<div class="sk-l2"><span class="sk-sh">${introSign('shield')}${fx[0]}</span>${fx.slice(1).map((x) => `<span>${x}</span>`).join('')}</div></div>`).join('');
   return `<div class="sk-intro" role="group" aria-label="Burst"><div class="sk-head"><span class="sk-tag">BURST</span><span class="sk-sub"><span>ONCE PER LIFE</span> <span>FULL MAG ON USE</span></span></div>`
     + `<div class="sk-grid">${stickers}</div><div class="sk-tick" aria-live="polite" hidden>${tickets}</div></div>`;
