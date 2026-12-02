@@ -27,6 +27,13 @@ import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, s
 const ARC = { thick: 0.6, core: 0.35, reach: 1.25, span: 1.25, lit: 0.456, fps: 12, count: 9 };
 const FLAME_K = { thick: 1.2, height: 6, count: 0.4, steam: 0.5, alpha: 0.2, fps: 0.9 };
 const WIND_K = { count: 0.3, len: 1.5, thick: 1.05, idle: 4.2 };
+// WHAT A BURST SHOWS (b1105om, as PT b1105om; user 2026-12-02: "Style A. Keep the bolt from above, the expanding ground rim. Make all
+// bursts use bolt from above and bolt style ground rim and bolt style screen flash. And show the surrounding bolts on the activation as
+// well.", the star for all: "YES", the arcs as long as the ring): every class's press the bolt's own (the bolt from the sky, the arcs
+// round the body over the shock ring's six steps, the eight-pointed burst and the shock ring, your own unit's screen flash), the
+// body's outline through the burst, the sniper's crosshair kept. Kept in the code but off: the arcs through the whole burst
+// (arcsWhole), 破風 (wind), 氣焰 (chi), the quieter looks' own spreads at the press (spreads).
+const LOOK_ON = { arcsWhole: false, wind: false, chi: false, scope: true, spreads: false };
 // the crosshair's size, its cross's length and its lines' width (b1105og; user 2026-12-02, showing PT's 準星大小 1.95, 十字長度 1 and
 // 線條粗細 2.15: "the settings for crosshair effect should be default 1 with this configuration, and should be applied to 1.0.2")
 const SCOPE_K = { size: 1.95, cross: 1, thick: 2.15 };
@@ -81,16 +88,16 @@ function begin(mech, s, now) {
   s.start = now; s.until = Infinity;   // (it ends with its magazine: the frame)
   s.buffed = skillBuffedUnit(s.base, rule); mech.unit = s.buffed;
   const fx = rule.fx;
-  if (fx === 'wind') { if (!s.wvfx) s.wvfx = buildWind(mech); s.wvfx.step = -1; }
-  else if (fx === 'chi') { if (!s.cvfx) s.cvfx = buildChi(mech); s.cvfx.step = -1; }
-  else if (fx === 'scope') { if (!s.svfx) s.svfx = buildScope(mech); s.svfx.step = -1; }
+  if (fx === 'wind' && LOOK_ON.wind) { if (!s.wvfx) s.wvfx = buildWind(mech); s.wvfx.step = -1; }
+  else if (fx === 'chi' && LOOK_ON.chi) { if (!s.cvfx) s.cvfx = buildChi(mech); s.cvfx.step = -1; }
+  else if (fx === 'scope' && LOOK_ON.scope) { if (!s.svfx) s.svfx = buildScope(mech); s.svfx.step = -1; }
   // the arcs' look, and for the quieter three that look's body outline and its bolt from the sky (b1105nr, b1105nx)
   if (!s.pvfx) s.pvfx = buildPoly(mech);
   s.pvfx.step = -1; s.pvfx.sky.shown = 0; for (const a of s.pvfx.arcs) a.end = -1;
 }
 // the start told: its sound (main.js: the game's own sound, heard from the unit's place) and, for your own unit's arcs, the flash
 function announce(mech, s, now) {
-  if (mech === T.state.player && s.fx === 'bolt') _flashAt = now;   // (the quieter three: no flash)
+  if (mech === T.state.player) _flashAt = now;   // (every class's from b1105om; the bolt's alone before)
   try { if (T.playSkillSound) T.playSkillSound(mech); } catch (e) { fault(e); }
 }
 // THE PRESS, offline (the page runs the skill): the unit standing and no range target, its skill unused this life, not Sudden
@@ -246,7 +253,7 @@ function buildPoly(mech) {
     cam: new THREE.Vector3(), hulls: null, hullMat: null, hullU: null };
   // the spread at the press for the quieter three (破風 and 準星 b1105oh, 氣焰 b1105oi)
   pv.sfx = SKILL_RULES[skillClassOf(mech.unit)].fx;
-  if (pv.sfx === 'wind' || pv.sfx === 'scope' || pv.sfx === 'chi') pv.spread = buildSpread(g, pv.sfx, dims.y0, flat, white);
+  if (LOOK_ON.spreads && (pv.sfx === 'wind' || pv.sfx === 'scope' || pv.sfx === 'chi')) pv.spread = buildSpread(g, pv.sfx, dims.y0, flat, white);
   live.add({ mech, vfx: pv, kind: 'poly' });
   return pv;
 }
@@ -333,13 +340,17 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
   if (on) {
     v.g.updateWorldMatrix(true, false); T.camera.getWorldPosition(v.cam); v.g.worldToLocal(v.cam);
     const cx = v.cam.x, cy = v.cam.y, cz = v.cam.z, hw = H * 0.028 * shrink * ARC.thick;
-    if (!only) {
+    // (the arcs: every class's over the press's six steps, as long as the shock ring, going thin over its last two and gone with it
+    //  (b1105om); through the whole burst only where LOOK_ON.arcsWhole has them, the bolt look's own, off from b1105om)
+    const arcsWhole = LOOK_ON.arcsWhole && !only, arcsOn = arcsWhole || step < SHOCK.length;
+    const aw = arcsWhole ? 1 : step >= SHOCK.length - 1 ? 0.45 : step >= SHOCK.length - 2 ? 0.75 : 1;
+    if (arcsOn) {
       const count = ARC.count;
       for (let i = 0; i < count; i += 1) {
         const a = v.arcs[i];
         if (step > a.end) { a.lit = rnd() < ARC.lit; a.from = step; a.end = step + (a.lit ? 1 + (rnd() < 0.5 ? 1 : 0) : rnd() < 0.5 ? 0 : 1); if (a.lit) rollPolyArc(a, d, H); }
         if (!a.lit) continue;
-        const thin = step === a.end && a.end > a.from ? 0.6 : 1;
+        const thin = (step === a.end && a.end > a.from ? 0.6 : 1) * aw;
         writeStrip(v.outer.pos, nb * NP * 2, a.pts, hw * thin, TAPER, cx, cy, cz, 0);
         writeStrip(v.core.pos, nb * NP * 2, a.pts, hw * thin * ARC.core, TAPER, cx, cy, cz, 0.02);
         nb += 1;
@@ -357,12 +368,12 @@ function tickPoly(mech, s, now, dt, enabled, only) {   // only: the body's outli
   }
   for (const L of [v.outer, v.core]) { L.mesh.visible = nb > 0; L.geo.setDrawRange(0, nb * (NP - 1) * 6); if (nb) L.attr.needsUpdate = true; }
   // the start: the burst and the shock ring, step by step
-  const bOn = on && !only && step >= 0 && step < BURST.length;
+  const bOn = on && (!only || !LOOK_ON.spreads) && step >= 0 && step < BURST.length;
   v.burst.visible = bOn; if (bOn) { v.burst.scale.setScalar(BURST[step] * d.r * 2); if (fresh && step === 0) v.burst.rotation.y = rnd() * Math.PI; }
-  // (the shock ring the bolt's own; the quieter three have rings of their own in its rhythm, the spread: 破風's and 準星's from
-  //  b1105oh, 氣焰's from b1105oi, which until then wore the bolt's ring)
+  // (the burst and the shock ring every class's from b1105om; while the quieter three's own spreads were on, b1105oh to b1105ol, those
+  //  three had them in their place, LOOK_ON.spreads)
   const sIdx = on && step >= 0 && step < SHOCK.length ? step : -1, sR = sIdx >= 0 ? SHOCK[sIdx] * d.r : 0;
-  const sOn = sIdx >= 0 && !only;
+  const sOn = sIdx >= 0 && (!only || !LOOK_ON.spreads);
   v.shock.visible = sOn; if (sOn) { v.shock.scale.setScalar(sR); v.shock.material.color.set(step < 2 ? '#ffffff' : tone); }
   if (v.spread) tickSpread(v.spread, sIdx, sR, d.r, tone);
   // the body's outline: white and thick at first, then pulsing in the skill's colour
@@ -916,9 +927,9 @@ export function skillsPrebuild(mechs) {
         dimsOf(m);
         if (!s.pvfx) s.pvfx = buildPoly(m);
         hullsFor(m, s.pvfx);
-        if (fx === 'wind' && !s.wvfx) s.wvfx = buildWind(m);
-        else if (fx === 'chi' && !s.cvfx) s.cvfx = buildChi(m);
-        else if (fx === 'scope' && !s.svfx) s.svfx = buildScope(m);
+        if (fx === 'wind' && LOOK_ON.wind && !s.wvfx) s.wvfx = buildWind(m);
+        else if (fx === 'chi' && LOOK_ON.chi && !s.cvfx) s.cvfx = buildChi(m);
+        else if (fx === 'scope' && LOOK_ON.scope && !s.svfx) s.svfx = buildScope(m);
       });
       for (const sm of [s.pvfx.outer, s.pvfx.core, s.wvfx && s.wvfx.outer, s.wvfx && s.wvfx.core, s.cvfx && s.cvfx.threads]) warmStrip(sm);
     } catch (e) { fault(e); }
@@ -1102,14 +1113,14 @@ function looksOf(m, s, now, dt, shown) {
   s.lookOff = !want;
   if (want) {
     if (!s.pvfx) s.pvfx = buildPoly(m);   // (for the quieter three, its outline and its bolt from the sky)
-    if (fx === 'wind' && !s.wvfx) s.wvfx = buildWind(m);
-    if (fx === 'chi' && !s.cvfx) s.cvfx = buildChi(m);
-    if (fx === 'scope' && !s.svfx) s.svfx = buildScope(m);
+    if (fx === 'wind' && LOOK_ON.wind && !s.wvfx) s.wvfx = buildWind(m);
+    if (fx === 'chi' && LOOK_ON.chi && !s.cvfx) s.cvfx = buildChi(m);
+    if (fx === 'scope' && LOOK_ON.scope && !s.svfx) s.svfx = buildScope(m);
   }
   if (s.pvfx) tickPoly(m, s, now, dt, shown, fx !== 'bolt');
-  if (s.wvfx) tickWind(m, s, now, dt, shown && fx === 'wind');
-  if (s.cvfx) tickChi(m, s, now, dt, shown && fx === 'chi');
-  if (s.svfx) tickScope(m, s, now, dt, shown && fx === 'scope');
+  if (s.wvfx) tickWind(m, s, now, dt, shown && fx === 'wind' && LOOK_ON.wind);
+  if (s.cvfx) tickChi(m, s, now, dt, shown && fx === 'chi' && LOOK_ON.chi);
+  if (s.svfx) tickScope(m, s, now, dt, shown && fx === 'scope' && LOOK_ON.scope);
 }
 // THE FINALE (b1105nw; user 2026-12-01: "The skill effect visual should not be shown in loser camera, should be kept playing during
 // winner camera."): the match over, the looks are still drawn every frame: all off while the camera is on the fallen unit (its
