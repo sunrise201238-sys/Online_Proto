@@ -42,7 +42,9 @@ test('a fighter spawns with the HP its unit data names (100 for every unit since
 });
 
 // (the bot here is made immune by hand since b1105ma: no unit's data names the flag, and the brain's reading of a hit must not need the stun)
-test('a stun-immune bot still knows it was hit: the hit evade arms off the hit itself', () => {
+// (b1105pb: the Defense reads the hit 0.2 s after it landed — nbrain.js THE DEFENSE, A BEAT LATE — so the evade arms on the first tick at or
+// past that, and not on the hit's own)
+test('a stun-immune bot still knows it was hit: the hit evade arms off the hit itself, 0.2 s after it', () => {
   const m = createMatchState({ mapKey: 'arena1', p1UnitKey: 'unit1', p2UnitKey: 'unit17', startTime: 1000, mode: '1v1' });
   const p1 = m.fighters.p1, bot = m.fighters.p2; p1.invulnerableUntil = 0; bot.invulnerableUntil = 0; p1.hp = 1e9; bot.hp = 1e9;
   bot.unit = { ...bot.unit, stunImmune: true };
@@ -50,7 +52,10 @@ test('a stun-immune bot still knows it was hit: the hit evade arms off the hit i
   for (let t = 0; t < 60; t += 1) { tickBot(m, 'p2', now); tickMatch(m, { p1: emptyInput(), p2: emptyInput() }, now, TICK_DT, ['p2']); now += TICK_RATE_MS; }
   assert.ok(!(now < (bot.botHitEvadeUntil ?? 0)), 'evading before any hit');
   applyHitStun(bot, bot.unit, 100, 0.25, now); assert.equal(bot.hitStunUntil, 0, 'stunned although immune'); assert.equal(bot.lastHitAt, now);
+  const hitAt = now;
   tickBot(m, 'p2', now); tickMatch(m, { p1: emptyInput(), p2: emptyInput() }, now, TICK_DT, ['p2']); now += TICK_RATE_MS;
+  assert.ok(!(now < (bot.botHitEvadeUntil ?? 0)), 'the evade armed before the hit was told');
+  while (now < hitAt + 200 + TICK_RATE_MS) { tickBot(m, 'p2', now); tickMatch(m, { p1: emptyInput(), p2: emptyInput() }, now, TICK_DT, ['p2']); now += TICK_RATE_MS; }
   assert.ok(now < (bot.botHitEvadeUntil ?? 0), 'the hit evade did not arm on an immune bot');
   assert.equal(bot.botState, 'defense', 'Defense did not follow the hit: ' + bot.botState);
 });

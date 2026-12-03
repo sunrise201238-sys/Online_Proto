@@ -69,7 +69,13 @@ import { tickBot as tickNew } from '../src/sim/ai.js';
 // seven matches parted at their first hit or glint: six on the tick after the first hit landed, the bot dodging where the old one
 // ran (arena1 0.05 s, lobby 0.53 s, factory 2.34 s, flashpoint 2.75 s, station 3.23 s, airport 16.86 s), and Streets (arena2 unit3
 // vs unit1) at 7.54 s, the anti-glint dodge's follow-through ending 500 ms sooner. The rule itself is defense_commits.test.js.
-import { tickBot as tickOld } from './ai_b1105mv_ref.js';
+// Re-frozen at b1105pb (2026-12-03): the Defense reads a hit 0.2 s after it landed — the evade window, the state, the hit-in-cover rule,
+// the dodge and its run, each hit told once and in order; the anti-glint dodge keeps its own time (nbrain.js BOT_DEFENSE_DELAY_MS; user:
+// "I want to put a 0.2sec delay before the whole defense maneuver starts, all other behavior and logics stays the same. Anti-glint is not
+// affected.", then "Apply this 0.2sec delay logic"); play altered by design. Against the b1105mv references all seven matches parted at
+// their first hit, on the tick the old brain began its dodge and this one runs on: arena1 0.05 s, lobby 0.53 s, factory 2.34 s,
+// flashpoint 2.75 s, station 3.23 s, Streets (arena2 unit3 vs unit1) 9.63 s, airport 16.86 s. The rule itself is defense_commits.test.js.
+import { tickBot as tickOld } from './ai_b1105pb_ref.js';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0;

@@ -138,8 +138,10 @@ test('mg burst — fighter shoots MG with shootHold input', () => {
 // (b1105ov, user 2026-12-02: "Change Maki damage from 4 to 5." — Maki's 5, 20 hits to the kill, the last one a whole 5; Hina's 3.5 stands.)
 // (b1105pa, user 2026-12-03: "change marina damage to 3.5." and "change Hina damage to 4" — Hina's 4 again, 25 hits to the kill, the last one a
 // whole 4; and Marina's SMG read the same way beside them: 3.5 a hit where it was 2.5, 29 hits to the kill (40), the last one the 2 that 28 leave.)
-test('the machine guns\' bullets and Marina\'s — Hina\'s takes 4, Maki\'s 5 and Marina\'s 3.5 off a standing target, 25, 20 and 29 hits to the kill (b1105jg, b1105ov, b1105pa)', () => {
-  for (const [key, damage, hits] of [['unit5', 4, 25], ['unit21', 5, 20], ['unit13', 3.5, 29]]) {
+// (b1105pb, user the same day: "change marina damage to 3" and "change hina damage to 3.5" — Hina's 3.5 and 29 hits again, the last one the 2
+// that 28 leave; Marina's 3 and 34 hits, the last one the 1 that 33 leave.)
+test('the machine guns\' bullets and Marina\'s — Hina\'s takes 3.5, Maki\'s 5 and Marina\'s 3 off a standing target, 29, 20 and 34 hits to the kill (b1105jg, b1105ov, b1105pa, b1105pb)', () => {
+  for (const [key, damage, hits] of [['unit5', 3.5, 29], ['unit21', 5, 20], ['unit13', 3, 34]]) {
     assert.equal(UNIT_DATA[key].damage, damage, `${key}: the table's damage`);
     assert.equal(Math.ceil(100 / damage), hits);
     const m = createMatchState({ p1UnitKey: key, p2UnitKey: 'unit1', startTime: 1000 });

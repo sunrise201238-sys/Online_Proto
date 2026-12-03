@@ -403,6 +403,9 @@ test('reload hide: a bot without a command entry (an enemy) runs the behaviour o
 
 // Plain Field has only its four perimeter walls: no cell inside is ever
 // hidden from an enemy standing inside, so every hide search fails there.
+// THE DEFENSE, A BEAT LATE (nbrain.js BOT_DEFENSE_DELAY_MS, b1105pb): the Defense reads a hit 0.2 s after it landed — the 13th step
+// after the hit's stamp on the 16 ms clock, and not the 12th.
+const TOLD_STEPS = Math.ceil(200 / TICK_RATE_MS);
 function plainNoCoverFixture(order) {
   const m = createMatchState({ mapKey: 'arena1', mode: '2v2', startTime: 1000 });
   const place = (f, x, z) => { f.pos.x = x; f.pos.z = z; f.pos.y = GROUND_BASE_Y; };
@@ -427,8 +430,10 @@ test('no cover anywhere: a hidden-ordered unit falls back to Defense on a fresh 
   setStance(m, 'p1', true);
   for (let i = 0; i < 12; i += 1) step();   // the staged search runs out of tiers
   assert.equal(m.fighters.p1.botHideNoCover, true, 'the search found no cover at any tier');
-  hit(); step();
-  assert.equal(m.fighters.p1.botState, 'defense', 'a fresh hit runs Defense while no cover exists');
+  hit(); for (let i = 1; i < TOLD_STEPS; i += 1) step();
+  assert.notEqual(m.fighters.p1.botState, 'defense', 'not before the hit is told');
+  step();
+  assert.equal(m.fighters.p1.botState, 'defense', 'a fresh hit, told 0.2 s on, runs Defense while no cover exists');
   assert.equal(isHideOrdered(m, 'p1'), true, 'the stance itself still stands');
 });
 
@@ -440,8 +445,8 @@ test('a hit under a move order runs Defense (the hit-triggered cover hide was re
   const order = getCommands(m, 'p1').move;
   p1.lastHitAt = nowFn(); p1.hitStunUntil = nowFn() + 300; p1.hitStunScale = 0.25;   // a landing round
   let defenseAt = null;
-  for (let i = 0; i < 10; i += 1) { step(); assert.ok(!p1.botCH, 'no cover hide on a hit'); if (p1.botState === 'defense') { defenseAt = i; break; } }
-  assert.ok(defenseAt != null, 'the hit runs Defense');
+  for (let i = 0; i < 20; i += 1) { step(); assert.ok(!p1.botCH, 'no cover hide on a hit'); if (p1.botState === 'defense') { defenseAt = i; break; } }
+  assert.equal(defenseAt, TOLD_STEPS - 1, 'the hit runs Defense, on the step it is told (0.2 s on)');
   assert.equal(getCommands(m, 'p1').move, order, 'the move order stands');
 });
 
@@ -474,8 +479,8 @@ test('reload cover hide: a travelling unit skips the in-area tier; no cover anyw
     assert.ok(gaveUp != null, 'no cover anywhere: the reload hide gave up');
     assert.ok(p1.botCHNoCoverUntil > nowFn(), 'the trigger is held off for the retry window');
     assert.equal(getCommands(m, 'p1').move, order, 'the move order still stands');
-    hit(); step();
-    assert.equal(p1.botState, 'defense', 'a hit in the open runs Defense');
+    hit(); for (let i = 0; i < TOLD_STEPS; i += 1) step();
+    assert.equal(p1.botState, 'defense', 'a hit in the open runs Defense, 0.2 s on');
   }
 });
 

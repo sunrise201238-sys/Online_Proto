@@ -57,7 +57,11 @@ import { tickBot as tickNew } from '../src/sim/ai.js';
 // Re-frozen at b1105mv (2026-11-29) with the plain brain's references (the defense dodge, nb_equiv.test.js; user: "SD brain wouldn't
 // be affected unless the normal brain is called out when it is needed during the game"): under the Sudden Death brain the plain
 // brain's states stand parked, and the seven matches played equal to the b1105jd references after the change.
-import { tickBot as tickOld } from './ai_b1105mv_ref.js';
+// Re-frozen at b1105pb (2026-12-03) with the plain brain's references (the Defense told of a hit 0.2 s late, nb_equiv.test.js): the four
+// matches at 1 HP, where a hit is a death, played equal to the b1105mv references after the change; the three at 150 HP, where a unit
+// lives through a hit and the plain Defense's legs answer it, parted at their first hit by design (factory at 3.66 s, the evade window
+// armed 0.2 s later; station and flashpoint the same way).
+import { tickBot as tickOld } from './ai_b1105pb_ref.js';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0;

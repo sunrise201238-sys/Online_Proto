@@ -99,6 +99,35 @@ const BOT_HIT_EVADE_MS = 350;
 // fire, where the hit's command replaces the stuck one on its first tick.
 const BOT_DEFENSE_SPRINT_MS = 500;
 const BOT_DEFENSE_STUCK_MS = 1000;
+// THE DEFENSE, A BEAT LATE (b1105pb; user 2026-12-03, of the dodge that starts "at the instance the BOT get hit": "I want to put a
+// 0.2sec delay before the whole defense maneuver starts, all other behavior and logics stays the same. Anti-glint is not affected.",
+// then "Apply this 0.2sec delay logic"). The Defense — the hit's evade window, the state, the hit-in-cover rule, the dodge and its
+// run — reads a hit BOT_DEFENSE_DELAY_MS after it landed. Every hit is told once, each its own 0.2 s late, in the order they landed
+// (several coming due in one tick are one edge, as several landing in one tick are). So under a stream the dodge still goes the
+// moment it is ready, as often as before; what the wait gives is the opening of every exchange, where the dodge was ready and now
+// holds 0.2 s. A hit the brain could not read at once (a sniper's charge, a ladder) is told 0.2 s from its landing all the same,
+// at once if that is already past. Untouched: the anti-glint dodge, its schedule and its drop at the hit itself (the line above
+// the Defense's own reads lastHitAt before botPrevHitAt moves on), and the stall clock's excuse for a hit.
+// WHERE THE WAIT IS KEPT (of the server's side: "Can this be applied without making online games more lag?"): off the body, in a
+// WeakMap by the body. A bot's every botXxx field rides its own team's snapshots, 62.5 times a second (state.js buildSnapshotFor), and
+// a list of times there would be bytes in each; here nothing is added to a snapshot, and a tick's cost is one look-up a bot. A fresh
+// unit is a fresh body (state.js respawnFighterNext; the page's respawnSlotMech), so nothing waits on it.
+// Assessed before the build (bot pools on the random map list, Duel rules, on the build before, b1105pa): the assault rifles against
+// the other classes 29% to 46% in 1v1 and 38% to 48% in 2v2, the three plain SMGs 29% to 48% and 37% to 50%, the machine guns 54% to
+// 58% and 53% to 59%; the shotguns 63% to 46% and 56% to 43%, the rifles 68% to 41% and 56% to 39%, the snipers as they were; a match
+// 15% shorter; the autos' rounds that land 47% to 58% (AR), 43% to 52% (SMG), 42% to 51% (MG), the rifles' 82% to 76%.
+const BOT_DEFENSE_DELAY_MS = 200;
+const botDefenseHitsDue = new WeakMap();   // body -> the times its landed hits are told to the Defense, oldest first
+// The hit's rising edge, told late: true on the tick a waiting hit comes due. Called once a tick, before botPrevHitAt moves on.
+function defenseHitDue(me, now) {
+  let due = botDefenseHitsDue.get(me);
+  if ((me.lastHitAt ?? 0) > (me.botPrevHitAt ?? 0)) { if (!due) botDefenseHitsDue.set(me, due = []); due.push(me.lastHitAt + BOT_DEFENSE_DELAY_MS); }
+  let told = false;
+  if (due) while (due.length && now >= due[0]) { due.shift(); told = true; }
+  return told;
+}
+// how many landed hits still wait to be told (the tests' reading; nothing of the game reads it)
+export function botDefenseHitsWaiting(me) { return botDefenseHitsDue.get(me)?.length ?? 0; }
 // Anti-sniper humanization: the bot rolls its reaction PER CHARGE  — a defensive mixed strategy against the sniper's
 // own 50/50 snap/hold coin flip. The slow roll is charger-aware:
 //   ANTI-ARU (bullet snipers): 50% react at 400 ms (i-frames ~400-712 cover
@@ -788,7 +817,7 @@ export function nbBrainTick(host) {
     pos.x + dirX * len, pos.z + dirZ * len,
     pos.y, obstacles
   );
-  const freshHit = (me.lastHitAt ?? 0) > (me.botPrevHitAt ?? 0);   // (the hit's rising edge: the evade window here, Defense's hit-in-cover rule below)
+  const freshHit = defenseHitDue(me, now);   // (the hit's rising edge, told BOT_DEFENSE_DELAY_MS after it landed — THE DEFENSE, A BEAT LATE: the evade window here, Defense's hit-in-cover rule below)
   if (freshHit) me.botHitEvadeUntil = now + BOT_HIT_EVADE_MS;
   me.botPrevHitAt = me.lastHitAt ?? 0;
   // Defense (cover-sprint) triggers on a FRESH HIT only. The SNIPER GLINT no

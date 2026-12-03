@@ -12,12 +12,31 @@ import '../tools/maps/arena_files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../src/sim/constants.js';
-import { createMatchState, tickMatch, tickBot, emptyInput, setMoveOrder, TICK_RATE_MS, TICK_DT, STEP_DURATION_MS, STEP_COOLDOWN_MS } from '../src/sim/index.js';
+import { createMatchState, tickMatch, tickBot, emptyInput, setMoveOrder, buildSnapshotFor, TICK_RATE_MS, TICK_DT, STEP_DURATION_MS, STEP_COOLDOWN_MS } from '../src/sim/index.js';
+import { botDefenseHitsWaiting } from '../src/sim/nbrain.js';
 import { pickBotTargetId } from '../src/sim/ai.js';
 import { reloadHolds } from '../src/sim/actions.js';
 
 const withDrain = (fn) => { const sw = C.PT; const was = sw?.infiniteBoost; if (sw) sw.infiniteBoost = false; try { return fn(); } finally { if (sw) sw.infiniteBoost = was; } };   // (the PT site's switch, where the tree has one)
 const RUN = 500;
+// THE DEFENSE, A BEAT LATE (nbrain.js BOT_DEFENSE_DELAY_MS; b1105pb, user 2026-12-03, of the dodge that starts "at the instance the BOT get
+// hit": "I want to put a 0.2sec delay before the whole defense maneuver starts, all other behavior and logics stays the same. Anti-glint
+// is not affected.", then "Apply this 0.2sec delay logic"): the Defense reads a hit 0.2 s after it landed, on the first tick at or past
+// that — 208 ms on the 16 ms clock. Until then nothing of the Defense shows. Every hit is told once, each its own 0.2 s late; the
+// anti-glint dodge keeps its own time, and the wait is kept off the body, so nothing of it rides a snapshot.
+const DELAY = 200;
+const TOLD = Math.ceil(DELAY / TICK_RATE_MS) * TICK_RATE_MS;   // 208
+// The ticks from the one after a hit's own to the one that tells the Defense of it; on the way nothing of the Defense shows (`quiet`,
+// left out where an earlier hit's Defense is still running). Returns the time the hit is told.
+function waitTold(p1, tick, hitAt, quiet = true) {
+  for (let now = hitAt; now < hitAt + TOLD - TICK_RATE_MS;) {
+    if (quiet) { assert.notEqual(p1.botState, 'defense', `no Defense ${now - hitAt} ms after the hit`); assert.ok(!(p1.stepUntil > hitAt), `no dodge ${now - hitAt} ms after the hit`); assert.ok(!((p1.botHitEvadeUntil ?? 0) > hitAt), 'no evade window yet'); }
+    now = tick();
+  }
+  const told = tick();
+  assert.equal(told, hitAt + TOLD);
+  return told;
+}
 
 function duel({ ordered = false } = {}) {
   const m = createMatchState({ mapKey: 'arena1', p1UnitKey: 'unit1', p2UnitKey: 'unit1', startTime: 1000, mode: '1v1' });
@@ -36,31 +55,36 @@ const runOut = (p1, tick) => { for (let i = 0; i < 400; i += 1) { const now = ti
 
 for (const ordered of [false, true]) {
   const who = ordered ? 'a unit under a move order' : 'a bot';
-  test(`the defense dodge: ${who} hit with its dodge ready dodges across the locked target's line, then runs 0.5 s past the dodge`, () => withDrain(() => {
+  test(`the defense dodge: ${who} hit with its dodge ready waits 0.2 s, then dodges across the locked target's line and runs 0.5 s past the dodge`, () => withDrain(() => {
     const { p1, p2, tick } = duel({ ordered });
     let hitAt = null;
     tick((now) => { hitAt = now; p1.lastHitAt = now; });
-    assert.equal(p1.botState, 'defense', 'the hit starts Defense');
-    assert.equal(p1.stepStartAt, hitAt, 'the dodge on the hit\'s tick');
-    assert.equal(p1.stepUntil - hitAt, STEP_DURATION_MS);
+    const told = waitTold(p1, tick, hitAt);
+    assert.equal(p1.botState, 'defense', 'the hit, told, starts Defense');
+    assert.equal(p1.stepStartAt, told, 'the dodge on the tick the hit is told, 0.2 s after it landed');
+    assert.equal(p1.stepUntil - told, STEP_DURATION_MS);
     assert.ok(acrossLine(p1, p2) < 0.01, `across the line (|cos| ${acrossLine(p1, p2).toFixed(3)})`);
     assert.equal(p1.botDefenseUntil - p1.stepUntil, RUN, 'the run, 0.5 s past the dodge');
     const end = runOut(p1, tick);
-    assert.ok(end != null && Math.abs(end - (hitAt + STEP_DURATION_MS + RUN)) <= 2 * TICK_RATE_MS, `Defense ran ${end - hitAt} ms: the dodge and the run`);
+    assert.ok(end != null && Math.abs(end - (told + STEP_DURATION_MS + RUN)) <= 2 * TICK_RATE_MS, `Defense ran ${end - told} ms from the telling: the dodge and the run`);
   }));
-  test(`the defense dodge: ${who} hit with its dodge cooling runs 0.5 s from the hit, no dodge; a hit inside the run restarts it`, () => withDrain(() => {
+  test(`the defense dodge: ${who} hit with its dodge cooling waits 0.2 s, then runs 0.5 s, no dodge; a hit told inside the run restarts it`, () => withDrain(() => {
     const { p1, tick } = duel({ ordered });
     let hitAt = null;
     tick((now) => { hitAt = now; p1.stepCooldownUntil = now + 5000; p1.lastHitAt = now; });
-    assert.equal(p1.botState, 'defense', 'the hit starts Defense');
+    const told = waitTold(p1, tick, hitAt);
+    assert.equal(p1.botState, 'defense', 'the hit, told, starts Defense');
     assert.ok(!(p1.stepUntil > hitAt), 'no dodge');
-    assert.equal(p1.botDefenseUntil - hitAt, RUN, 'the run alone');
+    assert.equal(p1.botDefenseUntil - told, RUN, 'the run alone, 0.5 s from the telling');
     let second = null;
-    for (let i = 0; i < 18; i += 1) tick();   // (some 0.3 s on)
+    for (let i = 0; i < 4; i += 1) tick();   // (some 0.06 s on: the second hit's telling falls inside the first one's run)
     tick((now) => { second = now; p1.lastHitAt = now; });
-    assert.equal(p1.botDefenseUntil - second, RUN, 'the second hit restarts the run');
+    assert.equal(p1.botDefenseUntil - told, RUN, 'the second hit, not yet told, changes nothing');
+    const told2 = waitTold(p1, tick, second, false);
+    assert.ok(told2 < told + RUN, 'told inside the first run');
+    assert.equal(p1.botDefenseUntil - told2, RUN, 'the second hit, told, restarts the run');
     const end = runOut(p1, tick);
-    assert.ok(end != null && Math.abs(end - (second + RUN)) <= 2 * TICK_RATE_MS, `Defense ran on to ${end - second} ms past the second hit`);
+    assert.ok(end != null && Math.abs(end - (told2 + RUN)) <= 2 * TICK_RATE_MS, `Defense ran on to ${end - told2} ms past the second telling`);
   }));
   test(`the defense dodge: ${who} — the anti-glint dodge's follow-through runs 0.5 s past the step's end`, () => withDrain(() => {
     const { p1, p2, tick } = duel({ ordered });
@@ -80,8 +104,9 @@ test('the defense dodge: a hit while the locked enemy\'s sniper charges at the b
   const { p1, p2, tick } = duel();
   let hitAt = null;
   tick((now) => { hitAt = now; p2.sniperChargeTargetId = 'p1'; p2.sniperChargeUntil = now + 3000; p1.lastHitAt = now; });
-  assert.equal(p1.botState, 'defense', 'the hit starts Defense');
-  assert.equal(p1.stepStartAt, hitAt, 'the dodge');
+  const told = waitTold(p1, tick, hitAt);
+  assert.equal(p1.botState, 'defense', 'the hit, told, starts Defense');
+  assert.equal(p1.stepStartAt, told, 'the dodge, 0.2 s after the hit as after any other');
   assert.equal(p1.botDefenseUntil - p1.stepUntil, RUN, 'the run past it');
 }));
 
@@ -89,11 +114,12 @@ test('the defense dodge: the dodge\'s line is in the data while it runs and back
   const { m, p1, tick } = duel();
   let hitAt = null;
   tick((now) => { hitAt = now; p1.lastHitAt = now; });
-  assert.ok(p1.stepFromX !== 0 && p1.stepToX !== 0 && p1.stepStartAt === hitAt, 'the line while the dodge runs');
+  const told = waitTold(p1, tick, hitAt);
+  assert.ok(p1.stepFromX !== 0 && p1.stepToX !== 0 && p1.stepStartAt === told, 'the line while the dodge runs');
   for (let i = 0; i < 25; i += 1) tick();   // (past the dodge's 300 ms)
   assert.equal(p1.stepUntil, 0);
   for (const k of ['stepFromX', 'stepFromZ', 'stepToX', 'stepToZ', 'stepStartAt']) assert.equal(p1[k], 0, k);
-  assert.equal(p1.stepCooldownUntil, hitAt + STEP_COOLDOWN_MS, 'the cooldown stays: the gate and the HUD\'s ring read it');
+  assert.equal(p1.stepCooldownUntil, told + STEP_COOLDOWN_MS, 'the cooldown stays: the gate and the HUD\'s ring read it');
   // (a player's dodge the same: applyInput's, ticked by tickStep)
   const f = m.fighters.p2; let now = 20000;
   const press = { ...emptyInput(), stepTap: true, moveX: 1 };
@@ -101,6 +127,74 @@ test('the defense dodge: the dodge\'s line is in the data while it runs and back
   assert.ok(f.stepUntil > now && f.stepFromX !== 0);
   for (let i = 0; i < 25; i += 1) { now += TICK_RATE_MS; tickMatch(m, { p2: emptyInput() }, now, TICK_DT, ['p1']); }
   for (const k of ['stepFromX', 'stepFromZ', 'stepToX', 'stepToZ', 'stepStartAt', 'stepUntil']) assert.equal(f[k], 0, `the player's ${k}`);
+}));
+
+test('the defense, a beat late: every hit is told once, each its own 0.2 s after it landed, in the order they landed', () => withDrain(() => {
+  const { p1, tick } = duel();
+  let a = null, b = null;
+  tick((now) => { a = now; p1.stepCooldownUntil = now + 5000; p1.lastHitAt = now; });   // (the dodge cooling: each telling is a run's restart, read off botDefenseUntil)
+  assert.equal(botDefenseHitsWaiting(p1), 1, 'the first hit waits');
+  for (let i = 0; i < 4; i += 1) tick();
+  tick((now) => { b = now; p1.lastHitAt = now; });
+  assert.equal(botDefenseHitsWaiting(p1), 2, 'two hits wait');
+  let toldA = null, toldB = null, last = p1.botDefenseUntil ?? 0;
+  for (let i = 0; i < 40; i += 1) { const now = tick(); if ((p1.botDefenseUntil ?? 0) !== last) { last = p1.botDefenseUntil; assert.equal(last, now + RUN, 'a telling restarts the run from its own tick'); if (toldA == null) toldA = now; else if (toldB == null) toldB = now; } }
+  assert.equal(toldA, a + TOLD, 'the first hit, 0.2 s after it landed');
+  assert.equal(toldB, b + TOLD, 'the second, 0.2 s after its own landing');
+  assert.equal(botDefenseHitsWaiting(p1), 0, 'none waits any more');
+}));
+
+test('the defense, a beat late: under a stream the dodge still goes the moment it is ready', () => withDrain(() => {
+  // a hit every 96 ms (an assault rifle's beat) for 4 s: the first dodge 0.2 s after the first hit, every later one on the first tick its
+  // cooldown is over and a hit is told — a stream tells one every 96 ms, so within 96 ms of the cooldown's end, as with no wait
+  const { p1, tick } = duel();
+  const dodges = []; let first = null, lastStart = 0;
+  for (let i = 0; i < 250; i += 1) {
+    const now = tick((t) => { if (i % 6 === 0 && !(t <= (p1.stepUntil ?? 0))) { p1.lastHitAt = t; if (first == null) first = t; } });   // (no hit lands inside a dodge)
+    if ((p1.stepStartAt ?? 0) > lastStart) { lastStart = p1.stepStartAt; dodges.push(now); }
+  }
+  assert.ok(dodges.length >= 3, `${dodges.length} dodges in 4 s`);
+  assert.equal(dodges[0], first + TOLD, 'the first dodge, 0.2 s after the first hit');
+  for (let k = 1; k < dodges.length; k += 1) { const gap = dodges[k] - dodges[k - 1]; assert.ok(gap >= STEP_COOLDOWN_MS && gap <= STEP_COOLDOWN_MS + 96 + TICK_RATE_MS, `dodge ${k + 1} came ${gap} ms after the one before`); }
+}));
+
+test('the defense, a beat late: the wait is kept off the body — a hit that waits adds no field to the fighter and none to a snapshot', () => withDrain(() => {
+  const { m, p1, tick } = duel();
+  const keys = () => Object.keys(p1).sort(), snap = (team) => Object.keys(buildSnapshotFor(m, team).fighters.p1).sort();
+  // (a first hit, told and run out, its dodge's cooldown over: the fields a hit and its Defense write are on the fighter, as they
+  //  were before the rule — the reading is of what a WAITING hit adds)
+  let first = null;
+  tick((now) => { first = now; p1.lastHitAt = now; });
+  waitTold(p1, tick, first); runOut(p1, tick); for (let i = 0; i < 80; i += 1) tick();
+  const before = keys(), ownBefore = snap('A'), foeBefore = snap('B');
+  let hitAt = null;
+  tick((now) => { hitAt = now; p1.lastHitAt = now; });
+  assert.equal(botDefenseHitsWaiting(p1), 1, 'the hit waits');
+  assert.deepEqual(keys(), before, 'the fighter has the fields it had');
+  assert.deepEqual(snap('A'), ownBefore, 'its own team\'s snapshot too');
+  assert.deepEqual(snap('B'), foeBefore, 'and the other team\'s');
+  assert.ok(!JSON.stringify(buildSnapshotFor(m, 'A').fighters.p1).includes(String(hitAt + DELAY)), 'the time it is due is nowhere in the snapshot');
+}));
+
+test('the defense, a beat late: the anti-glint dodge keeps its own time, and still drops at the hit itself', () => withDrain(() => {
+  // the glint's dodge on the tick its own schedule names, no 0.2 s on top
+  { const { p1, p2, tick } = duel();
+    let due = null, stepAt = null;
+    for (let i = 0; i < 200 && stepAt == null; i += 1) {
+      const su = p1.stepUntil ?? 0;
+      const now = tick(() => { p2.sniperChargeTargetId = 'p1'; p2.sniperChargeUntil = 1000 + 3000 + 40 * TICK_RATE_MS; });
+      if (due == null && p1.botGlintStepAt != null) due = p1.botGlintStepAt;
+      if ((p1.stepUntil ?? 0) > su && p1.stepUntil > now) stepAt = now;
+    }
+    assert.ok(due != null && stepAt != null, 'the bot dodged the glint');
+    assert.ok(stepAt >= due && stepAt - due < TICK_RATE_MS, `the dodge on its schedule's own tick (${stepAt - due} ms past it)`); }
+  // a hit while the glint's dodge waits: the schedule is dropped on the hit's own tick, not 0.2 s later
+  { const { p1, p2, tick } = duel();
+    tick(() => { p2.sniperChargeTargetId = 'p1'; p2.sniperChargeUntil = 1000 + 3000 + 40 * TICK_RATE_MS; });
+    assert.ok(p1.botGlintStepAt != null, 'the glint\'s dodge is scheduled');
+    tick((now) => { p1.lastHitAt = now; });
+    assert.equal(p1.botGlintStepAt, null, 'dropped at the hit');
+    assert.notEqual(p1.botState, 'defense', 'while the Defense has not yet been told'); }
 }));
 
 // The run's geometry: from its start (the dodge's end) to its end, every step's angle off the perpendicular of the line from the enemy
