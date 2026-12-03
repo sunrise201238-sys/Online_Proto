@@ -289,7 +289,7 @@ const UNIT_DATA = {
     bloomCap: 0.1,             // SA ceiling while spraying (PT and 1.0.1 b1105nb, user 2026-11-30: "Change hina bloom cap to 0.1", "PT and 1.0.1 (online and offline)."; 0.13 from b1105na, the same day: "Change hina bloom cap to 0.13. PT and 1.0.1 (online and offline)."; 0.15 from b1105mz, PT b1105my, after two settings tried on PT: "Change hina bloom cap to 0.15, recovery to 0.06. PT first.", then "Apply Hina bloom to 1.0.1 (online and offline)."; 0.2 in PT b1105mx, "Change hina bloom cap to 0.2, recovery to 0.055. PT first."; 0.25 from b1105lt, user 2026-11-27: "change Hina bloom cap to 0.25"; 0.16 from b1105fz, user 2026-11-11: "change hina bloom to 0.16 CAP, recovery 0.06/s, 200 ms"; 0.17 in PT b1105fy, 0.20 from b1105eq, 0.30 from b1105el, 0.14 until then): the sure-hit at the cap 32, and the bot's 20% line there 114.2, so inside 114.2 she never holds; the first round from the cap is the 14th, 0.62 s into the spray, on b1105mi's 0.008 a round (at 0.13: 24.6 and 87.8, the 18th round after 0.82 s; at 0.15: 21.3 and 76.1, the 20th round after 0.91 s; at 0.25: 12.8 and 45.7, the 33rd round after 1.54 s; at 0.16: 20 and 71.4, the 37th round on b1105lo's 0.0045, after 1.7 s)
     bloomRecoverPerSec: 0.08,  // SA recovered per second (PT and 1.0.2 b1105ov, user 2026-12-02: "Change Hina bloom recovery from 0.06 to 0.08.", "PT and 1.0.2 (online and offline)."; 0.06 from PT b1105my, 1.0.1 b1105mz, the request at bloomCap: "recovery to 0.06"; 0.055 in PT b1105mx, the request there; 0.05 from PT b1105mf and b1105mh, 1.0.0 b1105mi, "recover 0.05"; 0.06 from b1105fz, the 0.16 cap's request; 0.05 in PT b1105fy, 0.03 from b1105eq, 0.06 in b1105eo/ep, 0.05 in b1105en, 0.03 until then): the cap back to 0 in 1.25 s after the 200 ms, 1.45 s after the last round, b1105nb's 0.1 at b1105ov's 0.08 a second (1.87 s at 0.06 until then; 2.37 s from b1105na's 0.13; 2.7 s from b1105mz's 0.15; 5.2 s from the 0.25 cap at 0.05 a second, until b1105mz)
     bloomRecoverDelayMs: 200,  // recovery starts this long after the last shot (0 = between the shots of a burst too) (PT b1105eq: 200, as b1105ep; 0 in b1105eo; b1105fy and b1105fz keep it, "200 ms")
-    damage: 3.5,               // (b1105jg, user 2026-11-17: "Change Hina damage to 3.5"; 4 until then) — 29 rounds to a full-HP kill, 1.34 s of her 48 ms beat with every round landing (25 rounds and 1.15 s at 4); a full drum carries 525 (600)
+    damage: 4,                 // (PT and 1.0.2 b1105pa, user 2026-12-03: "change Hina damage to 4", "PT and 1.0.2 (online and offline)."; 3.5 from b1105jg, user 2026-11-17: "Change Hina damage to 3.5"; 4 until then) — 25 rounds to a full-HP kill, 1.15 s of her 48 ms beat with every round landing (29 rounds and 1.34 s at 3.5); a full drum carries 600 (525)
     magCapacity: 150,          // user 2026-11-11: "change hina mag size from 100 to 150" (b1105ga; 100 from 2026-11-06, 250 until then)
     botFireCap: 150,         // bot: shots per trigger pull = full mag (fire cap, 2026-08-01; 100 with the magazine, 2026-11-06; 150 with it, b1105ga)
     reloadMs: 5000,            // user 2026-11-06: 5 s (7 s until then)
@@ -630,7 +630,7 @@ const UNIT_DATA = {
     bloomRecoverPerSec: 0.05,  // SA recovered per second
     bloomRecoverDelayMs: 200,  // recovery starts this long after the last shot (0 = between the shots of a burst too)
     botSuppressBurst: 10,       // bot: rounds fired as one committed suppress burst outside its gate line
-    damage: 2.5,               // suppression-first: the 48 ms stun cadence is the payload, not the bullet
+    damage: 3.5,               // (PT and 1.0.2 b1105pa, user 2026-12-03: "change marina damage to 3.5.", "PT and 1.0.2 (online and offline)."; 2.5 until then, the roster's lightest round — "suppression-first: the 48 ms stun cadence is the payload, not the bullet") — 29 rounds to a full-HP kill, 1.34 s of her 48 ms beat with every round landing (40 rounds and 1.87 s at 2.5); a full drum carries 248.5 (177.5)
 
     magCapacity: 71,
     botFireCap: 71,         // bot: shots per trigger pull = full drum (fire cap, 2026-08-01)
@@ -9537,7 +9537,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105oz 12-02';
+const CLIENT_BUILD_TAG = 'b1105pa 12-03';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
