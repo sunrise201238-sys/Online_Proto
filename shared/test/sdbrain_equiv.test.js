@@ -61,7 +61,10 @@ import { tickBot as tickNew } from '../src/sim/ai.js';
 // matches at 1 HP, where a hit is a death, played equal to the b1105mv references after the change; the three at 150 HP, where a unit
 // lives through a hit and the plain Defense's legs answer it, parted at their first hit by design (factory at 3.66 s, the evade window
 // armed 0.2 s later; station and flashpoint the same way).
-import { tickBot as tickOld } from './ai_b1105pb_ref.js';
+// Re-frozen at b1105pc (2026-12-03) with the plain brain's references (the Defense's wait 0.25 s where it was 0.2 s, nb_equiv.test.js):
+// the four matches at 1 HP played equal to the b1105pb references after the change; the three at 150 HP parted at their first hit by
+// design, on the tick the b1105pb brain armed its evade window (factory 3.86 s, flashpoint 6.99 s, station 8.83 s).
+import { tickBot as tickOld } from './ai_b1105pc_ref.js';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0;

@@ -75,7 +75,11 @@ import { tickBot as tickNew } from '../src/sim/ai.js';
 // affected.", then "Apply this 0.2sec delay logic"); play altered by design. Against the b1105mv references all seven matches parted at
 // their first hit, on the tick the old brain began its dodge and this one runs on: arena1 0.05 s, lobby 0.53 s, factory 2.34 s,
 // flashpoint 2.75 s, station 3.23 s, Streets (arena2 unit3 vs unit1) 9.63 s, airport 16.86 s. The rule itself is defense_commits.test.js.
-import { tickBot as tickOld } from './ai_b1105pb_ref.js';
+// Re-frozen at b1105pc (2026-12-03): the Defense's wait 0.25 s where it was 0.2 s (nbrain.js BOT_DEFENSE_DELAY_MS 250; user: "Apply the
+// 0.25sec defense delay. PT and 1.0.2 (online and offline)."); play altered by design. Against the b1105pb references all seven matches
+// parted at their first hit, on the tick the b1105pb brain began its dodge and this one runs on 48 ms more: arena1 0.24 s, lobby
+// 0.72 s, factory 2.53 s, flashpoint 2.94 s, station 3.42 s, Streets (arena2 unit3 vs unit1) 7.76 s, airport 17.06 s.
+import { tickBot as tickOld } from './ai_b1105pc_ref.js';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0;

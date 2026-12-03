@@ -1,4 +1,4 @@
-// FROZEN at b1105pb for the bots' equivalence tests (nb_equiv.test.js, sdbrain_equiv.test.js): a copy of
+// FROZEN at b1105pc for the bots' equivalence tests (nb_equiv.test.js, sdbrain_equiv.test.js): a copy of
 // shared/src/sim/nbrain.js with its imports pointed at the live sim and at the other frozen copies. Not edited by hand;
 // re-frozen with the build whose play it must match (shared/tools/freeze_refs.py).
 // THE PLAIN BRAIN (Health Point mode) — one module for both hosts (owner
@@ -39,7 +39,7 @@ import { segmentHitsObstacle, groundHeightAt, walkFloorTo, unitOverlapsObstacle,
 import { findPathOnGrid, findFiringPath, findHiddenSpot, smoothPath } from '../src/sim/navgrid.js';
 import { DEFAULT_BOOST_SCALE, SURFACE_STEP_HEIGHT, JUMP_RISE_MIN, GROUND_BASE_Y, BOOST_MOVE_SPEED, WALK_SPEED, MOMENTUM_STANDARD, SNIPER_CANCEL_MIN_CHARGE_MS, MANDATED_JUMP_MIN_BOOST, HIT_RADIUS_NORMAL, BOT_FIRING_SEARCH_REACH, ALLY_TACTIC_PUSH, BOT_BAND_HALF_WIDTH } from '../src/sim/constants.js';
 import { botMayFire, botNoteShot, botClearFireRule } from '../src/sim/bloom.js';
-import { sdBrainTick, silhouetteSeenFrom } from './sdbrain_b1105pb_ref.js';
+import { sdBrainTick, silhouetteSeenFrom } from './sdbrain_b1105pc_ref.js';
 import { hitStunMoveScale } from '../src/sim/movement.js';
 import { tacticOf, tacticSettle } from '../src/sim/tactic.js';
 
@@ -105,21 +105,31 @@ const BOT_DEFENSE_STUCK_MS = 1000;
 // THE DEFENSE, A BEAT LATE (b1105pb; user 2026-12-03, of the dodge that starts "at the instance the BOT get hit": "I want to put a
 // 0.2sec delay before the whole defense maneuver starts, all other behavior and logics stays the same. Anti-glint is not affected.",
 // then "Apply this 0.2sec delay logic"). The Defense — the hit's evade window, the state, the hit-in-cover rule, the dodge and its
-// run — reads a hit BOT_DEFENSE_DELAY_MS after it landed. Every hit is told once, each its own 0.2 s late, in the order they landed
+// run — reads a hit BOT_DEFENSE_DELAY_MS after it landed. Every hit is told once, each its own wait late, in the order they landed
 // (several coming due in one tick are one edge, as several landing in one tick are). So under a stream the dodge still goes the
 // moment it is ready, as often as before; what the wait gives is the opening of every exchange, where the dodge was ready and now
-// holds 0.2 s. A hit the brain could not read at once (a sniper's charge, a ladder) is told 0.2 s from its landing all the same,
+// holds the wait. A hit the brain could not read at once (a sniper's charge, a ladder) is told the wait from its landing all the same,
 // at once if that is already past. Untouched: the anti-glint dodge, its schedule and its drop at the hit itself (the line above
 // the Defense's own reads lastHitAt before botPrevHitAt moves on), and the stall clock's excuse for a hit.
 // WHERE THE WAIT IS KEPT (of the server's side: "Can this be applied without making online games more lag?"): off the body, in a
 // WeakMap by the body. A bot's every botXxx field rides its own team's snapshots, 62.5 times a second (state.js buildSnapshotFor), and
 // a list of times there would be bytes in each; here nothing is added to a snapshot, and a tick's cost is one look-up a bot. A fresh
 // unit is a fresh body (state.js respawnFighterNext; the page's respawnSlotMech), so nothing waits on it.
-// Assessed before the build (bot pools on the random map list, Duel rules, on the build before, b1105pa): the assault rifles against
+// Assessed before b1105pb, at 0.2 s (bot pools on the random map list, Duel rules, on the build before, b1105pa): the assault rifles against
 // the other classes 29% to 46% in 1v1 and 38% to 48% in 2v2, the three plain SMGs 29% to 48% and 37% to 50%, the machine guns 54% to
 // 58% and 53% to 59%; the shotguns 63% to 46% and 56% to 43%, the rifles 68% to 41% and 56% to 39%, the snipers as they were; a match
 // 15% shorter; the autos' rounds that land 47% to 58% (AR), 43% to 52% (SMG), 42% to 51% (MG), the rifles' 82% to 76%.
-const BOT_DEFENSE_DELAY_MS = 200;
+// 0.25 S SINCE b1105pc (user 2026-12-03, after the pools on it and the word that 0.25 s is a quick player's reaction where 0.2 s is the
+// laboratory's — "is 0.25sec practical reaction time for human?" — : "Apply the 0.25sec defense delay. PT and 1.0.2 (online and
+// offline)."): 250 where b1105pb had 200, told on the 16th tick after the hit's own (256 ms on the 16 ms clock) where it was the 13th
+// (208 ms). Nothing else of the rule is touched. Assessed on the pools against b1105pb's 0.2 s (9,600 1v1 and 4,800 2v2, a class against
+// the others): the assault rifles 47% to 46% and 50% to 50%, the three plain SMGs 44% to 40% and 44% to 40%, Kurumi 58% to 68% and 59%
+// to 65%, the machine guns 55% to 57% and 54% to 58%, the shotguns 47% to 58% and 46% to 53%, the rifles 44% to 32% and 43% to 36%, the
+// snipers as they were. The 48 ms more pays the guns whose beat lets one more round in before the first dodge (Marina and Hina 5 to 6,
+// Asuna and Yuuka 3 to 4, Minori, Kurumi and Koyuki 2 to 3; Saori, Subaru, Atsuko and Maki none) and the shotguns, whose next blast
+// comes 256 ms on and now lands before the dodge far more often (bot against bot, Haruka on Fubuki: 1 such blast in 600 shots at
+// 0.2 s, 76 at 0.25 s).
+const BOT_DEFENSE_DELAY_MS = 250;
 const botDefenseHitsDue = new WeakMap();   // body -> the times its landed hits are told to the Defense, oldest first
 // The hit's rising edge, told late: true on the tick a waiting hit comes due. Called once a tick, before botPrevHitAt moves on.
 function defenseHitDue(me, now) {
