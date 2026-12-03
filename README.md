@@ -717,7 +717,7 @@ What changed when is kept apart from this file since 2026-12-03, in [`docs/histo
 | [9.9](docs/history/9.9.md) | b1105jv to b1105li | 2026-11-22 to 2026-11-26 | 28 |
 | [1.0.0](docs/history/1.0.0.md) | b1105lo to b1105mn | 2026-11-27 to 2026-11-29 | 16 |
 | [1.0.1](docs/history/1.0.1.md) | b1105mo to b1105nb | 2026-11-29 to 2026-11-30 | 12 |
-| [1.0.2](docs/history/1.0.2.md) | b1105od to b1105pe | 2026-12-01 to 2026-12-03 | 29 |
+| [1.0.2](docs/history/1.0.2.md) | b1105od to b1105pf | 2026-12-01 to 2026-12-03 | 30 |
 | [The modelled maps](docs/history/maps.md) | — | 2026-10-18 on | the making of each map and its later fixes |
 
 ## Status
