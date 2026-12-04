@@ -13,7 +13,7 @@ A new build adds its entry at the end of its version's file and its line to the 
 | [9.9](9.9.md) | b1105jv to b1105li | 2026-11-22 to 2026-11-26 | 28 | 131 KiB |
 | [1.0.0](1.0.0.md) | b1105lo to b1105mn | 2026-11-27 to 2026-11-29 | 16 | 51 KiB |
 | [1.0.1](1.0.1.md) | b1105mo to b1105nb | 2026-11-29 to 2026-11-30 | 12 | 44 KiB |
-| [1.0.2](1.0.2.md) | b1105od to b1105pm | 2026-12-01 to 2026-12-04 | 37 | 101 KiB |
+| [1.0.2](1.0.2.md) | b1105od to b1105pn | 2026-12-01 to 2026-12-04 | 38 | 105 KiB |
 | [The modelled maps](maps.md) | — | 2026-10-18 on | the making of each map and its later fixes, from the README's *Maps* chapter | 101 KiB |
 
 The history before b1105l (2026-11-05) was never kept as entries: it stands in the README's chapters, in their "until …" notes, and in `PLAN.md` and `DIORAMA_PLAN.md`.
@@ -356,3 +356,4 @@ The history before b1105l (2026-11-05) was never kept as entries: it stands in t
 - `b1105pk` · 2026-12-04 · A watched match's units use their BURST by themselves in the command view too; Camp's second pass on PT: its tents entered, its jeeps climbed, its tower walked under
 - `b1105pl` · 2026-12-04 · Camp's two homes swapped on PT: team 1 starts at the south-east one
 - `b1105pm` · 2026-12-04 · Camp in the game, online and offline; its bought model in the repository only locked
+- `b1105pn` · 2026-12-04 · Camp's model retextured in Town's manner: a sample, on PT alone
