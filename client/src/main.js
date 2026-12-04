@@ -10,6 +10,7 @@ import { sfxBoot, sfxPlay, sfxStop, sfxState, sfxPlaceMake, sfxPlaceSet, sfxMete
 import { SFX_UNITS, SFX_SHELL_LEAD_MS, BGM_TRACKS } from './sfx_data.js';   // (what plays and how loud: written by the listening site's own tool)
 import { skillsSetup, skillsTick, skillTakenMul, skillButtonHtml, skillsPrebuild } from './skills.js';   // THE SKILL (b1105od: its looks, its buttons, its offline runs; the rules are the shared skill.js)
 import { townStyle, townTilesLoad, townTilesReady, townTilesRelease } from './townstyle.js';   // (FLASHPOINT IN TOWN'S MANNER, b1105py: a map built by code drawn as Town is, and its tile pictures)
+import { buildRangeLook } from './range_look.js';   // (THE SHOOTING RANGE REBUILT, b1105pz: the place it stands in, drawn in Town's manner)
 import {
   tickMatch as simTickMatch,
   emptyInput as simEmptyInput,
@@ -8263,7 +8264,7 @@ function miniMapShoot() {
   const out = (o) => o.traverse((x) => { if (x.isMesh || x.isLine || x.isPoints || x.isSprite) vis(x, false); });
   const keep = new Set(arenaDecor); keep.add(ground); keep.add(gridHelper);
   for (const o of scene.children) if (!keep.has(o)) out(o);
-  for (const o of [ground, gridHelper]) vis(o, !GLB_MAPS[state.mapKey]);   // (the built maps' floor, which command mode swaps for its plate)
+  for (const o of [ground, gridHelper]) vis(o, sharedGroundShown(state.mapKey));   // (the built maps' floor, which command mode swaps for its plate)
   for (const g of arenaDecor) {
     if (g.userData?.cmdHide) out(g);
     for (const o of g.userData?.roof ?? []) vis(o, false);
@@ -9586,7 +9587,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105py 12-04';
+const CLIENT_BUILD_TAG = 'b1105pz 12-04';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -16191,7 +16192,7 @@ function buildArenaForMap(mapKey) {
   }
   clearArenaDecor();
   arenaStandingKey = mapKey; trimMaps();   // (b1105im, ONE MAP IN HAND: with the last arena down its map's model is let go, unless it is this map's or the one being got ready)
-  ground.visible = gridHelper.visible = !GLB_MAPS[mapKey];   // a modelled map brings its own ground
+  ground.visible = gridHelper.visible = sharedGroundShown(mapKey);   // a modelled map brings its own ground, and a built map its own floor (b1105pz)
   setGridCentreRed(mapKey !== 'range');   // (the Shooting Range: the grid's centre lines in the grid's grey — b1105mn)
   applyMapAmbience(mapKey);
   arenaBounds = null;   // re-recorded by addBoundaryIndicator (diorama plate)
@@ -17014,7 +17015,7 @@ function removeDioramaBase() {
 
 function removeDioramaDressing() {
   removeDioramaBase();
-  ground.visible = gridHelper.visible = !GLB_MAPS[state.mapKey];
+  ground.visible = gridHelper.visible = sharedGroundShown(state.mapKey);
   // Back to classic: the cmdHide airborne dressing returns.
   for (const o of arenaDecor) {
     if (o.userData?.cmdHide) o.visible = true;
@@ -18951,10 +18952,20 @@ function buildPlainFieldArena() {
   // 240x240 play area with a 20-unit visual buffer to the ground edge). The
   // outer cannon wall at HALF=138 stays as a backstop. CEIL_Y=16 matches the
   // physics wall height so the camera never clips when backing into a corner.
+  // THE FIELD (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and offline).") —
+  // a floor of decor over the shared ground, 280 × 280 as the other built maps lay theirs, drawn in Town's manner (townstyle.js): cast
+  // slabs a tile every 6 m in the ground's own blue-grey. Nothing of the collision changes.
+  const decorFrom = arenaDecor.length;
+  const fieldMat = new THREE.MeshStandardMaterial({ color: 0x5f6f8e, roughness: 0.9 });
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), fieldMat);
+  field.rotation.x = -Math.PI / 2; field.position.y = 0.005;
+  scene.add(field); arenaDecor.push(field);
   addBoundaryIndicator(120, 120, 16);
+  drawArenaInTownsManner(decorFrom, { kinds: [[fieldMat, 'terrain:concrete:6']] });
 }
 
 function buildStreetsArena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105pz)
   const road = new THREE.MeshStandardMaterial({ color: 0x1f2530, roughness: 0.92 });
   const sidewalk = new THREE.MeshStandardMaterial({ color: 0x8d96a4, roughness: 0.78 });
   const ramp = new THREE.MeshStandardMaterial({ color: 0xb89a3a, roughness: 0.7 });
@@ -19650,6 +19661,14 @@ function buildStreetsArena() {
   // a few units past the corner sign towers (now x=±118 after OUTBOARD).
   // Keep in step with ARENA_BOUNDS.arena2 in shared/src/sim/arena.js.
   addBoundaryIndicator(128 + OUTBOARD, 92, 28);
+  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
+  // offline).") — as Flashpoint is (townstyle.js): the road fine-grained asphalt, the sidewalks and the planters cast slabs, the storefronts walls of blocks,
+  // the ramps, the bridge and the industrial bodies riveted plates, the vendors and the hoardings painted metal, the awnings cloth,
+  // the posts planks; the signs, the screens, the lit windows and the lamps as they were =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[road, 'terrain:sand:2'], [sidewalk, 'concrete'], [planterRim, 'concrete'], [industrialBase, 'concrete'], [rbConcrete, 'concrete'], [rbGrime, 'concrete'],
+    [storefrontA, 'brick'], [storefrontB, 'brick'], [storefrontC, 'brick'], [storefrontD, 'brick'],
+    [ramp, 'steel'], [bridgeDeck, 'steel'], [industrialBody, 'steel'], [vendor, 'paint'], [panelTones[0], 'paint'], [panelTones[1], 'paint'],
+    [stallAwning, 'canvas'], [postMat, 'wood']] });
 }
 
 // ===========================================================================
@@ -19666,52 +19685,13 @@ const RANGE_TARGET_Z = -70;
 const RANGE_TRAVEL = 10;          // slider half-travel around its lane
 
 function buildRangeArena() {
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0xb9c2cf, roughness: 0.9 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: 0x6b7686, roughness: 0.8 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(300, 340), floorMat);
-  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.005;
-  scene.add(floor); arenaDecor.push(floor);
-  addBoundaryIndicator(130, 85, 14);
-  // Distance markings from the firing line: a thin line every 10 units and
-  // BIG painted numbers on the floor every 20 (range-hall style), plus small
-  // side labels on the tens.
-  const mkLabel = (d, big) => {
-    const c = document.createElement('canvas'); c.width = big ? 256 : 128; c.height = big ? 128 : 64;
-    const g = c.getContext('2d');
-    g.fillStyle = big ? '#4a5568' : '#39414f';
-    g.font = 'bold ' + (big ? 96 : 44) + 'px system-ui'; g.textAlign = 'center';
-    g.fillText(String(d), c.width / 2, big ? 96 : 46);
-    return new THREE.Mesh(
-      new THREE.PlaneGeometry(big ? 18 : 6, big ? 9 : 3),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true })
-    );
-  };
-  for (let d = 10; d <= 120; d += 10) {
-    const z = RANGE_TARGET_Z + d;
-    if (z > 80) break;
-    // The 50 and the 100 lines are RED and wide — the landmark distances, visible at a glance. (The 100 since b1105mn, user 2026-11-29:
-    // "make the 100 distance line red"; it is the line the player starts on.)
-    const landmark = d === 50 || d === 100;
-    const lineMat = landmark
-      ? new THREE.MeshStandardMaterial({ color: 0xd43c30, roughness: 0.8 })
-      : stripeMat;
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(256, landmark ? 0.9 : 0.5), lineMat);
-    line.rotation.x = -Math.PI / 2; line.position.set(0, 0.02, z);
-    scene.add(line); arenaDecor.push(line);
-    // BIG number every 10 units, directly ON its line, repeated in front of
-    // EVERY target lane — no counting, no guessing, from any lane.
-    for (const lx of [-100, -40, 70]) {
-      const big = mkLabel(d, true);
-      big.rotation.x = -Math.PI / 2; big.position.set(lx, 0.03, z);
-      scene.add(big); arenaDecor.push(big);
-    }
-  }
-  // Tall lane dividers between the three target stations (real walls —
-  // each lane practices independently).
-  const dividerMat = new THREE.MeshStandardMaterial({ color: 0x8a94a4, roughness: 0.7 });
-  for (const dx of [-80, 0]) {
-    addBlockingBox({ x: dx, y: 15, z: -55, sx: 0.6, sy: 30, sz: 40, material: dividerMat });
-  }
+  // THE SHOOTING RANGE REBUILT (b1105pz; user 2026-12-04: "Including shooting range (an offline only map); you have more freedom than
+  // visuals in map shooting range, let's see how you can revamp this one."): range_look.js lays the floor, its lines and numbers, the
+  // dividers and the edge as they were, and builds the place around them — an earth backstop, walls of blocks that fade, the lanes'
+  // names, the distances on the walls, props at the back, floodlights — and names its materials' kinds for Town's manner.
+  const decorFrom = arenaDecor.length;
+  const look = buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBoundaryIndicator, registerWallFade, targetZ: RANGE_TARGET_Z });
+  drawArenaInTownsManner(decorFrom, look);
 }
 
 const makeRangeCanvas = (w, h) => {
@@ -19887,6 +19867,7 @@ function tickRange(now, dt) {
 // in shared arena.js is exported FROM this builder
 // (__exportArenaCollision('factory2')) — re-export after any geometry change.
 function buildFactory2Arena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105pz)
   const concrete = new THREE.MeshStandardMaterial({ color: 0x6b5844, roughness: 1.0 });             // sun-dried earth
   const floorPaint = new THREE.MeshStandardMaterial({ color: 0x7a6448, roughness: 0.95 });          // dusty road bands
   const stripe = new THREE.MeshStandardMaterial({ color: 0xc98f2f, roughness: 0.75 });              // faded painted edging
@@ -20465,9 +20446,17 @@ function buildFactory2Arena() {
   lowCrate(-44, -6, DECK_Y); lowCrate(44, 6, DECK_Y);   // deck vault clutter
   lowCrate(8, 12, DECK_Y); lowCrate(-8, -12, DECK_Y);   // deck, beside the press
   lowCrate(-112, -44); lowCrate(112, 44);               // side halls
+  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
+  // offline).") — as Flashpoint is (townstyle.js): the sun-dried earth its own faceted earth, the dusty bands and the sand heaps sand, the grass
+  // patches grass; the shanty walls a corrugated sheet, the painted sheet metal and the red-ochre paint painted metal, the crates, the
+  // timber, the scrap lumber and the plank terrace planks, the work deck and the water towers riveted plates =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:earth'], [floorPaint, 'terrain:sand:3'], [sandMat, 'terrain:sand:3'], [grassA, 'terrain:grass'], [grassB, 'terrain:grass'],
+    [machine, 'roof'], [machineAlt, 'paint'], [machineTop, 'paint'], [crate, 'wood'], [crateAlt, 'wood'], [beam, 'wood'], [rackFrame, 'wood'],
+    [deckSteel, 'wood'], [deckTile, 'wood'], [deckPlate, 'steel'], [tankMat, 'steel']] });
 }
 
 function buildFactoryArena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105pz)
   // Big interior hall (260 x 210) with dense industrial cover: workbenches,
   // assembly stations, hydraulic presses, conveyors with crates, storage racks,
   // crate stacks, and steel pillars. Sized for the ~5m-tall mech.
@@ -20799,9 +20788,15 @@ function buildFactoryArena() {
       scene.add(l); arenaDecor.push(l);
     }
   }
+  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
+  // offline).") — as Flashpoint is (townstyle.js): the floor and its painted bands cast slabs, the walls blocks, the machines, the beams and the racks
+  // painted metal, the crates planks, the tanks riveted plates; the lights as they were =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:concrete:4'], [floorPaint, 'terrain:concrete:4'], [wall, 'brick'], [machine, 'paint'], [machineAlt, 'paint'], [machineTop, 'paint'],
+    [beam, 'paint'], [rackFrame, 'paint'], [crate, 'wood'], [crateAlt, 'wood'], [tankMat, 'steel']] });
 }
 
 function buildSquareArena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105pz)
   // Daytime English-square vibe — gothic cathedral with green-roof spires, Big Ben-style
   // clock tower, tiered white-stone fountain, and cream tile plaza. Obstacles scaled so
   // benches, planters, and trees actually serve as cover for the mech's ~5m height.
@@ -21086,9 +21081,15 @@ function buildSquareArena() {
   // garden walls (x=±118, z=±108), so the visible walls remain the outer
   // shell while the invisible wall is what units actually collide with.
   addBoundaryIndicator(116, 106, 28);
+  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
+  // offline).") — as Flashpoint is (townstyle.js): the lawns grass, the plaza's two tiles cast slabs, the paths gravel, the white and cream stone walls
+  // of blocks, the green roofs a sheet, the trunks planks; the water, the windows, the clock and the lamps as they were =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[grass, 'terrain:grass'], [plazaTile, 'terrain:concrete:2'], [plazaTileAlt, 'terrain:concrete:2'], [path, 'terrain:sand:3'],
+    [whiteStone, 'brick'], [creamStone, 'brick'], [greenRoof, 'roof'], [trunk, 'wood']] });
 }
 
 function buildLobbyArena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105pz)
   // Sleek sci-fi lobby — white/silver marble + bright blue accent lighting,
   // glass back wall facing the night city, sleek angular benches with blue cushions,
   // tall structural pillars with glow rings.
@@ -21551,9 +21552,14 @@ function buildLobbyArena() {
     strip.userData.cmdHide = true;
     scene.add(strip); arenaDecor.push(strip);
   }
+  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
+  // offline).") — as Flashpoint is (townstyle.js): the marble floors and stairs cast slabs as big floor tiles, the cushions cloth, the rest the gradient
+  // alone; the glass, the glowing accents, the lights and the water as they were =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[marble, 'terrain:concrete:4'], [marbleDark, 'terrain:concrete:4'], [marbleStair, 'concrete'], [cushion, 'canvas']] });
 }
 
 function buildStationArena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105pz)
   // Large industrial terminal (~270 x 264) with two parallel east-west train
   // tracks down the centre and six staggered freight cars on them (each 35 m
   // long × 8 m tall — full hard cover even for a jumping mech). On either side
@@ -22033,9 +22039,18 @@ function buildStationArena() {
   clockHanger.position.set(0, 25.5, 0);
   clockHanger.userData.cmdHide = true;
   scene.add(clockHanger); arenaDecor.push(clockHanger);
+  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
+  // offline).") — as Flashpoint is (townstyle.js): the floor cast slabs, the ballast gravel, the platforms and their faces cast slabs, their edges, the
+  // pillars, the beams and the tanks riveted plates, the ties, the booths and the crates planks, the cars, the kiosks, the vending rows
+  // and the containers painted metal, the cars' roofs a sheet, the hall's walls blocks; the boards, the screens and the lamps as they were =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[tracksFloor, 'terrain:concrete:4'], [ballast, 'terrain:sand:2'], [platformFloor, 'concrete'], [platformFace, 'concrete'],
+    [platformEdge, 'steel'], [pillarSteel, 'steel'], [beam, 'steel'], [tankMat, 'steel'], [railTie, 'wood'], [booth, 'wood'], [crateA, 'wood'], [crateB, 'wood'],
+    [trainBodyA, 'paint'], [trainBodyB, 'paint'], [kiosk, 'paint'], [vending, 'paint'], [containerA, 'paint'], [containerB, 'paint'],
+    [trainRoof, 'roof'], [hallWall, 'brick']] });
 }
 
 function buildAirportArena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105pz)
   // Bright daylight departure concourse, v2 — FLAT (offline-only until
   // finalized). v1's mezzanines/ramps caused traversal traps and camera
   // occlusion at the map edges, so all elevation is gone. Airport identity now
@@ -22492,13 +22507,39 @@ function buildAirportArena() {
     engine.position.set(px - side * 16, 3.6, zOff + 2);
     scene.add(engine); arenaDecor.push(engine);
   }
+  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
+  // offline).") — as Flashpoint is (townstyle.js): the terminal floor, its strips and the plateau's deck cast slabs as floor tiles, the plateau and the
+  // gates riveted plates, the aircraft painted metal, the seats' cushions cloth, the rest the gradient alone; the glass and the signs
+  // as they were =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[tileMat, 'terrain:concrete:3'], [tileDark, 'terrain:concrete:3'], [plateauTile, 'terrain:concrete:3'], [steelMat, 'steel'], [gateMat, 'steel'],
+    [planeWhite, 'paint'], [planeDark, 'paint'], [cushionMat, 'canvas']] });
 }
 
 // FLASHPOINT IN TOWN'S MANNER (b1105py, townstyle.js): the tile pictures a map built by code is drawn with. The loader and the place
 // they are served from; the names each such map asks for, one file each in client/public/maps/tiles/ — fetched with the match's
 // files (matchLoadBegin) and handed to the map's builder; their graphics card's copies go with its arena (clearArenaDecor).
 const TOWN_TILE_LOAD = { load: (url, done, fail) => _unitTexLoader.load(url, done, undefined, fail), base: `${import.meta.env.BASE_URL}maps/tiles/` };
-const MAP_TILES = { flashpoint: ['concrete', 'brick', 'roof', 'steel', 'paint', 'wood'] };
+// THE SHARED GROUND UNDER A FLOOR OF ITS OWN (b1105pz): a built map whose own floor lies over all 280 × 280 of the shared ground hides
+// the ground and its grid. Nothing of them showed but the grid's lines through the floor far off, and every frame drew a screen of
+// picture under the floor: on the test machine's software drawing Plain Field drew a third fewer frames for its new field until then.
+const MAP_OWN_FLOOR = new Set(['arena1', 'arena2', 'factory', 'factory2', 'square', 'lobby', 'range']);
+const sharedGroundShown = (mapKey) => !GLB_MAPS[mapKey] && !MAP_OWN_FLOOR.has(mapKey);
+const MAP_TILES = {
+  arena1: ['concrete'],
+  arena2: ['sand', 'concrete', 'steel', 'brick', 'paint', 'canvas', 'wood'],
+  factory: ['concrete', 'brick', 'paint', 'wood', 'steel'],
+  factory2: ['earth', 'sand', 'grass', 'roof', 'paint', 'wood', 'steel'],
+  square: ['grass', 'concrete', 'sand', 'brick', 'roof', 'wood'],
+  lobby: ['concrete', 'canvas'],
+  station: ['concrete', 'sand', 'steel', 'wood', 'paint', 'roof', 'brick'],
+  airport: ['concrete', 'steel', 'paint', 'canvas'],
+  range: ['concrete', 'sand', 'earth', 'brick', 'steel', 'wood'],
+  flashpoint: ['concrete', 'brick', 'roof', 'steel', 'paint', 'wood']
+};
+// a map built by code, drawn in Town's manner at its builder's end: the meshes it added from `from` on, its materials named to their
+// kinds (townstyle.js; a material named by nobody takes the gradient alone, or is left as it is when it glows, is seen through or
+// wears a picture of its own), the tiles from MAP_TILES' loader
+function drawArenaInTownsManner(from, opts) { return townStyle(arenaDecor.slice(from), { ...TOWN_TILE_LOAD, ...opts }); }
 
 function buildFlashpointArena() {
   const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105py)
@@ -22883,8 +22924,8 @@ function buildFlashpointArena() {
   // corrugated sheet; the substation, the sheet-metal partitions and the viewing platform riveted plates; the containers painted
   // metal; the crates and the rooms' wall accents planks; the rest the gradient alone; the exit signs and the lamps as they were.
   // Nothing of the collision, the floors or the routes changes, and the server reads none of it. =====
-  townStyle(arenaDecor.slice(decorFrom), {
-    ...TOWN_TILE_LOAD, floorTile: 'concrete', floorM: 6,
+  drawArenaInTownsManner(decorFrom, {
+    floorTile: 'concrete', floorM: 6,
     kinds: [[concreteFloor, 'terrain'], [concreteFloorAlt, 'terrain'], [concreteWall, 'brick'], [corrugated, 'roof'], [corrugatedRust, 'roof'],
       [subStationMat, 'steel'], [platformDeck, 'steel'], [platformEdge, 'steel'], [containerRedMat, 'paint'], [containerBlueMat, 'paint'], [containerRustMat, 'paint'],
       [crateMat, 'wood'], [woodPanel, 'wood'], [exitSign, 'skip'], [lampGlow, 'skip']]

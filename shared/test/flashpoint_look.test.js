@@ -37,14 +37,13 @@ function jpegSize(b) {
   return null;
 }
 
-test('the tiles served are the six the module knows and the map asks for, each a 512 px picture, byte for byte', async () => {
+test('the six tiles Flashpoint asks for, each a 512 px picture, byte for byte', async () => {
   const { TS_TILES } = await fresh('files');
-  const dir = 'client/public/maps/tiles/', files = readdirSync(new URL(dir, ROOT)).sort();
-  assert.deepEqual(files, Object.keys(TILE_FILES).sort(), 'the folder holds these and no other file');
-  assert.deepEqual(Object.keys(TS_TILES).map((k) => k + '.jpg').sort(), files, 'a file for every tile the module knows, and no tile without its file');
+  const dir = 'client/public/maps/tiles/', files = readdirSync(new URL(dir, ROOT));
+  for (const f of Object.keys(TILE_FILES)) { assert.ok(files.includes(f), `${f} is served`); assert.ok(TS_TILES[f.replace('.jpg', '')], `${f} is a tile the module knows`); }
   const main = read('client/src/main.js').toString('utf8');
-  const asked = JSON.parse(main.match(/const MAP_TILES = \{ flashpoint: (\[[^\]]*\]) \};/)[1].replace(/'/g, '"'));
-  assert.deepEqual(asked.map((k) => k + '.jpg').sort(), files, 'Flashpoint asks for every one of them');
+  const asked = JSON.parse(main.match(/\n  flashpoint: (\[[^\]]*\])\n/)[1].replace(/'/g, '"'));
+  assert.deepEqual(asked.map((k) => k + '.jpg').sort(), Object.keys(TILE_FILES).sort(), 'Flashpoint asks for these six');
   let total = 0;
   for (const [f, [n, sha]] of Object.entries(TILE_FILES)) {
     const b = read(dir + f); total += b.length;
@@ -163,7 +162,7 @@ test('the page: Flashpoint\'s builder hands its meshes over, the loading screen 
   const at = main.indexOf('function buildFlashpointArena() {'), end = main.indexOf('\n}\n', at), b = main.slice(at, end);
   assert.ok(at > 0 && end > at);
   assert.match(b, /^function buildFlashpointArena\(\) \{\n  const decorFrom = arenaDecor\.length;/, 'where its meshes begin, first of all');
-  const call = b.indexOf('townStyle(arenaDecor.slice(decorFrom), {'), edge = b.indexOf('addBoundaryIndicator(110, 75, 12);');
+  const call = b.indexOf('drawArenaInTownsManner(decorFrom, {'), edge = b.indexOf('addBoundaryIndicator(110, 75, 12);');
   assert.ok(call > 0 && edge > call, 'the style at its end, before the edge\'s invisible wall');
   assert.ok(b.lastIndexOf('arenaDecor.push(') < call, 'after every mesh it adds');
   const kinds = [...b.slice(call).matchAll(/\[(\w+), '(\w+)'\]/g)].map((m) => [m[1], m[2]]);
@@ -176,10 +175,11 @@ test('the page: Flashpoint\'s builder hands its meshes over, the loading screen 
   assert.match(main, /weights: \{[^}]*tiles: 0\.6 \}/);
   const clear = main.slice(main.indexOf('function clearArenaDecor() {'), main.indexOf('function addBlockingBox('));
   assert.ok(clear.indexOf('townTilesRelease();') > clear.indexOf('while (arenaDecor.length)'), 'given back with the arena, after its materials');
+  assert.match(main, /function drawArenaInTownsManner\(from, opts\) \{ return townStyle\(arenaDecor\.slice\(from\), \{ \.\.\.TOWN_TILE_LOAD, \.\.\.opts \}\); \}/, 'the helper hands the builder\'s meshes to the module with the tiles\' loader');
   assert.match(main, /const TOWN_TILE_LOAD = \{ load: \(url, done, fail\) => _unitTexLoader\.load\(url, done, undefined, fail\), base: `\$\{import\.meta\.env\.BASE_URL\}maps\/tiles\/` \};/);
   // the server and the shared sim: no word of the module or the pictures
   const files = []; const walk = (d) => { for (const f of readdirSync(new URL(d, ROOT))) { const p = d + f; if (statSync(new URL(p, ROOT)).isDirectory()) walk(p + '/'); else if (/\.(js|mjs|json)$/.test(f)) files.push(p); } };
   walk('server/src/'); walk('shared/src/');
   assert.ok(files.length > 10);
-  for (const p of files) { const s = read(p).toString('utf8'); assert.ok(!s.includes('townstyle') && !s.includes('maps/tiles'), `${p}`); }
+  for (const p of files) { const s = read(p).toString('utf8'); assert.ok(!s.includes('townstyle') && !s.includes('range_look') && !s.includes('maps/tiles'), `${p}`); }
 });

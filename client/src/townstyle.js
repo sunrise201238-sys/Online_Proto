@@ -43,7 +43,11 @@ export const TS_TILES = {
   steel:    { m: [3.6, 3.6], minFace: 4.0, quiet: [0.444336, 0.014648], quietLin: 0.896269, mean: 0.894502 },   // riveted plates
   concrete: { m: [4.0, 4.0], minFace: 5.0, quiet: [0.333008, 0.020508], quietLin: 0.887923, mean: 0.89178 },    // cast slabs
   paint:    { m: [3.0, 3.0], minFace: 3.5, quiet: [0.325195, 0.000977], quietLin: 0.921582, mean: 0.92143 },    // painted metal
-  wood:     { m: [1.6, 1.6], minFace: 1.5, quiet: [0.03418, 0.168945],  quietLin: 0.871367, mean: 0.876525 }    // planks
+  wood:     { m: [1.6, 1.6], minFace: 1.5, quiet: [0.03418, 0.168945],  quietLin: 0.871367, mean: 0.876525 },   // planks
+  canvas:   { m: [3.0, 3.0], minFace: 4.0, quiet: [0.268555, 0.000977], quietLin: 0.904661, mean: 0.906465 },   // hanging cloth: soft folds, sewn seams
+  sand:     { m: [2.0, 2.0], minFace: 2.0, quiet: [0.870117, 0.000977], quietLin: 0.938686, mean: 0.939987 },   // grains and a few pebbles
+  grass:    { m: [12, 12],   minFace: 2.0, quiet: [0.809082, 0.034668], quietLin: 0.799103, mean: 0.80185 },    // a ground of grass: soft facets (1024 px)
+  earth:    { m: [12, 12],   minFace: 2.0, quiet: [0.190918, 0.17627],  quietLin: 0.783538, mean: 0.782381 }    // a ground of earth: facets and joints (1024 px)
 };
 
 // ---- colour: sRGB and OKLab / OKLCH (Björn Ottosson's), as the tool's
@@ -118,14 +122,36 @@ export function townTilesReady(names) { return names.every((n) => !!TILES[n]?.te
 // the tiles' copies on the graphics card given back; the pictures kept, and sent again by the next frame that draws them
 export function townTilesRelease() { for (const t of Object.values(TILES)) t.tex?.dispose(); }
 
+// a face's own plane, for laying a picture on it: the distances across it (level) and down it (plumb, or down its slope), in arena units
+function layAcrossDown(x, y, z, nx, ny, nz) {
+  if (Math.abs(ny) > 0.96) return [x, z];                                   // (a level face: the map's x and z)
+  const l = Math.hypot(nz, nx) || 1, ax = nz / l, az = -nx / l, across = x * ax + z * az;
+  if (Math.abs(ny) < 0.05) return [across, -y];                              // (an upright face: courses run level from wall to wall)
+  const bx = ny * az, by = nz * ax - nx * az, bz = -ny * ax; return [across, -(x * bx + y * by + z * bz)];   // (a sloped face: down its slope)
+}
+
 const lookOf = (mt) => [mt.color?.getHex?.('srgb'), mt.roughness, mt.metalness, mt.emissive?.getHex?.('srgb') ?? 0].join('/');
 
 // THE STYLE, applied to a map's meshes as they were built. Returns a few numbers for a check.
 export function townStyle(meshes, opts) {
   const byMat = new Map(), byLook = new Map();
   for (const [mt, kind] of opts.kinds ?? []) { byMat.set(mt, kind); byLook.set(lookOf(mt), kind); }
-  const kindOf = (mt) => byMat.get(mt) ?? byLook.get(lookOf(mt)) ?? 'plain';
+  // (a material named by nobody is drawn with the gradient alone — unless it is not a lit standard material, wears a picture of its own
+  //  (a sign's lettering, a pad's ring), glows, or is seen through (a glass, water): those are left as they are. A piece that fades is
+  //  made see-through by the fade itself (registerWallFade), so its own word is asked: `fadeBox.ownTransparent`.)
+  const kindOf = (mt, mesh) => {
+    const k = byMat.get(mt) ?? byLook.get(lookOf(mt)); if (k) return k;
+    const seeThrough = (mesh.userData?.fadeBox ? mesh.userData.fadeBox.ownTransparent : mt.transparent) || mt.opacity < 1;
+    const glows = (mt.emissive?.getHex?.() ?? 0) !== 0 && (mt.emissiveIntensity ?? 1) > 0;
+    return !mt.isMeshStandardMaterial || mt.map || glows || seeThrough ? 'skip' : 'plain';
+  };
   const floorTile = opts.floorTile ?? 'concrete', floorM = opts.floorM ?? TS_TILES[floorTile].m[0];
+  // a floor's kind: 'terrain' (the map's floorTile at floorM), 'terrain:<tile>' (that tile at its own size) or 'terrain:<tile>:<metres>'
+  const terrainOf = (kind) => {
+    if (kind === 'terrain') return { tile: floorTile, m: floorM };
+    if (!kind.startsWith('terrain:')) return null;
+    const [, tile, m] = kind.split(':'); return { tile, m: m ? Number(m) : TS_TILES[tile].m[0] };
+  };
   const ramps = new Map();   // a material's base colour (sRGB hex) -> its toned strip
   const rampOf = (hex) => { let r = ramps.get(hex); if (!r) { r = tsRamp(tsRetone(hexRgb(hex))); ramps.set(hex, r); } return r; };
   const mats = new Map();   // material -> { kind, base }
@@ -134,7 +160,7 @@ export function townStyle(meshes, opts) {
   for (const mesh of meshes) {
     const mt = mesh.material, geo = mesh.geometry;
     if (!mt || Array.isArray(mt) || !geo?.attributes?.position || !mesh.visible) continue;
-    const kind = kindOf(mt); if (kind === 'skip') continue;
+    const kind = kindOf(mt, mesh); if (kind === 'skip') continue;
     if (!mats.has(mt)) mats.set(mt, { kind, base: mt.color.getHex('srgb') });
     const base = mats.get(mt).base;
     mesh.updateMatrixWorld(true); e.set(mesh.matrixWorld.elements);
@@ -150,8 +176,12 @@ export function townStyle(meshes, opts) {
     }
     count.meshes += 1; count.corners += n;
     const uv = geo.attributes.uv; if (!uv) continue;
-    if (kind === 'terrain') {   // a floor: the tile laid level, under the material's own tint; no gradient
-      for (let i = 0; i < n; i += 1) uv.setXY(i, wp[i * 3] / (floorM * UNIT), wp[i * 3 + 2] / (floorM * UNIT));
+    const ground = terrainOf(kind);
+    if (ground) {   // a floor: its tile laid level (a box's sides by their own planes), under the material's own tint; no gradient
+      for (let i = 0; i < n; i += 1) {
+        const [a, d] = layAcrossDown(wp[i * 3], wp[i * 3 + 1], wp[i * 3 + 2], wn[i * 3], wn[i * 3 + 1], wn[i * 3 + 2]);
+        uv.setXY(i, a / (ground.m * UNIT), d / (ground.m * UNIT));
+      }
       uv.needsUpdate = true; count.terrain += 1; continue;
     }
     const T = TS_TILES[kind] ?? null, quietLin = T ? T.quietLin : 1;
@@ -181,13 +211,7 @@ export function townStyle(meshes, opts) {
       col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
       const area = faceArea(i);
       if (T && (area >= T.minFace || (meshWears && Math.abs(ny) < 0.05 && area >= 0.5))) {   // laid by the face's own plane: level across it, plumb down it
-        const x = wp[i * 3], z = wp[i * 3 + 2], flat = Math.abs(ny) > 0.96;
-        let ax = 1, az = 0; if (!flat) { const l = Math.hypot(nz, nx) || 1; ax = nz / l; az = -nx / l; }
-        const across = x * ax + z * az;
-        let down;
-        if (flat) down = z;                                                    // (a level face: the map's x and z)
-        else if (Math.abs(ny) < 0.05) down = -y;                               // (an upright face: courses run level from wall to wall)
-        else { const bx = ny * az, by = nz * ax - nx * az, bz = -ny * ax; down = -(x * bx + y * by + z * bz); }   // (a sloped face: down its slope)
+        const [across, down] = layAcrossDown(wp[i * 3], y, wp[i * 3 + 2], nx, ny, nz);
         uv.setXY(i, across / (T.m[0] * UNIT), down / (T.m[1] * UNIT)); count.patterned += 1;
       } else { uv.setXY(i, T ? T.quiet[0] : 0.5, T ? T.quiet[1] : 0.5); count.plainFaces += 1; }
     }
@@ -197,10 +221,11 @@ export function townStyle(meshes, opts) {
   // reads at its quiet place, so nothing changes in brightness when it comes)
   for (const [mt, { kind, base }] of mats) {
     mt.metalness = 0; mt.roughness = ROUGHNESS;
-    if (kind === 'terrain') {
-      const lin = tsRetone(hexRgb(base)).map(toLin); const T = TS_TILES[floorTile];
+    const ground = terrainOf(kind);
+    if (ground) {
+      const lin = tsRetone(hexRgb(base)).map(toLin); const T = TS_TILES[ground.tile];
       mt.color.setRGB(lin[0], lin[1], lin[2]); mt.needsUpdate = true;
-      tile(floorTile, opts, (tex) => { if (!tex) return; mt.map = tex; mt.color.setRGB(lin[0] / T.mean, lin[1] / T.mean, lin[2] / T.mean); mt.needsUpdate = true; });
+      tile(ground.tile, opts, (tex) => { if (!tex) return; mt.map = tex; mt.color.setRGB(lin[0] / T.mean, lin[1] / T.mean, lin[2] / T.mean); mt.needsUpdate = true; });
       continue;
     }
     mt.vertexColors = true; const T = TS_TILES[kind];
