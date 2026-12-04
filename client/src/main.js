@@ -9,6 +9,7 @@ import { createConnection } from './online/connection.js';
 import { sfxBoot, sfxPlay, sfxStop, sfxState, sfxPlaceMake, sfxPlaceSet, sfxMeter, bgmPlace, bgmWarm, bgmSetOn, bgmIsOn, bgmState } from './sfx.js';   // (THE GAME'S SOUNDS AND ITS MUSIC, b1105hk)
 import { SFX_UNITS, SFX_SHELL_LEAD_MS, BGM_TRACKS } from './sfx_data.js';   // (what plays and how loud: written by the listening site's own tool)
 import { skillsSetup, skillsTick, skillTakenMul, skillButtonHtml, skillsPrebuild } from './skills.js';   // THE SKILL (b1105od: its looks, its buttons, its offline runs; the rules are the shared skill.js)
+import { townStyle, townTilesLoad, townTilesReady, townTilesRelease } from './townstyle.js';   // (FLASHPOINT IN TOWN'S MANNER, b1105py: a map built by code drawn as Town is, and its tile pictures)
 import {
   tickMatch as simTickMatch,
   emptyInput as simEmptyInput,
@@ -8694,7 +8695,7 @@ const LOADING = {
   inMs: 140,          // … over this long (there too)
   minMs: 450,         // and, once it has begun to show, stays this long at the least (offline)
   preBar: 0.9,        // the bar's place when every file is in; the rest is the set-up and the first frame
-  weights: { data: 2, model: 10, nav: 1, unit: 5, clip: 0.4, art: 0.3 },
+  weights: { data: 2, model: 10, nav: 1, unit: 5, clip: 0.4, art: 0.3, tiles: 0.6 },
 };
 let matchStartWait = 0;            // the start now waiting (a token: a later start, or the lobby, voids it)
 let matchCoverUp = false;          // the loading screen is on the screen
@@ -8795,6 +8796,10 @@ function matchLoadBegin(spec) {
     add(W.model, new Promise((res) => loadMapModel(cfg.file, res, res)), () => !!_mapModelCache[cfg.file] || !!_mapModelFailed[cfg.file], { prog: () => _mapModelProgress[cfg.file] ?? 0 });
     if (spec.nav) add(W.nav, warmNavData(spec.mapKey), () => { const r = _navData[spec.mapKey]; return !!r && (!!r.bytes || r.failed); });
   }
+  // (a map built by code and drawn in Town's manner, b1105py: its tile pictures, in hand when its builder runs — so the match's warm
+  //  frame compiles their shader and sends them to the graphics card under the screen, and the round map's picture shows them)
+  const tiles = MAP_TILES[spec.mapKey];
+  if (tiles) add(W.tiles, townTilesLoad(tiles, TOWN_TILE_LOAD), () => townTilesReady(tiles));
   let modelled = false;
   for (const k of spec.units) {
     const u = UNIT_DATA[k];
@@ -9581,7 +9586,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105pw 12-04';
+const CLIENT_BUILD_TAG = 'b1105py 12-04';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -15379,6 +15384,7 @@ function clearArenaDecor() {
       else obj.material.dispose();
     }
   }
+  townTilesRelease();   // (b1105py: the tile pictures' copies on the graphics card go with the arena, as ONE MAP IN HAND lets a map go; the pictures stay in hand, and the next warm frame that draws them sends them again)
   arenaObstacles.length = 0;
   arenaSurfaces.length = 0;
   arenaLadders.length = 0;
@@ -22488,7 +22494,14 @@ function buildAirportArena() {
   }
 }
 
+// FLASHPOINT IN TOWN'S MANNER (b1105py, townstyle.js): the tile pictures a map built by code is drawn with. The loader and the place
+// they are served from; the names each such map asks for, one file each in client/public/maps/tiles/ — fetched with the match's
+// files (matchLoadBegin) and handed to the map's builder; their graphics card's copies go with its arena (clearArenaDecor).
+const TOWN_TILE_LOAD = { load: (url, done, fail) => _unitTexLoader.load(url, done, undefined, fail), base: `${import.meta.env.BASE_URL}maps/tiles/` };
+const MAP_TILES = { flashpoint: ['concrete', 'brick', 'roof', 'steel', 'paint', 'wood'] };
+
 function buildFlashpointArena() {
+  const decorFrom = arenaDecor.length;   // (the meshes this builder adds: drawn in Town's manner at its end, b1105py)
   // Industrial CQB arena (~220 × 150) — a tighter, well-lit concrete hall
   // divided into rooms by partition walls, corrugated-metal panels, and
   // wood paneling. Two diagonal spawns (B-1 NE / B-2 SW) each in a partial
@@ -22861,6 +22874,20 @@ function buildFlashpointArena() {
     light.position.set(lx, 35.25, lz);
     light.userData.cmdHide = true;
     scene.add(light); arenaDecor.push(light);
+  });
+
+  // ===== DRAWN IN TOWN'S MANNER (b1105px on PT, b1105py; user 2026-12-04: "Do the visual texturing to map Flashpoint. PT first.",
+  // then "Yes, update Flashpoint to 1.0.3 (online and offline).") — every mesh above, as townstyle.js says: Town's tones as a
+  // gradient in the corners, a tile picture for each kind on its large faces, the floor and the walkway band cast slabs a tile
+  // every 6 m; no metal, Camp's roughness. Who wears what: the partition walls blocks; the spawn rooms' walls and the lintels a
+  // corrugated sheet; the substation, the sheet-metal partitions and the viewing platform riveted plates; the containers painted
+  // metal; the crates and the rooms' wall accents planks; the rest the gradient alone; the exit signs and the lamps as they were.
+  // Nothing of the collision, the floors or the routes changes, and the server reads none of it. =====
+  townStyle(arenaDecor.slice(decorFrom), {
+    ...TOWN_TILE_LOAD, floorTile: 'concrete', floorM: 6,
+    kinds: [[concreteFloor, 'terrain'], [concreteFloorAlt, 'terrain'], [concreteWall, 'brick'], [corrugated, 'roof'], [corrugatedRust, 'roof'],
+      [subStationMat, 'steel'], [platformDeck, 'steel'], [platformEdge, 'steel'], [containerRedMat, 'paint'], [containerBlueMat, 'paint'], [containerRustMat, 'paint'],
+      [crateMat, 'wood'], [woodPanel, 'wood'], [exitSign, 'skip'], [lampGlow, 'skip']]
   });
 
   // ===== Play-area edge: invisible perimeter wall + red floor stripe =====
