@@ -858,6 +858,8 @@ export const MAP_DATA = {
   airport: { id: 'airport', name: 'Airport' },
   // Cut from the Invasion Map glTF (2026-10-18, README: Maps): the town block.
   town: { id: 'town', name: 'Town' },
+  // Built from the Military Forest scene (ithappy, 2026-12-03, README: Maps): its close-quarters training yard — house shells of bare wall panels with open doors and windows, sandbags, barrels, crates and pallets on flat ground, 104 by 76 m.
+  cqb: { id: 'cqb', name: 'CQB' },
   // Cut from the Downtown Echo glTF (miniroyale.io, 2026-10-31, README: Maps): a neon city block — a main street and a cross street in a T, the back lots behind the shops, towers over every block.
   neon: { id: 'neon', name: 'Neon' },   // (no boost scale, the default 1: it had District's and Compound's 5 from 2026-11-01 until 2026-11-03, user: "remove the 5 times boost feature in Blockade")
   // Cut from the cs_compound glTF (2026-10-24, README: Maps): a fenced compound in a field — the yard with its buildings, the road through it, the loading strip to the west; the sheds and grass beyond the fences stand as background.

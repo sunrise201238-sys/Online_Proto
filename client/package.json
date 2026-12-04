@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../shared/tools/assets/asset_lock.mjs unlock",
     "dev": "vite",
+    "prebuild": "node ../shared/tools/assets/asset_lock.mjs unlock",
     "build": "vite build",
     "preview": "vite preview"
   },

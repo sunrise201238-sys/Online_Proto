@@ -39,6 +39,7 @@ const MAP_BOUNDARY = {
   flashpoint: { halfX: 110, halfZ:  75 },
   airport:    { halfX: 138, halfZ: 112 },
   town:       { halfX: 270, halfZ: 200 },   // Invasion Map, the town block (135 x 100 m at 4 units per metre)
+  cqb:        { halfX: 207.9, halfZ: 151.4 },   // the Military Forest scene's close-quarters yard (104 x 76 m at 4 units per metre; 1.5513 m per model unit, the user's pick with the map scale test, 2026-12-03)
   spacecraft: { halfX: 240, halfZ: 140, ceil: 5.2 },   // The Skeld (Among Us), the whole ship (118 x 69 m at 4 units per metre, 14 m per model unit)
   dust:       { halfX: 227.6, halfZ: 355.6 },   // Dust2-short, the middle of the map — the site, the pit, the yards (114 x 178 m at 4 units per metre, 142.23 m per model unit)
   warehouse:  { halfX: 76, halfZ: 124 },   // Map 79 (Void): the container cluster and its copy turned 180°, set end to end (38 x 62 m at 4 units per metre, 1 m per model unit; the plain beyond the red edge)
@@ -10466,6 +10467,10 @@ const ARENA_SPAWNS = {
   // team 1 (p1) at the yard's north-east corner, team 2 (p2) at the south-west corner; a 2v2 mate beside its own home as before (mateSpawnFor asks the home, not the slot).
   warehouse: { p1: { x: 58, y: GROUND_BASE_Y, z: -102 }, p2: { x: -58, y: GROUND_BASE_Y, z: 102 },
     more: [{ x: 18, y: GROUND_BASE_Y, z: -81 }, { x: -46, y: GROUND_BASE_Y, z: -46 }, { x: 34, y: GROUND_BASE_Y, z: -43 }, { x: -28, y: GROUND_BASE_Y, z: -6 }, { x: 26, y: GROUND_BASE_Y, z: 3 }, { x: -36, y: GROUND_BASE_Y, z: 41 }, { x: 44, y: GROUND_BASE_Y, z: 42 }, { x: -20, y: GROUND_BASE_Y, z: 76 }] },
+  // CQB: the homes at the yard's east and west ends, team 1 (p1) at the EAST one, team 2 (p2) at the west (user 2026-12-03, with the map of the two homes and the bots'
+  // results from each: "swap the team1 and team2 spawn sites." — of 2,400 duels played from both homes in turn the east home's side won 53.3%, of 2,000 2v2 matches 51.8%: the
+  // east home walks 51 m to the yard's middle, the west one 64 m around the walled houses before it); a 2v2 mate beside its own home (mateSpawnFor asks the home, not the slot).
+  cqb: { p1: { x: 187.4, y: GROUND_BASE_Y, z: 15.5 }, p2: { x: -191.1, y: GROUND_BASE_Y, z: -12.4 } },
   // Compound: the homes in the north shed (p1) and the south yard (p2), and the user's eight more places (the marked plan, 2026-10-24):
   // the north-west yard by the parked cars, the yard north of the big building's tank, the north-east road, the yard road north of the
   // big building, the loading strip at the road's west gate and its south half, the yard east of the big building, the south yard east of
@@ -10632,7 +10637,8 @@ function markFloorTops(arena) {
 //   town, by hand: by hand, the user 2026-11-04 (b1104i): six street cars and vans as the deck car — a body box to the bonnet's height and a cabin box over the roof's span, from the street, in place of their 70 boxes, 66 floors and 16 slopes (shared/tools/maps/data_boxes.mjs, the six commands in its README; README: Town); a regeneration must do it again
 //   town, by hand: by hand, the user 2026-11-04 (b1104i): the underground ramp by Building 11 — its two side kerbs down to the street (-0.2) with the six floors on them, its two side walls' tops down to -2.2, so a unit walks off the street onto the slope and one on the slope is still held (tools README: Town's underground ramp); a regeneration must do it again
 //   spacecraft: 3329 boxes and 1780 floors from restored: the data of 2026-10-24 before the kerb rule by shared/tools/glb_collision.mjs: crop x 62 z -35 (metres) at the origin, 4 units per metre, the street at y 0.
-export const FILE_DATA_MAPS = ['hospital', 'district', 'compound', 'warehouse', 'dust', 'town', 'spacecraft', 'neon'];
+//   cqb: 1023 boxes and 590 floors from the Military Forest scene's own objects (2026-12-03, b1105pd to b1105pg on PT, docs/history/1.0.2.md): one box a wall panel, a thing, a barrel, a layer of a sandbag wall; a lid on every thing and window sill, a pad between a thing and the wall it stands against. Its generator read the pack's Blender file and is outside the repository, as that file is.
+export const FILE_DATA_MAPS = ['hospital', 'district', 'compound', 'warehouse', 'dust', 'town', 'spacecraft', 'neon', 'cqb'];
 export const generatedDataFile = (mapKey) => `maps/${mapKey}_data.json`;
 export function hasGeneratedData(mapKey) { return !!GENERATED_ARENA_COLLISION_DATA[mapKey]; }
 export function registerGeneratedData(mapKey, data) {

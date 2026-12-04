@@ -23,3 +23,7 @@ services:
       # value is baked into the static build at compile time (Vite env).
       - key: VITE_SERVER_URL
         value: https://gvg-server.onrender.com
+      # The key that unlocks the bought models (client/locked, shared/tools/assets/asset_lock.mjs): 64 hex characters,
+      # entered in the Render dashboard and kept out of the repository. Without it the build fails on Render.
+      - key: ASSET_KEY
+        sync: false

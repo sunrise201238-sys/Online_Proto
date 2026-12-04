@@ -278,6 +278,10 @@ function startMatchFor(lobby) {
     for (const s of slots) rosters[s] = rosterForSlot(lobby, s, occupied);
   }
 
+  // The map's data and grid are read BEFORE the match is made (b1105pi): a modelled map's collision data is a file since 2026-10-29, and
+  // createMatchState asks for the arena — a match started on such a map before the boot pass had reached it threw there and took the
+  // server down (found with CQB, the eleventh map of the pass; the same on Neon in the build before). A no-op after the boot warm-up.
+  warmMap(mapKey);
   lobby.match = createMatchState({
     mapKey,
     mode: lobby.mode,
@@ -292,9 +296,7 @@ function startMatchFor(lobby) {
   // match:start; server and client sample every round's direction from it
   // (see the shared spawnProjectiles). Never in a snapshot.
   lobby.match.shotSeed = (Math.random() * 4294967296) >>> 0;
-  // The map's nav grid is built now (a no-op after the boot warm-up), not
-  // at the first bot search — in Sudden Death that was the hold's release.
-  warmMap(mapKey);
+  // (the map's nav grid is built by the warmMap above — not at the first bot search: in Sudden Death that was the hold's release)
   // SUDDEN DEATH (owner 2026-10-07): every fighter starts at 1 HP (the HP
   // bars hide client-side; the shared sim's damage path is unchanged — the
   // first landed round ends the unit), and the bot-filled slots run the SD

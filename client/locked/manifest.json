@@ -1,0 +1,10 @@
+{
+  "files": [
+    {
+      "served": "maps/cqb.glb",
+      "locked": "cqb.glb.lock",
+      "bytes": 4077168,
+      "sha256": "b6c2f66ef3811f96101bcfbe5a752c43339eeec80539767e03bf799bd07f09f4"
+    }
+  ]
+}
