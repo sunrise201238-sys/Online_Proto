@@ -5,7 +5,7 @@
 // jump-on-able.", in the lorry on the north road "the unit overlaps with the vehicle." — is held here by the sim's own rules.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createMatchState, tickMatch, emptyInput, getArena, getArenaBounds, mateSpawnFor, MAP_DATA, FILE_DATA_MAPS, botHasLineOfSight } from '../src/sim/index.js';
 import { registerNavGridData } from '../src/sim/ai.js';
@@ -18,6 +18,8 @@ const U = 4 * 1.5513282159785162;                                     // arena u
 const CX = 137.15, CY = 96.75;                                        // the scene's point at the arena's middle (the scene's y runs north, the arena's z south)
 const ux = (x) => (x - CX) * U, uz = (y) => -(y - CY) * U, sx = (x) => x / U + CX, sy = (z) => CY - z / U;
 const PUBLIC = fileURLToPath(new URL('../../client/public/', import.meta.url));
+const MODEL = PUBLIC + 'maps/camp.glb';                                 // (unlocked from client/locked by the client's build: there only with the ASSET_KEY)
+const MAIN = fileURLToPath(new URL('../../client/src/main.js', import.meta.url));
 
 // a body put at a place of the scene (metres) and walked a heading for some ticks, jumping every `jumpEvery` ticks if asked
 function walk(unit, x, y, dx, dy, ticks, jumpEvery = 0) {
@@ -83,4 +85,19 @@ test('Camp: the lorry on the north road is solid — the place the user stood in
   await import('../tools/maps/arena_files.mjs');
   const a = getArena('camp'); assert.equal(unitOverlapsObstacle(ux(141.71), G, uz(151.91), a.obstacles), true);
   const r = walk('unit1', 137.2, 148.2, 0.65, 0.76, 420); assert.ok(r.top === 0 && Math.hypot(r.x - 137.2, r.y - 148.2) < 0.6, `a walk at its side stops there (ends at ${r.x.toFixed(2)}, ${r.y.toFixed(2)})`);
+});
+
+test("Camp: the retextured model is the same objects under the names the page's row uses, and the same triangles", { skip: !existsSync(MODEL) && 'the model is locked here (no ASSET_KEY)' }, () => {
+  // (b1105pp: the model wears Town's manner — tones in its corners, a tile picture a kind of thing, a tile for grass and one for earth.
+  //  The page's row fades its objects by name and hides `far` in the command view, so the names must be the model's; no triangle was
+  //  added or dropped by the retexturing)
+  const b = readFileSync(MODEL); assert.equal(b.toString('latin1', 0, 4), 'glTF'); const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  const names = j.nodes.filter((n) => n.mesh != null).map((n) => n.name); assert.equal(names.length, 52); assert.equal(new Set(names).size, 52);
+  const main = readFileSync(MAIN, 'utf8'); const row = main.slice(main.indexOf("  camp: { file: 'maps/camp'")).split('\n')[0];
+  const listed = (key) => JSON.parse(row.match(new RegExp(key + ": (\\[[^\\]]*\\])"))[1].replace(/'/g, '"'));
+  for (const n of [...listed('neverFade'), ...listed('roof')]) assert.ok(names.includes(n), `the row names ${n}`);
+  const mats = j.materials.map((m) => m.name); for (const m of ['ground_grass', 'ground_light', 'ground_earth', 'pat_brick', 'pat_roof', 'pat_canvas', 'pat_steel', 'pat_mesh', 'pat_concrete']) assert.ok(mats.includes(m), m);
+  let tris = 0; for (const m of j.meshes) for (const p of m.primitives) { tris += j.accessors[p.indices].count / 3; assert.ok(p.attributes.TEXCOORD_0 != null && p.attributes.NORMAL != null); }
+  assert.equal(tris, 164512);
+  for (const m of j.meshes) for (const p of m.primitives) if (p.attributes.COLOR_0 != null) assert.equal(j.accessors[p.attributes.COLOR_0].normalized, true, 'a corner\'s colour is a fraction (bytes read as whole numbers painted the helicopter white, b1105pk)');
 });

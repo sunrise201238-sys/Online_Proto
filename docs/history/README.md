@@ -13,8 +13,8 @@ A new build adds its entry at the end of its version's file and its line to the 
 | [9.9](9.9.md) | b1105jv to b1105li | 2026-11-22 to 2026-11-26 | 28 | 131 KiB |
 | [1.0.0](1.0.0.md) | b1105lo to b1105mn | 2026-11-27 to 2026-11-29 | 16 | 51 KiB |
 | [1.0.1](1.0.1.md) | b1105mo to b1105nb | 2026-11-29 to 2026-11-30 | 12 | 44 KiB |
-| [1.0.2](1.0.2.md) | b1105od to b1105po | 2026-12-01 to 2026-12-04 | 39 | 110 KiB |
-| [The modelled maps](maps.md) | — | 2026-10-18 on | the making of each map and its later fixes, from the README's *Maps* chapter | 101 KiB |
+| [1.0.2](1.0.2.md) | b1105od to b1105pp | 2026-12-01 to 2026-12-04 | 40 | 112 KiB |
+| [The modelled maps](maps.md) | — | 2026-10-18 on | the making of each map and its later fixes, from the README's *Maps* chapter | 103 KiB |
 
 The history before b1105l (2026-11-05) was never kept as entries: it stands in the README's chapters, in their "until …" notes, and in `PLAN.md` and `DIORAMA_PLAN.md`.
 
@@ -358,3 +358,4 @@ The history before b1105l (2026-11-05) was never kept as entries: it stands in t
 - `b1105pm` · 2026-12-04 · Camp in the game, online and offline; its bought model in the repository only locked
 - `b1105pn` · 2026-12-04 · Camp's model retextured in Town's manner: a sample, on PT alone
 - `b1105po` · 2026-12-04 · Camp's sample on PT: a pattern of its own for each kind of thing
+- `b1105pp` · 2026-12-04 · Camp in the game wears Town's manner: its tones, a pattern for each kind of thing, a tiled plain
