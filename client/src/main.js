@@ -67,6 +67,7 @@ import { BOT_SD, botBodyRules } from '@gvg/shared/src/sim/ai.js';
 import { nbBrainTick, botHasLineOfSight, resetBotHideFields, BOT_TARGET_BLOCKED_PENALTY, BOT_TARGET_SWITCH_MARGIN } from '@gvg/shared/src/sim/nbrain.js';
 import { coverDistanceAt, deserializeNavGrid, navDataSignature, navDataFile } from '@gvg/shared/src/sim/navgrid.js';
 import { endVerdict } from '@gvg/shared/src/sim/rematch.js';   // (THE END OF A MATCH ONLINE, b1105is: what the room is about to do, for the end page's note)
+import { planHold, holdLegs } from '@gvg/shared/src/sim/hold.js';   // (THE HOLD WALKS WHERE IT CAN, b1105pv: the plan of a move order's hold and its step — the shared driver's own, command.js)
 import { boxHoldsAt } from '@gvg/shared/src/sim/physics.js';   // (the one hold window, the shared sim's: a box whose top is a floor lets a body within a step of that top come, so the ground rule steps it up — this file's mirror lacked that clause, and offline a body was pushed off a chair row's side before it could step on; user 2026-10-29)
 
 const app = document.getElementById('app');
@@ -9580,7 +9581,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105pu 12-04';
+const CLIENT_BUILD_TAG = 'b1105pv 12-04';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -17315,6 +17316,7 @@ function applyMoveOrder(m, now) {
       if (!mv.anchorUntil) mv.anchorUntil = now + DIORAMA_VIEW.anchorMs;
       mv.wallTicks = 0;
       mv.lastAX = null;
+      mv.hold = undefined;   // (hold.js, b1105pv: the hold is planned on its first frame)
       return;
     }
     const grounded = m.grounded && !m.state.airborne;
@@ -17436,6 +17438,7 @@ function applyMoveOrder(m, now) {
     // shared tickCommandDriver; anchorUntil is preserved across the trip.
     if (d > CMD_ANCHOR_LEASH) {
       if (mv.reflexHeld || now >= (mv.replanAt ?? 0)) {
+        if (mv.reflexHeld) mv.hold = undefined;   // (hold.js: a reflex left the unit beyond the leash — should no route lead back, the hold is planned anew from there)
         mv.reflexHeld = false;
         mv.replanAt = now + CMD_REPLAN_MS;
         const fresh = computeOrderPath(m, mv.x, mv.z, mv.y, mv.noLadder);
@@ -17445,6 +17448,7 @@ function applyMoveOrder(m, now) {
           mv.phase = 'travel';
           mv.wallTicks = 0;
           mv.lastAX = null;
+          mv.hold = undefined;
           return;
         }
       }
@@ -17455,6 +17459,20 @@ function applyMoveOrder(m, now) {
       mv.reflexHeld = false;
       mv.wallTicks = 0;
       mv.lastAX = null;
+      mv.hold = undefined;   // (hold.js: planned anew from where the reflex left the unit)
+    }
+    // THE HOLD WALKS WHERE IT CAN (hold.js, b1105pv; user 2026-12-04: "units flickering heavily without fluent movement when
+    // their assigned area is cropped by objects", "i don't want standing still."): as the shared driver (command.js
+    // tickCommandDriver) — the hold is planned on the route grid when it begins and walked by the plan: the arc of the ring the
+    // unit can walk, turned round at its ends, or the longest walk the area holds; nothing stands, and nothing shakes. With no
+    // grid (none yet, or none for the map) there is no plan, and the hold is walked as it always was, below.
+    if (mv.hold === undefined) mv.hold = ensureOfflineNavGrid() ? planHold(offlineNavGrid, pos.x, pos.z, groundHeightAt(pos.x, pos.z, pos.y - GROUND_BASE_Y), mv) : null;
+    if (mv.hold) {
+      const step = speed * 0.85;
+      const legs = holdLegs(offlineNavGrid, mv.hold, mv, pos.x, pos.z, now, step, () => groundHeightAt(pos.x, pos.z, pos.y - GROUND_BASE_Y));
+      m.body.velocity.x = legs.x * step * legs.slow;
+      m.body.velocity.z = legs.z * step * legs.slow;
+      return;
     }
     // WALL FLIP (owner 2026-08-22 — Engage's wedge reverse, ported to the
     // anchor orbit): two consecutive driver frames commanding the orbit yet

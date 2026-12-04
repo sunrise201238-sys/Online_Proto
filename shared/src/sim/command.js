@@ -11,7 +11,9 @@
 //                 segments (arm at CMD_TRAVEL_DASH_ARM, spend down to the
 //                 CMD_TRAVEL_BOOST_FLOOR reserve, walk until re-armed),
 //                 then hold an Engage-style orbit on the CMD_RADIUS ring
-//                 for CMD_ANCHOR_MS before autonomy resumes.
+//                 for CMD_ANCHOR_MS before autonomy resumes — from b1105pv
+//                 by a plan made on the route grid, on the part of the
+//                 ring (or of the area) the unit can walk (hold.js).
 //   HIDE STANCE — (owner 2026-09-26) cmd.hide: the Hide stance. While it
 //                 stands, tickBot's HIDE block owns the legs (break every
 //                 enemy's line of sight, pace the cover, slip away from a
@@ -69,6 +71,7 @@ import { navGridFor } from './ai.js';
 import { inheritMomentum } from './movement.js';
 import { tryStartJump } from './actions.js';
 import { setTactic } from './tactic.js';
+import { planHold, holdLegs } from './hold.js';   // (THE HOLD WALKS WHERE IT CAN, b1105pv)
 
 function commandsFor(matchState, slot) {
   if (matchState.commands == null) matchState.commands = {};
@@ -279,6 +282,7 @@ export function tickCommandDriver(matchState, slot, now) {
       if (!mv.anchorUntil) mv.anchorUntil = now + CMD_ANCHOR_MS;
       mv.wallTicks = 0;
       mv.lastAX = null;
+      mv.hold = undefined;   // (hold.js, b1105pv: the hold is planned on its first tick)
       return;
     }
     const grounded = f.grounded && !f.airborne;
@@ -407,6 +411,7 @@ export function tickCommandDriver(matchState, slot, now) {
     // retries. anchorUntil is preserved — arrival resumes the remainder.
     if (d > CMD_ANCHOR_LEASH) {
       if (mv.reflexHeld || now >= (mv.replanAt ?? 0)) {
+        if (mv.reflexHeld) mv.hold = undefined;   // (hold.js: a reflex left the unit beyond the leash — should no route lead back, the hold is planned anew from there)
         mv.reflexHeld = false;
         mv.replanAt = now + CMD_REPLAN_MS;
         const fresh = computeCommandPath(matchState, f, mv.x, mv.z, mv.y, mv.noLadder);
@@ -416,6 +421,7 @@ export function tickCommandDriver(matchState, slot, now) {
           mv.phase = 'travel';
           mv.wallTicks = 0;
           mv.lastAX = null;
+          mv.hold = undefined;
           return;
         }
       }
@@ -426,6 +432,27 @@ export function tickCommandDriver(matchState, slot, now) {
       mv.reflexHeld = false;
       mv.wallTicks = 0;
       mv.lastAX = null;
+      mv.hold = undefined;   // (hold.js: planned anew from where the reflex left the unit)
+    }
+    // THE HOLD WALKS WHERE IT CAN (hold.js, b1105pv; user 2026-12-04: "units flickering heavily without fluent movement when
+    // their assigned area is cropped by objects", "i don't want standing still."): the hold is planned on the route grid when
+    // it begins — the arc of the ring the unit can walk, turned round at its ends before the thing that ends it, or the
+    // longest walk the area holds — and walked by the plan. Nothing stands, and nothing shakes. On a map with no grid there is
+    // no plan, and the hold is walked as it always was, below.
+    if (mv.hold === undefined) {
+      const arena = getArena(matchState.mapKey);
+      mv.hold = planHold(navGridFor(arena), f.pos.x, f.pos.z, groundHeightAt(f.pos.x, f.pos.z, arena.surfaces, f.pos.y - GROUND_BASE_Y), mv);
+    }
+    if (mv.hold) {
+      const arena = getArena(matchState.mapKey);
+      const step = (f.unit.walkSpeed ?? WALK_SPEED) * 0.85;
+      const legs = holdLegs(navGridFor(arena), mv.hold, mv, f.pos.x, f.pos.z, now, step, () => groundHeightAt(f.pos.x, f.pos.z, arena.surfaces, f.pos.y - GROUND_BASE_Y));
+      f.vel.x = legs.x * step * legs.slow;
+      f.vel.z = legs.z * step * legs.slow;
+      f.action = 'idle';
+      f.momentumVX = 0;   // (the same stale-momentum discard as the hold below)
+      f.momentumVZ = 0;
+      return;
     }
     // WALL FLIP (owner 2026-08-22 — Engage's wedge reverse, ported to the
     // anchor orbit): two consecutive driver ticks commanding the orbit yet
