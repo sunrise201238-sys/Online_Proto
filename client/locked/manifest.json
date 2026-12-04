@@ -1,6 +1,12 @@
 {
   "files": [
     {
+      "served": "maps/camp.glb",
+      "locked": "camp.glb.lock",
+      "bytes": 11222044,
+      "sha256": "b56ace1c3d39b4216e37bac6fbda0e2f233486e3cd69dd1301e339c1153ac484"
+    },
+    {
       "served": "maps/cqb.glb",
       "locked": "cqb.glb.lock",
       "bytes": 4077168,

@@ -1,5 +1,6 @@
 // A BOUGHT MODEL IN A PUBLIC REPOSITORY (b1105pi, shared/tools/assets/asset_lock.mjs): the CQB map's model is in the repository only
-// locked, and the client's build unlocks it with the ASSET_KEY of its environment.
+// locked, and the client's build unlocks it with the ASSET_KEY of its environment. The Camp map's model, of the same bought scene, likewise
+// (b1105pm).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -41,7 +42,7 @@ test('the build unlocks what the manifest names; without the key a file stays lo
 });
 
 test("the repository's own locked files: each is there, none is committed plain, and the client's build unlocks them first", () => {
-  const m = readManifest(); assert.ok(m.files.some((f) => f.served === 'maps/cqb.glb'), "the CQB map's model is locked");
+  const m = readManifest(); assert.ok(m.files.some((f) => f.served === 'maps/cqb.glb'), "the CQB map's model is locked"); assert.ok(m.files.some((f) => f.served === 'maps/camp.glb'), "the Camp map's model is locked");
   const ignore = readFileSync(path.join(ROOT, '.gitignore'), 'utf8').split('\n').map((l) => l.trim());
   for (const f of m.files) {
     assert.equal(statSync(path.join(LOCKED_DIR, f.locked)).size, f.bytes + 36, f.locked);

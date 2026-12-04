@@ -40,6 +40,7 @@ const MAP_BOUNDARY = {
   airport:    { halfX: 138, halfZ: 112 },
   town:       { halfX: 270, halfZ: 200 },   // Invasion Map, the town block (135 x 100 m at 4 units per metre)
   cqb:        { halfX: 207.9, halfZ: 151.4 },   // the Military Forest scene's close-quarters yard (104 x 76 m at 4 units per metre; 1.5513 m per model unit, the user's pick with the map scale test, 2026-12-03)
+  camp:       { halfX: 262.8, halfZ: 373.9 },   // the same scene's tent camp, out to the outer edges of the roads that ring it (131 x 187 m at 4 units per metre; CQB's 1.5513 m per model unit)
   spacecraft: { halfX: 240, halfZ: 140, ceil: 5.2 },   // The Skeld (Among Us), the whole ship (118 x 69 m at 4 units per metre, 14 m per model unit)
   dust:       { halfX: 227.6, halfZ: 355.6 },   // Dust2-short, the middle of the map — the site, the pit, the yards (114 x 178 m at 4 units per metre, 142.23 m per model unit)
   warehouse:  { halfX: 76, halfZ: 124 },   // Map 79 (Void): the container cluster and its copy turned 180°, set end to end (38 x 62 m at 4 units per metre, 1 m per model unit; the plain beyond the red edge)
@@ -10471,6 +10472,11 @@ const ARENA_SPAWNS = {
   // results from each: "swap the team1 and team2 spawn sites." — of 2,400 duels played from both homes in turn the east home's side won 53.3%, of 2,000 2v2 matches 51.8%: the
   // east home walks 51 m to the yard's middle, the west one 64 m around the walled houses before it); a 2v2 mate beside its own home (mateSpawnFor asks the home, not the slot).
   cqb: { p1: { x: 187.4, y: GROUND_BASE_Y, z: 15.5 }, p2: { x: -191.1, y: GROUND_BASE_Y, z: -12.4 } },
+  // Camp: the homes at the camp's north-west and south-east corners, 131 m apart, neither in the other's sight — team 1 (p1) at the SOUTH-EAST one, by the tower on legs,
+  // team 2 (p2) at the north-west one, at the foot of the platform's steps (user 2026-12-04, with the map of the two homes and the bots' results from each: "swap the team1
+  // and team2 spawn sites" — from the homes as they first were, team 1 at the north-west one, team 1 won 47.1% of 4,800 bot duels and 47.4% of 2,000 2v2 matches; from
+  // these, 50.4% and 50.1%); a 2v2 mate beside its own home (mateSpawnFor asks the home, not the slot).
+  camp: { p1: { x: 144.9, y: GROUND_BASE_Y, z: 262.2 }, p2: { x: -115.7, y: GROUND_BASE_Y, z: -190.8 } },
   // Compound: the homes in the north shed (p1) and the south yard (p2), and the user's eight more places (the marked plan, 2026-10-24):
   // the north-west yard by the parked cars, the yard north of the big building's tank, the north-east road, the yard road north of the
   // big building, the loading strip at the road's west gate and its south half, the yard east of the big building, the south yard east of
@@ -10638,7 +10644,8 @@ function markFloorTops(arena) {
 //   town, by hand: by hand, the user 2026-11-04 (b1104i): the underground ramp by Building 11 — its two side kerbs down to the street (-0.2) with the six floors on them, its two side walls' tops down to -2.2, so a unit walks off the street onto the slope and one on the slope is still held (tools README: Town's underground ramp); a regeneration must do it again
 //   spacecraft: 3329 boxes and 1780 floors from restored: the data of 2026-10-24 before the kerb rule by shared/tools/glb_collision.mjs: crop x 62 z -35 (metres) at the origin, 4 units per metre, the street at y 0.
 //   cqb: 1023 boxes and 590 floors from the Military Forest scene's own objects (2026-12-03, b1105pd to b1105pg on PT, docs/history/1.0.2.md): one box a wall panel, a thing, a barrel, a layer of a sandbag wall; a lid on every thing and window sill, a pad between a thing and the wall it stands against. Its generator read the pack's Blender file and is outside the repository, as that file is.
-export const FILE_DATA_MAPS = ['hospital', 'district', 'compound', 'warehouse', 'dust', 'town', 'spacecraft', 'neon', 'cqb'];
+//   camp: 848 boxes and 499 floors from the same scene's own objects (2026-12-04, b1105pj and b1105pk on PT, docs/history/1.0.2.md): CQB's reading, and a tent its walls with a doorway and its roof from 2.2 m up, a vehicle its parts along its own length, the tower on legs its four posts and its tank. Its generator is outside the repository, as CQB's.
+export const FILE_DATA_MAPS = ['hospital', 'district', 'compound', 'warehouse', 'dust', 'town', 'spacecraft', 'neon', 'cqb', 'camp'];
 export const generatedDataFile = (mapKey) => `maps/${mapKey}_data.json`;
 export function hasGeneratedData(mapKey) { return !!GENERATED_ARENA_COLLISION_DATA[mapKey]; }
 export function registerGeneratedData(mapKey, data) {

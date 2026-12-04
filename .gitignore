@@ -12,3 +12,4 @@ Thumbs.db
 
 # A bought model, unlocked from client/locked by the client's build (shared/tools/assets/asset_lock.mjs): never committed plain.
 client/public/maps/cqb.glb
+client/public/maps/camp.glb
