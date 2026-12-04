@@ -969,7 +969,7 @@ const MAP_DATA = {
   airport: { name: 'Airport' },
   town: { name: 'Town' },   // Cut from the Invasion Map glTF (2026-10-18, README: Maps): the town block.
   cqb: { name: 'CQB', thumb: '50% 25%' },   // (next to Town, user 2026-12-03: "Oh and put CQB next to Town"; the card the user's own photo, its wide thumb halfway between the middle and the top — "Crop in the middle for smaller image for in game preview.", then "move the crop camera higher for the camera shot")   // Built from the Military Forest scene (ithappy, 2026-12-03, README: Maps): its close-quarters training yard, 104 by 76 m.
-  camp: { name: 'Camp', thumb: '50% 25%' },   // (after CQB, its neighbour in the scene; the card the user's own picture taken in the camp, its wide thumb cut where CQB's is — user 2026-12-04: "Use this for camp map image an crop the same section as CQB for smaller preview image")   // Built from the Military Forest scene (ithappy, 2026-12-04, README: Maps): its tent camp, 131 by 187 m.
+  camp: { name: 'Camp', thumb: '50% 25%' },   // (after CQB, its neighbour in the scene; the card the user's own picture of the camp, its wide thumb cut where CQB's is — user 2026-12-04: "Use this for camp map image an crop the same section as CQB for smaller preview image"; and, the map retextured, with a picture of it as it is now: "Use this as new Camp map image. PT and 1.0.2 (online and offline)", b1105pq — the row is as it was, the picture another)   // Built from the Military Forest scene (ithappy, 2026-12-04, README: Maps): its tent camp, 131 by 187 m.
   neon: { name: 'Neon' },   // (no stamina note: its boost scale is the default 1 again — it had District's and Compound's 5 and their note from 2026-11-01 until 2026-11-03, user: "remove the 5 times boost feature in Blockade")   // (the card: the user's own picture down the main street over the scaffolds, 2026-11-02 — the picker's wide thumb its middle, the default: "Crop the middle part for the thumbnail")   // Cut from the Downtown Echo glTF (miniroyale.io, 2026-10-31, README: Maps): a neon city block — a main street and a cross street in a T, the back lots behind the shops, towers over every block; 1 m per model unit, a ceiling 26 m over the street (user 2026-10-31).
   compound: { name: 'Compound', cardNote: 'Unit has more stamina in this map.' },   // (cardNote: the boost scale, as District's — user 2026-10-30)   // Cut from the cs_compound glTF (2026-10-24, README: Maps): a fenced compound in a field — the yard with its buildings, the road through it, the loading strip to the west; the sheds and grass beyond the fences stand as background.
   dust: { name: 'Dust' },   // Cut from the Dust2-short glTF (2026-10-19, README: Maps): the middle of the map — the site, the pit, the roofed hall, the yards.
@@ -9539,7 +9539,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105pp 12-04';
+const CLIENT_BUILD_TAG = 'b1105pq 12-04';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
