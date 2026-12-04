@@ -30,7 +30,8 @@
 // games more lag?", and, of the way put to them: "As you suggested. PT and 9.7"): a play may be given a PLACE — the level the
 // sound has in the left ear and in the right, each 0 to 1 of the level it plays at. The game keeps one for each unit and tells
 // it anew as the units and the camera move (main.js, WHERE A SHOT IS HEARD FROM); a place marked `direct` is no place — the
-// sound plays as it always did, which is what the player's own unit's are. A place's voices go through five small nodes of
+// sound plays as it always did, which is what the player's own unit's are (in the command view no unit's are, from b1105pu:
+// main.js, THE COMMAND VIEW HEARS AS IT SEES). A place's voices go through five small nodes of
 // its own: both of a recording's channels kept (a mono one given to both), each ear's turned down by a gain of its own, the
 // two put back together. The recording is never summed to one channel — most of the shots are two channels that differ, and
 // their sum is up to 1.6 dB under either — so a shot from near and straight ahead is the recording as it was set on the

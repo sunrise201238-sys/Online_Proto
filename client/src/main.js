@@ -4371,10 +4371,11 @@ const MOVE_SFX = {
 };
 sfxBoot(import.meta.env.BASE_URL, SFX_FILE_EXT);
 for (const k in UNIT_DATA) UNIT_DATA[k].sfx = SFX_UNITS[k] ?? null;
-if (typeof window !== 'undefined') window.__sfx = { state: sfxState, play: sfxPlay, stop: sfxStop, bgm: bgmState, place: bgmPlace, bgmOn: bgmSetOn, units: SFX_UNITS, move: MOVE_SFX, meter: sfxMeter, ears: sfxSpaceEars, get space() { return SFX_SPACE; } };   // (a probe's hooks, as __intro)
+if (typeof window !== 'undefined') window.__sfx = { state: sfxState, play: sfxPlay, stop: sfxStop, bgm: bgmState, place: bgmPlace, bgmOn: bgmSetOn, units: SFX_UNITS, move: MOVE_SFX, meter: sfxMeter, ears: sfxSpaceEars, earsCmd: sfxSpaceEarsCmd, cmdEar: sfxCmdEar, get space() { return SFX_SPACE; } };   // (a probe's hooks, as __intro)
 // THE UNIT THIS PLAYER PLAYS (b1105hl): whose bolt, reload, round and scope sound. A spectator plays none (offline the
-// watched match's first seat is `state.player` too, a bot's).
-function sfxOwn(mech) { return !!mech && mech === state.player && !state.spectatorActive && state.online?.myPlayerId !== 'spectator'; }
+// watched match's first seat is `state.player` too, a bot's), and in the command view no unit is the viewer's own (b1105pu,
+// THE COMMAND VIEW HEARS AS IT SEES, below).
+function sfxOwn(mech) { return !!mech && mech === state.player && !state.spectatorActive && state.online?.myPlayerId !== 'spectator' && !sfxCmdView(); }
 // THE UNIT THIS VIEWER HEARS AS ITS OWN PLAYER DOES (b1105ig, user 2026-11-15: "spectator cannot hear the bolt sound and metal sound when
 // the spectating target is iori and fubuki, which they should have could."; b1105ih, asked whether the reload, the round going
 // in, the scope and Kei's recharge should follow the watched unit too: "YES"): every sound of a gun that is its own player's
@@ -4393,8 +4394,8 @@ function sfxAsOwn(mech) { return sfxOwn(mech) || (!!mech && mech === sfxViewMech
 // lag?" — there was none: every shot played at its one level, the same in both ears, wherever it was fired — and, of the way put
 // to them: "As you suggested. PT and 9.7"). A unit's sounds that everyone hears — its shot, Kei's charge and her two beams —
 // are heard from where the unit stands, by the unit this viewer listens from: THE EAR, the unit the camera follows
-// (cameraFocusMech: the player's own; a spectator's watched unit; the teammate while the player's unit is down — and in the
-// command view the player's own still, left and right being the screen's there as everywhere).
+// (cameraFocusMech: the player's own; a spectator's watched unit; the teammate while the player's unit is down). The command
+// view listened from the player's own unit too until b1105pu; it has an ear of its own now (THE COMMAND VIEW HEARS AS IT SEES, below).
 //   HOW FAR: full level out to `near`, then down as (near / distance) to the power `roll` — 3.6 dB for each doubling, gentler
 //   than open air's 6, so the ranges a match is fought at are told apart — and never under `floor`: a shot is always heard.
 //   At 4 units to the metre: 10 m 0.74, 20 m 0.49, 40 m 0.32, 60 m and beyond 0.25.
@@ -4407,7 +4408,43 @@ function sfxAsOwn(mech) { return sfxOwn(mech) || (!!mech && mech === sfxViewMech
 // HUD's pass (updateUnitSfx) and read when a sound of the unit starts — a bot's shot starts inside the bot's turn, where the
 // seats stand in for one another (sfxViewMech's note), so nothing about the ear is asked there. A sound that is already
 // ringing follows its unit and the camera. Nothing is sent for this: a client knows where every unit is.
-const SFX_SPACE = { near: 24, roll: 0.6, floor: 0.25, sideDb: 10, panNear: 8 };   // (distances in arena units, 4 to the metre)
+// THE COMMAND VIEW HEARS AS IT SEES (b1105pu, user 2026-12-04: "for the commander mode. i want the audio sound to be third person pov
+// instead of first person pov."; of the four things then put to them — where the ear is, whether pulling the camera back widens
+// what is heard, the own unit's own sounds, the hit hint and the being-hit sound — "go as your suggestions except 命中提示和被打中聲
+// ... turn it off."; "apply the commander mode sound to PT and 1.0.2 (online and offline)"). Until then the command view heard as
+// the shooter's view does, from the player's own unit: its shots at their full level in both ears wherever the camera looked,
+// everyone else's by how far they stood from IT, and its bolt, reload, round and scope, the hit hint and the being-hit sound as
+// its own player hears them. Now, while the command view is the picture (sfxCmdView: not under the game-start intro's team
+// shots nor the ending camera, which are the main camera's):
+//   THE EAR is the place on the ground at the middle of the screen — the command camera's look target (diorama.cam2) — and no
+//   unit: every unit's sounds are heard from where it stands, the player's own among them (none is `direct`).
+//   HOW FAR is told as the screen shows it: a distance is taken as the camera's dolly distance stands to its closest (`s`, 1
+//   at DIORAMA_VIEW.minDist), so the law above holds on the picture at every zoom — its middle third at full level, its sides
+//   a little over half — and pulled back over the whole board the whole match is heard, while close in it is what the camera
+//   is on. Height is not counted: the picture is from above.
+//   WHICH SIDE is the screen's: by how far to the right or the left of the picture's middle the unit stands — the far ear
+//   `sideDb` under from `cmdPan` units out at the closest zoom (about halfway to the picture's edge), in proportion nearer.
+//   NO UNIT IS THE VIEWER'S OWN there (sfxOwn; nor a spectator's watched unit, sfxViewMech): no bolt, reload, round going in or
+//   scope, no part of a shot that is its own player's, and the skill's sound from its unit's place; the hit hint, the being-hit
+//   sound and the shield's two (hitSfx, blockSfx) do not sound. The steps, the dodge, the jump and the landing never did
+//   there. The kill feed's sound, the intro's and the UI's are no unit's, and stay.
+// Nothing is sent or asked for it, and a frame does what it did: one place told for each unit.
+const SFX_SPACE = { near: 24, roll: 0.6, floor: 0.25, sideDb: 10, panNear: 8, cmdPan: 32 };   // (distances in arena units, 4 to the metre)
+function sfxCmdView() { return dioramaActive() && !finale.active; }
+// the command view's ear this frame — the middle of its screen on the ground, and how many times its closest the camera stands back — or null in any other view
+function sfxCmdEar() {
+  if (!sfxCmdView()) return null;
+  const c = diorama.cam2;
+  return { x: c.tx, z: c.tz, s: Math.max(1, c.dist / DIORAMA_VIEW.minDist) };
+}
+// each ear's level in the command view for a sound (dx, dz) on the ground from the middle of the screen, the camera `s` times its closest back: [left, right]
+function sfxSpaceEarsCmd(dx, dz, rx, rz, s) {
+  const d = Math.hypot(dx, dz) / s;
+  const level = Math.max(SFX_SPACE.floor, Math.min(1, (SFX_SPACE.near / Math.max(d, 1e-3)) ** SFX_SPACE.roll));
+  const side = Math.max(-1, Math.min(1, (dx * rx + dz * rz) / (SFX_SPACE.cmdPan * s)));   // (-1: at the picture's left; 1: at its right)
+  const far = level * 10 ** (-SFX_SPACE.sideDb * Math.abs(side) / 20);
+  return side > 0 ? [far, level] : [level, far];
+}
 // each ear's level for a sound at (dx, dy, dz) from the ear, the screen's right being (rx, rz) on the ground: [left, right]
 function sfxSpaceEars(dx, dy, dz, rx, rz) {
   const d = Math.hypot(dx, dy, dz), dh = Math.hypot(dx, dz);
@@ -4416,8 +4453,9 @@ function sfxSpaceEars(dx, dy, dz, rx, rz) {
   const far = level * 10 ** (-SFX_SPACE.sideDb * Math.abs(side) / 20);
   return side > 0 ? [far, level] : [level, far];
 }
-function sfxSpaceTell(m, ear, rx, rz) {
+function sfxSpaceTell(m, ear, rx, rz, cmd = null) {
   const at = m.sfxAt ?? (m.sfxAt = sfxPlaceMake());
+  if (cmd && m.root) { const a = m.root.position, e = sfxSpaceEarsCmd(a.x - cmd.x, a.z - cmd.z, rx, rz, cmd.s); sfxPlaceSet(at, e[0], e[1], false); return; }   // (b1105pu: the command view — every unit from its place, the player's own too)
   if (!ear || m === ear || !m.root || !ear.root) { sfxPlaceSet(at, 1, 1, true); return; }
   const a = m.root.position, b = ear.root.position, e = sfxSpaceEars(a.x - b.x, a.y - b.y, a.z - b.z, rx, rz);
   sfxPlaceSet(at, e[0], e[1], false);
@@ -4472,6 +4510,7 @@ function reloadSfxOnline(mech) {
 const BLOCK_SFX_CUT_S = 0.06;
 let blockVoice = null;
 function blockSfx(owner, target) {
+  if (sfxCmdView()) return;   // (b1105pu: no unit is the viewer's own in the command view)
   const me = cameraFocusMech();
   if (!me) return;
   const key = target === me ? 'block_hurt' : (owner === me && getTeamOf(target) !== getTeamOf(me)) ? 'block_hit' : null;
@@ -4481,6 +4520,7 @@ function blockSfx(owner, target) {
 }
 // the hit hint and the being-hit sound: `owner`'s round, beam or pellets landed on `target` (noteHitX's callers)
 function hitSfx(owner, target) {
+  if (sfxCmdView()) return;   // (b1105pu: no unit is the viewer's own in the command view — "turn it off")
   const me = cameraFocusMech();
   if (!me) return;
   if (owner === me && getTeamOf(target) !== getTeamOf(me)) sfxPlay('hit');
@@ -4489,13 +4529,14 @@ function hitSfx(owner, target) {
 // every frame of a match, from updateHud — `now` in the clock the units' stamps are in (the page's offline, the prediction's online)
 function updateUnitSfx(now) {
   const real = performance.now();
-  sfxViewMech = (state.spectatorActive || state.online?.myPlayerId === 'spectator') ? cameraFocusMech() : null;   // (b1105ig: whom a spectator watches, this frame)
+  const cmdEar = sfxCmdEar();   // (b1105pu, THE COMMAND VIEW HEARS AS IT SEES: its ear this frame, null in any other view)
+  sfxViewMech = !cmdEar && (state.spectatorActive || state.online?.myPlayerId === 'spectator') ? cameraFocusMech() : null;   // (b1105ig: whom a spectator watches, this frame; b1105pu: nobody's sounds are the viewer's own in the command view)
   // (b1105ik, WHERE A SHOT IS HEARD FROM: the ear this frame, and the screen's right on the ground — the camera's own x axis)
   const ear = cameraFocusMech(), ce = camera.matrixWorld.elements, cl = Math.hypot(ce[0], ce[2]) || 1, earRx = ce[0] / cl, earRz = ce[2] / cl;
   for (const m of getAllFighters()) {
     const st = m?.state, u = m?.unit;
     if (!st || !u) continue;
-    sfxSpaceTell(m, ear, earRx, earRz);
+    sfxSpaceTell(m, ear, earRx, earRz, cmdEar);
     // (b1105ig, b1105ih: a spectator's view moved off this unit — its bolt, its reload and its round's sound, sounding or
     //  still to come, are not for that view)
     if ((m.sfxBoltOf || m.sfxReload || m.sfxShell) && !sfxAsOwn(m)) {
@@ -7158,7 +7199,7 @@ function hitXViewerFreeAims(viewer) {   // (updateLocksAndReticle's own test: th
 }
 function noteHitX(owner, target) {
   if (!owner || !target || owner === target || !target.root) return;
-  hitSfx(owner, target);   // (THE GAME'S SOUNDS, b1105hk: the hit hint, the being-hit sound — in command mode too, where no X is drawn)
+  hitSfx(owner, target);   // (THE GAME'S SOUNDS, b1105hk: the hit hint, the being-hit sound — not in the command view from b1105pu, where no X is drawn either)
   if (dioramaActive()) return;
   if (owner !== cameraFocusMech()) return;
   const now = performance.now();
@@ -9539,7 +9580,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105ps 12-04';
+const CLIENT_BUILD_TAG = 'b1105pu 12-04';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
