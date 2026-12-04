@@ -1,7 +1,7 @@
 // CQB (b1105pi: the map in the game, online and offline; made on PT, b1105pd to b1105ph, docs/history/1.0.2.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createMatchState, tickMatch, emptyInput, getArena, getArenaBounds, mateSpawnFor, MAP_DATA, FILE_DATA_MAPS, hasGeneratedData, botHasLineOfSight } from '../src/sim/index.js';
 import { registerNavGridData, hasNavGrid } from '../src/sim/ai.js';
@@ -12,6 +12,8 @@ const G = C.GROUND_BASE_Y, MS = C.TICK_RATE_MS, DT = C.TICK_DT;
 const U = 4 * 1.5513282159785162;                                     // arena units per metre of the scene (the map is drawn 1.5513 times it)
 const PUBLIC = fileURLToPath(new URL('../../client/public/', import.meta.url));
 const SERVER = fileURLToPath(new URL('../../server/src/index.js', import.meta.url));
+const MODEL = PUBLIC + 'maps/cqb.glb';                                  // (unlocked from client/locked by the client's build: there only with the ASSET_KEY)
+const MAIN = fileURLToPath(new URL('../../client/src/main.js', import.meta.url));
 
 test("the server reads a modelled map's data before it makes the match", async () => {
   // (a modelled map's collision data is a file: until it is registered the arena cannot be asked for — and startMatchFor asked first, so
@@ -58,4 +60,20 @@ test('CQB: the sandbag wall of layers is walked up from its end, a layer at a ti
   assert.ok(Math.abs(up.top - 1.08) < 0.02, `the top of the wall, no higher: ${up.top.toFixed(2)} m`); assert.ok(up.f.pos.z / U > -5.2, 'and came down its other end');
   const side = walk(1.4, -8.0, 1, 0, 200);
   assert.equal(side.top, 0, 'no step up its side'); assert.ok(side.f.pos.x / U < 3.52 - 0.15, `stopped before its west face: x ${(side.f.pos.x / U).toFixed(2)}`);
+});
+
+test("CQB: the retextured model is the same objects under the names the page's row uses, and the same triangles", { skip: !existsSync(MODEL) && 'the model is locked here (no ASSET_KEY)' }, () => {
+  // (b1105ps: the model wears Town's manner as Camp's does — tones in its corners, a tile picture a kind of thing, a tile for grass
+  //  and one for earth; user 2026-12-04, of its sample on PT: "looking good." and "Update map CQB to PT and 1.0.2 (online and
+  //  offline)." The page's row fades its objects by name, so the names must be the model's; no triangle was added or dropped by
+  //  the retexturing)
+  const b = readFileSync(MODEL); assert.equal(b.toString('latin1', 0, 4), 'glTF'); const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  const names = j.nodes.filter((n) => n.mesh != null).map((n) => n.name); assert.equal(names.length, 40); assert.equal(new Set(names).size, 40);
+  const main = readFileSync(MAIN, 'utf8'); const row = main.slice(main.indexOf("  cqb: { file: 'maps/cqb'")).split('\n')[0];
+  const listed = (key) => JSON.parse(row.match(new RegExp(key + ": (\\[[^\\]]*\\])"))[1].replace(/'/g, '"'));
+  for (const n of listed('neverFade')) assert.ok(names.includes(n), `the row names ${n}`);
+  const mats = j.materials.map((m) => m.name); for (const m of ['ground_grass', 'ground_light', 'ground_earth', 'pat_brick', 'pat_concrete', 'pat_mesh', 'pat_sand', 'pat_paint', 'pat_wood']) assert.ok(mats.includes(m), m);
+  let tris = 0; for (const m of j.meshes) for (const p of m.primitives) { tris += j.accessors[p.indices].count / 3; assert.ok(p.attributes.TEXCOORD_0 != null && p.attributes.NORMAL != null); }
+  assert.equal(tris, 69876);
+  for (const m of j.meshes) for (const p of m.primitives) if (p.attributes.COLOR_0 != null) assert.equal(j.accessors[p.attributes.COLOR_0].normalized, true, "a corner's colour is a fraction");
 });
