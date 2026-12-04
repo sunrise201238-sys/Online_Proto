@@ -5,6 +5,11 @@ after the session's scratch space was lost to a container restart. Every served 
 every map's data in `shared/src/sim/arena.js` (`GENERATED_ARENA_COLLISION_DATA`, `ARENA_SPAWNS`, `MAP_BOUNDARY`,
 `ARENAS`), its name in `shared/src/sim/constants.js` and `client/src/main.js` (`MAP_DATA`, `GLB_MAPS`).
 
+**Before making or changing a map's boxes, read `docs/guides/clean_cboxes.md`** (2026-12-04): what is asked of them in the
+user's own words, the rules, the two ways of building them and the checks they have to pass. Town's data reworked by those
+rules (b1105pt) is kept in `docs/stored_maps/town_reworked/`, not used by the game and not fully play tested; the scripts
+that made it were that session's and are described in the guide's section 5.
+
 ## Reading a model
 
 Run from a scratch directory; `node` 22. `<out>` gets `<key>.json` (the data), `.stats.json`, `.svg`, and with `DUMP=1`
