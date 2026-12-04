@@ -240,6 +240,15 @@ was left without a box.
 box of the old may stand in the new data's open air, and every place the new holds that the old left open is listed and
 looked at. What changes on purpose is named in the record.
 
+**R16. A thing taken out goes whole, from the picture and from the data alike.** Its triangles leave the model; its box
+and its lid leave the data; and what was built against it is made again: a neighbour's face that had been moved to
+meet it, a slot box or a pad beside it. Make the data again from the plain boxes without the thing rather than cutting
+the data by hand, then compare: only that thing's own entries may differ. Camp's one block between two rows of blocks
+(b1105pw; user: "Remove this one specific sand basket (is it what it's called?) visually and physically in Camp."):
+one box and one lid fewer, every other entry the same and in the same order; in the model the block's own two pieces,
+119 triangles (`shared/tools/maps/glb_drop_pieces.mjs`), and no other byte of the file changed. Then the grid is built
+again, the tests that count are set, and a body is walked through where the thing stood.
+
 ---
 
 ## 4. The first way: build from a scene's own things
@@ -317,8 +326,8 @@ of the boxes left are rows of slices under slopes, kept on purpose (R4). An earl
 was what Town would hold if every thing were one box, which the accuracy asked for does not allow: say so before
 promising a count.
 
-The scripts that ran these steps were the session's own and are not in this repository. This section and R4 describe
-them closely enough to write them again.
+The scripts that ran these steps are kept in `shared/tools/maps/rework/` since 2026-12-04. Its README has the two
+commands that make Town's stored data again, byte for byte, and what another map needs changed in them.
 
 ---
 
@@ -331,9 +340,9 @@ Data is not done until these are shown. The pass marks are the ones the accepted
 | **The fit** (a new map) | the things' own footprints on 5 cm cells against the boxes | boxes cover 95% of what stands half a metre or more; no thing's box lies 30% or more where nothing is seen |
 | **The picture** | the model with the boxes drawn over it, from several sides: `shared/tools/maps/box_view.cjs`; the game's own collision view on PT | looked at as a player would; anything that would be reported is mended first |
 | **Boxes where the model shows room** | `shared/tools/maps/box_audit.mjs`, `phantom_boxes.mjs` | none that fills a place a body could stand by the model's look; no pillar with no face in it |
-| **The open air, old against new** (a rework) | both data on 25 cm cells: the old boxes' cells no new box holds, and the other way | nothing of the old in the new's open air; the other way listed and looked at (Town: 9 boxes, 1.6 m³, all closed gaps) |
-| **The floors, old against new** (a rework) | every floor height over a lattice of points in each data | the differences listed in m² and looked at (Town: 10.6 m² gone, 26.4 m² new, strips in closed gaps) |
-| **The route grid, old against new** | the grid built again; nodes compared on EVERY layer, not the highest floor alone | Town: 21 old-only and 15 new-only of 15.5 thousand, each at a wall's foot or a high top |
+| **The open air, old against new** (a rework) | `shared/tools/maps/rework/town_reach.mjs` with `AUDIT=`: one data's boxes laid on the other's open air in 25 cm cells, both ways | nothing of the old in the new's open air; the other way listed and looked at (Town: 9 boxes, 1.6 m³, all closed gaps) |
+| **The floors, old against new** (a rework) | the same tool with `FLOORS=`: each data's floors under its open air asked of the other, point by point | the differences listed in m² and looked at (Town: 10.6 m² gone, 26.4 m² new, strips in closed gaps) |
+| **The route grid, old against new** | the grid built again; `shared/tools/maps/rework/nav_diff.mjs` compares the nodes on EVERY layer, not the highest floor alone | Town: 21 old-only and 15 new-only of 15.5 thousand, each at a wall's foot or a high top |
 | **Windows and low things** | a body driven by the sim's own rules at every window from both sides, walking and sprinting, the jump pressed at three distances; at every low thing from four sides | every window every time (CQB: 496 of 496), with the ordinary unit, the high jumper, and 16 and 33 ms ticks |
 | **The random test** | bodies that turn, sprint, jump and dodge at random, half the time straight at the nearest box, over millions of ticks at 16 and at 33 ms | no tick with a body's middle in or through a wall (CQB: none in 4.98 million ticks; Camp: none in 4 million at 16 ms, and one at 33 ms, a low thing a third of a metre wide crossed by a landing body) |
 | **The bots, from both homes** | thousands of duels and 2v2 each way | the homes' shares near even and close to the old data's; no match running to its time cap (one that does is a trap, R12) |
@@ -359,6 +368,9 @@ tick, where a move carries a body further into a box before the push.
 - **A highest point that is not the thing's.** Read by a cell's highest point, a tent's roof hid the stove under its
   overhang. Read a thing's height below what hangs over it.
 - **A count promised before the rule was known** (Town's thousand, section 5).
+- **A reason written down before it was run.** The note of the tool that took Camp's block out first said the older tool
+  would have taken the neighbours' faces with it. Run, the older tool named the same 119 triangles. Say what a tool
+  does after running it.
 - **A tool that says nothing and is believed.** `shared/tools/maps/walk_diff.mjs` reported no difference between two
   grids because it reads the grid's fields as they were before the grid became lists. A check that finds nothing has to
   be seen finding something first.
@@ -382,10 +394,12 @@ tick, where a move carries a body further into a box before the push.
 | How each map's data was made, and every tool | `shared/tools/maps/README.md` |
 | The readers of a merged model | `shared/tools/glb_collision.mjs`, `shared/tools/maps/glb_parts_collision.mjs`, `glb_solid_collision.mjs` |
 | Hand-made boxes for one thing | `shared/tools/maps/data_boxes.mjs`, `data_solid.mjs` |
+| A thing taken out of a merged model | `shared/tools/maps/glb_drop_pieces.mjs` (by its own pieces), `glb_delete_boxes.mjs` (by a box) |
+| The scripts of a rework (Town's) | `shared/tools/maps/rework/`, with the commands in its README |
 | The picture and the audits | `shared/tools/maps/box_view.cjs`, `box_audit.mjs`, `phantom_boxes.mjs`, `boxes_in.mjs` |
 | The route grid and the homes | `shared/tools/maps/navgrid_build.mjs`, `spawn_set.mjs`, `spot_check.mjs` |
 | The records | `docs/history/maps.md`; `docs/history/1.0.2.md`, b1105pd to b1105pg (CQB), b1105pj and b1105pk (Camp), b1105pt (Town's rework) |
 | The sim's rules for a box | `shared/src/sim/physics.js` (`boxHoldsAt`, `resolveUnitObstacleCollisions`, `groundHeightAt`), `arena.js` (`markFloorTops`), `constants.js` |
 
-The generators for CQB and Camp and the scripts of Town's rework were written in the sessions that did the work and
-are not in the repository; sections 4 and 5 are their description.
+The generators for CQB and Camp read the bought scene and are kept with it, outside the repository; section 4 is their
+description. The scripts of Town's rework are in the repository since 2026-12-04 (the row above).

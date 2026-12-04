@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { generatedDataFile, FILE_DATA_MAPS } from '../src/sim/arena.js';
@@ -45,10 +46,24 @@ test('the game reads its own Town data: the files it reads are not the stored on
   assert.ok(!existsSync(path.join(ROOT, 'client/public/stored_maps')) && !existsSync(path.join(ROOT, 'client/public/maps/town_reworked')), 'the store is not among the served files');
 });
 
+test('the scripts of the rework are kept beside the map tools: each one named by their README, and each one parses', () => {
+  // (user 2026-12-04, asked whether the scripts that reworked Town's boxes should be kept in 1.0.2 too: "okay". Run from that folder on
+  //  the game's Town data they write the stored data byte for byte — 73 s, so the run itself is the README's, not this test's.)
+  const DIR = 'shared/tools/maps/rework/'; const names = ['town_things.py', 'glbio.py', 'meshparts.py', 'town_reach.mjs', 'town_simplify.mjs', 'town_shadow.mjs', 'town_rework.sh', 'overshoot.mjs', 'floor_diff.mjs', 'nav_diff.mjs'];
+  const note = bytes(DIR + 'README.md').toString('utf8');
+  assert.deepEqual(readdirSync(path.join(ROOT, DIR)).filter((f) => f !== '__pycache__').sort(), [...names, 'README.md'].sort(), 'the folder holds these and no other file (but what a run of the Python one leaves)');
+  for (const n of names) assert.ok(note.includes('`' + n + '`'), `${n} is named in the README`);
+  assert.ok(note.includes(DATA_SHA) && note.includes('docs/stored_maps/town_reworked/town_data.json'), 'the README names what the scripts make');
+  for (const n of names.filter((f) => f.endsWith('.mjs'))) assert.equal(spawnSync(process.execPath, ['--check', path.join(ROOT, DIR, n)]).status, 0, `${n} parses`);
+  const sh = bytes(DIR + 'town_rework.sh').toString('utf8');
+  assert.ok(/RULE=faces GAP=1 EXZ=0\.2 EY=0\.2 TOP=face FTXZ=0\.25 LIDS=join/.test(sh), 'the rule that was accepted, with its measures');
+  assert.ok(!/scratchpad|town_cb/.test(sh.split('\n').filter((l) => !l.startsWith('#')).join('\n')), 'no line of it names the session\'s own folders');
+});
+
 test('nothing of the game names the store: the page\'s source, the server\'s and the shared sim\'s', () => {
   const files = []; const walk = (dir) => { for (const f of readdirSync(path.join(ROOT, dir))) { const p = dir + '/' + f; if (statSync(path.join(ROOT, p)).isDirectory()) walk(p); else if (/\.(js|mjs|cjs|json|html)$/.test(f)) files.push(p); } };
   for (const dir of ['client/src', 'server/src', 'shared/src']) walk(dir);
   files.push('client/index.html', 'client/vite.config.js', 'package.json', 'client/package.json', 'server/package.json', 'render.yaml');
   assert.ok(files.length > 20, `${files.length} files read`);
-  for (const p of files) { if (!existsSync(path.join(ROOT, p))) continue; const s = bytes(p).toString('utf8'); assert.ok(!s.includes('stored_maps') && !s.includes('town_reworked'), `${p} names the store`); }
+  for (const p of files) { if (!existsSync(path.join(ROOT, p))) continue; const s = bytes(p).toString('utf8'); assert.ok(!s.includes('stored_maps') && !s.includes('town_reworked') && !s.includes('tools/maps/rework'), `${p} names the store or the rework's scripts`); }
 });

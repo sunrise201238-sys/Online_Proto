@@ -85,7 +85,8 @@ Only on the user's word. Then, in one commit:
 ## How it was made
 
 `docs/guides/clean_cboxes.md`, section 5, step by step; the record with every number is the b1105pt entry of
-`docs/history/1.0.2.md`. In short: the boxes and floors nothing can touch were dropped (455 and 252); within each thing
+`docs/history/1.0.2.md`; the scripts are in `shared/tools/maps/rework/`, whose README has the two commands that make
+`town_data.json` again from the game's Town data, byte for byte (run 2026-12-04, 73 seconds). In short: the boxes and floors nothing can touch were dropped (455 and 252); within each thing
 of the model, boxes of one kind were joined into the box round them only where that box stands out of them nowhere
 (each face made of their own faces within 5 cm, gaps to half a metre closed); a box wholly inside another was dropped
 (51); and the floors of one height were joined the same way.

@@ -8,7 +8,17 @@ every map's data in `shared/src/sim/arena.js` (`GENERATED_ARENA_COLLISION_DATA`,
 **Before making or changing a map's boxes, read `docs/guides/clean_cboxes.md`** (2026-12-04): what is asked of them in the
 user's own words, the rules, the two ways of building them and the checks they have to pass. Town's data reworked by those
 rules (b1105pt) is kept in `docs/stored_maps/town_reworked/`, not used by the game and not fully play tested; the scripts
-that made it were that session's and are described in the guide's section 5.
+that made it are in `rework/` here, with the commands that make it again byte for byte (its README).
+
+**A thing taken out of a merged model** (b1105pw, 2026-12-04; Camp's one block between two rows of blocks, user: "Remove
+this one specific sand basket (is it what it's called?) visually and physically in Camp."): `glb_drop_pieces.mjs <in.glb>
+<out.glb> "<box>" "<node>:<primitive>:<triangles>,..."` drops the pieces of a mesh that lie wholly inside a box — a piece
+is triangles joined by shared corners — rewrites the index lists where they lie, and stops unless the pieces are the ones
+named (ask with `?` first). `glb_delete_boxes.mjs` takes by the box alone and writes the new lists at the file's end; for
+this block the two name the same 119 triangles. Camp's: `node glb_drop_pieces.mjs camp.glb out.glb
+"15.72,17.73,55.33,57.37,-0.2,2.2" "50:3:98,50:4:21"`, the file no longer and no other byte of it changed, then locked
+(`shared/tools/assets/asset_lock.mjs lock`). Its data was made again by the session's generator from the scene's plain
+boxes without the block's (one box and one lid fewer, every other entry the same), and `navgrid_build.mjs` after.
 
 ## Reading a model
 

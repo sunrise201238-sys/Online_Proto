@@ -40,7 +40,7 @@ test('Camp: team 1 starts at the south-east home, a 2v2 mate beside its own home
   const eye = (p) => ({ x: p.x, y: G + C.BOT_LOS_EYE_HEIGHT, z: p.z });
   assert.equal(botHasLineOfSight(eye(a.spawns.p1), eye(a.spawns.p2), a.obstacles, a.surfaces), false);
   for (const id of ['p1', 'p2', 'p3', 'p4']) assert.equal(unitOverlapsObstacle(m.fighters[id].pos.x, G, m.fighters[id].pos.z, a.obstacles), false, `${id} starts clear of every box`);
-  assert.equal(a.obstacles.length, 852); assert.equal(a.surfaces.length, 499);
+  assert.equal(a.obstacles.length, 851); assert.equal(a.surfaces.length, 498);   // (847 boxes and the arena's four edges; 848 and 499 floors until b1105pw)
 });
 
 test("Camp: the route grid's file is this data's grid", async () => {
@@ -87,6 +87,22 @@ test('Camp: the lorry on the north road is solid — the place the user stood in
   const r = walk('unit1', 137.2, 148.2, 0.65, 0.76, 420); assert.ok(r.top === 0 && Math.hypot(r.x - 137.2, r.y - 148.2) < 0.6, `a walk at its side stops there (ends at ${r.x.toFixed(2)}, ${r.y.toFixed(2)})`);
 });
 
+test('Camp: the one block that stood between two rows of blocks is gone — a body walks through where it stood, both ways, and the rows beside it hold as before', async () => {
+  // (b1105pw, user 2026-12-04, with the collision view's line for box #291 — "model x 15.72..17.73 z 55.33..57.37 top 2.08 m" —
+  //  "Remove this one specific sand basket (is it what it's called?) visually and physically in Camp. PT and 1.0.2 (online and offline)."
+  //  The block stood alone at the scene's x 147.29..148.58, y 59.77..61.08, between the end of one row and the start of the next.)
+  await import('../tools/maps/arena_files.mjs');
+  const a = getArena('camp');
+  assert.equal(a.obstacles.filter((o) => o.minX === 62.9 && o.maxX === 70.91 && o.minZ === 221.32 && o.maxZ === 229.47).length, 0, 'its box is out of the data');
+  assert.equal(a.surfaces.filter((s) => s.minX === 62.82 && s.maxX === 70.99 && s.minZ === 221.24 && s.maxZ === 229.55).length, 0, 'and its lid');
+  const e = walk('unit1', 144.5, 60.43, 1, 0, 300); assert.ok(e.x > 152 && e.top === 0, `west to east: ends at x ${e.x.toFixed(2)}`);
+  const w = walk('unit1', 151.5, 60.43, -1, 0, 300); assert.ok(w.x < 144 && w.top === 0, `east to west: ends at x ${w.x.toFixed(2)}`);
+  for (const y of [62.4, 58.5]) {   // (the row north of it and the row south of it)
+    const r = walk('unit1', 144.5, y, 1, 0, 300); assert.ok(r.x < 147.6, `the row at y ${y} holds a body from the west (x ${r.x.toFixed(2)})`);
+    const q = walk('unit1', 151.5, y, -1, 0, 300); assert.ok(q.x > 148.9, `and from the east (x ${q.x.toFixed(2)})`);
+  }
+});
+
 test("Camp: the retextured model is the same objects under the names the page's row uses, and the same triangles", { skip: !existsSync(MODEL) && 'the model is locked here (no ASSET_KEY)' }, () => {
   // (b1105pp: the model wears Town's manner — tones in its corners, a tile picture a kind of thing, a tile for grass and one for earth.
   //  The page's row fades its objects by name and hides `far` in the command view, so the names must be the model's; no triangle was
@@ -98,6 +114,6 @@ test("Camp: the retextured model is the same objects under the names the page's 
   for (const n of [...listed('neverFade'), ...listed('roof')]) assert.ok(names.includes(n), `the row names ${n}`);
   const mats = j.materials.map((m) => m.name); for (const m of ['ground_grass', 'ground_light', 'ground_earth', 'pat_brick', 'pat_roof', 'pat_canvas', 'pat_steel', 'pat_mesh', 'pat_concrete']) assert.ok(mats.includes(m), m);
   let tris = 0; for (const m of j.meshes) for (const p of m.primitives) { tris += j.accessors[p.indices].count / 3; assert.ok(p.attributes.TEXCOORD_0 != null && p.attributes.NORMAL != null); }
-  assert.equal(tris, 164512);
+  assert.equal(tris, 164393);   // (164,512 until b1105pw: the one block's 119 triangles, 98 of its basket and 21 of its fill, are out)
   for (const m of j.meshes) for (const p of m.primitives) if (p.attributes.COLOR_0 != null) assert.equal(j.accessors[p.attributes.COLOR_0].normalized, true, 'a corner\'s colour is a fraction (bytes read as whole numbers painted the helicopter white, b1105pk)');
 });
