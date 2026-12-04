@@ -2,7 +2,8 @@
 // to 1.0.2."): the page's side of it. Its numbers and its rules are the shared sim's (shared skill.js): one a life, by the weapon
 // class; the magazine filled and the bloom gone at the press; over with that magazine (the assault rifles and the SMGs with a second,
 // the reload between them the gun's own, b1105ow); a bot's at half health, a commander's units
-// waiting for their cards; none in Sudden Death, none in a match played with NO BURST (b1105ox). Here: its look round the unit in
+// waiting for their cards — but not in a match only watched, Spectator mode, where they press at half as every bot does and a card
+// still sets one off sooner (b1105pk); none in Sudden Death, none in a match played with NO BURST (b1105ox). Here: its look round the unit in
 // the game's own scene, by class (the low-poly
 // look's arcs for the machine guns and the rifles, 破風 for the assault rifles and the SMGs, 氣焰 for the shotguns, 準星 for the
 // snipers; each with the bolt from the sky at the press and the body's outline); the SKILL button on the thumb grid (F on a
@@ -19,7 +20,7 @@
 // and in a Trio's roster still to come, has its looks made before the match shows (skillsPrebuild, from main.js matchWarmDraw,
 // just before the warm frame, which draws what the scene holds hidden: their shaders are compiled there and kept), its body
 // measured once, in its standing pose (dimsOf, inStandPose); a press only shows them.
-import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, skillShotsLeft, skillShotsAll } from '@gvg/shared/src/sim/skill.js';
+import { SKILL_RULES, skillBaseOf, skillClassOf, skillBuffedUnit, skillHalfHp, skillShotsLeft, skillShotsAll, skillWaitsForCard } from '@gvg/shared/src/sim/skill.js';
 
 // THE LOOK'S NUMBERS, as tuned on PT (b1105nd to b1105nx: the user's tuned lever values made each lever's 1, the levers then at 1):
 // the arcs' width, white core, reach out from the body, length, how many are lit at once, steps a second and count; the flame's
@@ -1207,9 +1208,14 @@ function offlineFrame(dt, now) {
     if (now < s.until && m.state && m.state.hp <= 0) s.until = now;   // (a unit down: its skill with it, the look fading off the body)
     if (s.buffed && now >= s.until) end(m, s);
     // a bot's: once its health is down to half ("keep BOTs' activation timing as when their HP drops to 50%"); in command mode
-    // your own units wait for their card's button ("Wait for command")
+    // your own units wait for their card's button ("Wait for command") — UNLESS THE MATCH IS ONLY WATCHED (b1105pk; user 2026-12-04:
+    // "When user is in spectator mode, even in commander view, the unit should use their burst on their own.", then "even in spectator
+    // command mode where BOT uses their burst on their own, player can still activate it earlier manually."): in Spectator mode
+    // (state.spectatorActive, offline alone) no unit is the viewer's to command, so the command view's two press at half as every
+    // bot does; their cards' buttons stand as they were, and a press on one (the line above) sets its unit's off sooner. Online
+    // nothing of this applies: a room's spectator sits in no seat and is no commander, and the server waits on a seated commander alone.
     if (!sd && m.state && m.state.hp > 0 && m.state.hp <= halfHp(m) + 1e-6 && !m.state.isRangeTarget && !(now < s.until)
-      && skillReady(m, s) && (m !== st.player || T.playerIsBotDriven()) && !(cmd && (m === st.player || m === st.ally)))
+      && skillReady(m, s) && (m !== st.player || T.playerIsBotDriven()) && !skillWaitsForCard({ commandView: cmd, spectating: st.spectatorActive, own: m === st.player || m === st.ally }))
       activate(m, now);
     looksOf(m, s, now, dt, true);
   }

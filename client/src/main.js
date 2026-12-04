@@ -9538,7 +9538,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105pi 12-04';
+const CLIENT_BUILD_TAG = 'b1105pk 12-04';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -13227,7 +13227,7 @@ function showGuidePopup() {
             <li><strong>Move</strong>: tap your unit, then tap a spot, or drag from the unit. It fights its way there and guards the spot for 40 seconds. Hold the tap to choose an upper or lower floor.</li>
             <li><strong>Attack one enemy</strong>: tap your unit, then the enemy. It sticks to that enemy until one of them falls. Tap the same enemy again to cancel.</li>
             <li><strong>Hide</strong>: tap your unit, then the shield above its card. It stays out of the enemies' sight and only shoots back from cover. Double-tap the unit or give a new order to stop.</li>
-            <li><strong>BURST</strong>: tap the BURST button on a unit's card. In Command mode your units don't use it by themselves.</li>
+            <li><strong>BURST</strong>: tap the BURST button on a unit's card. In Command mode your units don't use it by themselves, unless you only watch the match with Spectator on: then they use it at half health, and a tap still sets it off sooner.</li>
             <li>Double-tap your unit to cancel all its orders.</li>
             <li>With nothing selected: drag the area ring to move it, double-tap the ring to remove it, and tap a marked enemy to drop the attack order on it.</li>
             <li>Camera: drag to move, pinch or the mouse wheel to zoom, and a two-finger twist, right-drag or Q and E to turn.</li>

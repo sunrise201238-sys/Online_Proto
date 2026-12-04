@@ -59,7 +59,7 @@ export { mateSpawnFor } from './spawn.js';
 export { bloomMax, effectiveSpread, bloomAfterShot, bloomAfterTime, bloomFraction, sureHitDistance, withinSureHit, botGateDistance, botMayFire, botNoteShot, botClearFireRule } from './bloom.js';
 export { buildNavGrid, findPathOnGrid, findFiringPath, findHiddenSpot, smoothPath, attachLadderLinks } from './navgrid.js';
 export { tickMatch, applyInput, emptyInput, updateLocks } from './tick.js';
-export { SKILL_RULES, SKILL_CLASS_KEYS, skillBaseOf, skillClassOf, skillHalfHp, skillShotsLeft, skillShotsAll, skillBuffedUnit, skillTakenOf, skillOnOf, useSkill, botUseSkill, tickSkills, seedSkill } from './skill.js';   // THE SKILL (b1105od)
+export { SKILL_RULES, SKILL_CLASS_KEYS, skillBaseOf, skillClassOf, skillHalfHp, skillShotsLeft, skillShotsAll, skillBuffedUnit, skillTakenOf, skillOnOf, useSkill, botUseSkill, tickSkills, seedSkill, skillWaitsForCard } from './skill.js';   // THE SKILL (b1105od)
 export { trackShields, shieldFrameOf, shieldEntryT, shieldPosesOf, nearestOnLine } from './shield.js';   // THE SHIELD (b1105ly)
 export { nearestEnemyId, aimTargetOf } from './aim.js';   // (free pov, user 2026-10-30)
 export {

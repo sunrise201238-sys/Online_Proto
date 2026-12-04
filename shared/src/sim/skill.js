@@ -123,6 +123,13 @@ export function useSkill(matchState, id, now) {
   matchState.events?.push({ type: 'skill', id, on: true, life: f.rosterIdx ?? 0, shot0: s.shot0 });
   return true;
 }
+// OFFLINE, THE PAGE'S OWN WAIT (client skills.js offlineFrame; the server's is index.js skillWaitsForCommander): does a unit's skill wait for
+// its card's button? In the command view your own two do, yours and your teammate's ("Wait for command") — unless the match is only
+// watched (b1105pk; user 2026-12-04: "When user is in spectator mode, even in commander view, the unit should use their burst on their
+// own."): in Spectator mode a bot plays the viewer's unit and none is theirs to command, so each presses at half as every bot does.
+// The cards' buttons are not this rule's: a press on one sets its unit's skill off whenever it is ready ("even in spectator command mode
+// where BOT uses their burst on their own, player can still activate it earlier manually.").
+export function skillWaitsForCard({ commandView, spectating, own }) { return !!commandView && !spectating && !!own; }
 // A bot's press (the server's, for the seats it drives and no commander waits on): once its health is down to half.
 export function botUseSkill(matchState, id, now) {
   const f = matchState.fighters[id];
