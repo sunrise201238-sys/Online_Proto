@@ -131,7 +131,7 @@ export function buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBo
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // THE SCORE SCREENS (b1105qa; user 2026-12-05: "make the big damage screens in shooting range screens like."): each lane's screen above
-// its target was a white board; now a display on two posts — a dark face in a rim on a back housing, the figures lit. What it shows
+// its target was a white board; now a display — a dark face in a rim on a back housing, the figures lit. What it shows
 // is what it showed (setupRangeTargets fills it, tickRange redraws it): the lane's damage, and where each round crossed the sign's
 // plane, a hit amber and a miss red, about the unit's hit capsule; the lane's name now heads it. The face is the record's own canvas.
 export const RANGE_SCREEN_PX = [512, 800];   // (the face's canvas: twice the 256 x 400 it was, the same layout)
@@ -144,46 +144,33 @@ const SCREEN_Y = 34.5;                        // (the face's middle: its foot cl
 //  face's ends, 13.5 each side where 9.5, behind the housing at its back corners; each brace 3.2 thick, where 1.8, from its post 15 up
 //  down to the ground 6 out; the plates under them wider. A post's back and every plate end at the play edge's red line behind them,
 //  z -82.7, 9.7 behind the face: the stand stands at the rear, the line clear)
+// (b1105qj; user 2026-12-05: "remove the supporting legs of the screens in shooting range.": the stand taken away — no posts, no
+//  plates, no braces; the display hangs over its lane where it stood, its foot 8.45 over the ground, the rim, the back plate and the
+//  housing as they were)
 const FACE_W = 30, FACE_H = 46.9, RIM = 2.6, RIM_Z = -0.1;
-const POST = 5, POST_X = 13.5, POST_Z = -7.2, BACK = POST_Z - POST / 2;   // (BACK: -9.7, the red line's near edge)
-const BRACE_T = 3.2, BRACE_UP = 15, BRACE_OUT = 6;                        // (a brace: from its post BRACE_UP up, to the ground BRACE_OUT out)
 
 export function buildRangeScreen(THREE, rec, x, z) {
   rec.name = (RANGE_LANES.find((l) => l.x === x) ?? {}).name ?? '';
   const g = new THREE.Group(); g.position.set(x, SCREEN_Y, z);
   rec.screen.tex.colorSpace = THREE.SRGBColorSpace;   // (the face's colours as drawn: a near-black glass, the figures lit)
   const face = new THREE.Mesh(new THREE.PlaneGeometry(30, 46.9), new THREE.MeshBasicMaterial({ map: rec.screen.tex }));
-  // the rim round the face, the back plate and the housing behind it, the stand down to the ground: one mesh, one draw
-  // (w, h, d, x, y, z, and a turn about z)
-  const RW = FACE_W + 2 * RIM, foot = -SCREEN_Y;
+  // the rim round the face, the back plate and the housing behind it: one mesh, one draw (w, h, d, x, y, z)
+  const RW = FACE_W + 2 * RIM;
   const boxes = [
     [RW, RIM, 2.6, 0, FACE_H / 2 + RIM / 2, RIM_Z], [RW, RIM, 2.6, 0, -FACE_H / 2 - RIM / 2, RIM_Z],              // the rim: top and foot
     [RIM, FACE_H, 2.6, -FACE_W / 2 - RIM / 2, 0, RIM_Z], [RIM, FACE_H, 2.6, FACE_W / 2 + RIM / 2, 0, RIM_Z],         // and its sides
     [RW, FACE_H + 2 * RIM, 1, 0, 0, -1.9], [28, 44, 3.2, 0, 0, -4]                                                   // the back plate, the housing
   ];
-  for (const sx of [-1, 1]) {
-    boxes.push([POST, SCREEN_Y + 6, POST, sx * POST_X, (foot + 6) / 2, POST_Z]);                                      // a post, up behind the housing
-    boxes.push([9, 1.2, 7, sx * POST_X, foot + 0.6, BACK + 3.5]);                                                     // its base plate, reaching forward
-    const bx = sx * (POST_X + BRACE_OUT);
-    boxes.push({ t: BRACE_T, from: [sx * (POST_X + POST / 2 - BRACE_T / 2), foot + BRACE_UP, POST_Z], to: [bx, foot + 0.8, POST_Z] });   // its brace, out and down
-    boxes.push([5.5, 0.8, 5, bx, foot + 0.4, BACK + 2.5]);                                                            // the brace's plate
-  }
   const frame = boxesAsOne(THREE, boxes, new THREE.MeshStandardMaterial({ color: 0x1c2128, roughness: 0.55 }));
   g.add(face, frame);
   return g;
 }
 
-// boxes of one material as one mesh: each box's corners moved to its place, all laid end to end in one geometry (a box is [w, h, d, x,
-// y, z] and a turn about z, or a beam { t, from, to }: t square, its ends' middles at from and to, b1105qh)
+// boxes of one material as one mesh: each box's corners moved to its place, all laid end to end in one geometry
 function boxesAsOne(THREE, boxes, material) {
   const pos = [], nor = [], uv = [], index = []; let base = 0;
-  for (const e of boxes) {
-    let b;
-    if (Array.isArray(e)) { const [w, h, d, x, y, z, rz = 0] = e; b = new THREE.BoxGeometry(w, h, d); if (rz) b.rotateZ(rz); b.translate(x, y, z); }
-    else {
-      const [ax, ay, az] = e.from, [cx, cy, cz] = e.to, dir = new THREE.Vector3(cx - ax, cy - ay, cz - az);
-      b = new THREE.BoxGeometry(e.t, e.t, dir.length()); b.lookAt(dir); b.translate((ax + cx) / 2, (ay + cy) / 2, (az + cz) / 2);
-    }
+  for (const [w, h, d, x, y, z] of boxes) {
+    const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z);
     pos.push(...b.attributes.position.array); nor.push(...b.attributes.normal.array); uv.push(...b.attributes.uv.array);
     for (const i of b.index.array) index.push(base + i);
     base += b.attributes.position.count; b.dispose();
