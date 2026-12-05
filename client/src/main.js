@@ -9585,7 +9585,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qa 12-05';
+const CLIENT_BUILD_TAG = 'b1105qb 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -22504,9 +22504,10 @@ function buildAirportArena() {
   }
   // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
   // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
-  // the terminal floor, its strips and the plateau's deck ceramic tiles, the plateau and the gates
+  // the terminal floor and its strips ceramic tiles, the plateau's deck polished marble slabs (b1105qb; user 2026-12-05: "for the airport
+  // map, give the platform floor different texture from ground level floor."), the plateau and the gates
   // riveted plates, the aircraft painted metal, the seats' cushions canvas; the rest the gradient alone, the glass and the signs as they were. =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[tileMat, 'terrain:floor_tiles'], [tileDark, 'terrain:floor_tiles'], [plateauTile, 'terrain:floor_tiles'], [steelMat, 'plates'], [gateMat, 'plates'],
+  drawArenaInTownsManner(decorFrom, { kinds: [[tileMat, 'terrain:floor_tiles'], [tileDark, 'terrain:floor_tiles'], [plateauTile, 'terrain:marble'], [steelMat, 'plates'], [gateMat, 'plates'],
     [planeWhite, 'painted'], [planeDark, 'painted'], [cushionMat, 'fabric']] });
 }
 
@@ -22527,7 +22528,7 @@ const MAP_TILES = {
   square: ['grass', 'flagstone', 'gravel', 'stone', 'roof_tiles'],
   lobby: ['marble', 'fabric', 'grass'],
   station: ['factory_floor', 'gravel', 'pavers', 'blocks', 'hazard', 'plates', 'planks', 'crate', 'painted', 'container', 'corrugated', 'bricks'],
-  airport: ['floor_tiles', 'plates', 'painted', 'fabric'],
+  airport: ['floor_tiles', 'marble', 'plates', 'painted', 'fabric'],
   range: ['pavers', 'sand', 'dirt', 'planks', 'blocks', 'plates', 'crate'],
   flashpoint: ['factory_floor', 'diamond', 'hazard', 'blocks', 'corrugated', 'plates', 'container', 'crate', 'planks']
 };

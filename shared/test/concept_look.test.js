@@ -209,11 +209,18 @@ test('the range\'s score screens: a display on two posts above each lane, its fa
   assert.equal(face.geometry.type, 'PlaneGeometry'); assert.deepEqual([face.geometry.parameters.width, face.geometry.parameters.height], [30, 46.9], 'the face the size the board was');
   assert.ok(face.material.isMeshBasicMaterial && face.material.map === tex, 'lit by nothing: its own canvas'); assert.equal(tex.colorSpace, THREE.SRGBColorSpace, 'its colours as drawn');
   assert.ok(34.5 - 46.9 / 2 > 2.45 + 0.35 + 5, 'its foot clears the sign board\'s top');
-  // the frame: the bezel, the housing and the two posts as one mesh, all behind the face, the bezel round it, the posts on the ground
-  assert.equal(frame.geometry.attributes.position.count, 4 * 24, 'four boxes'); assert.ok(frame.material.isMeshStandardMaterial && !frame.material.map);
+  // the frame (b1105qb): the rim, the back plate, the housing and the stand as one mesh — the rim 2.6 wide standing 1.2 proud of the
+  // face, the posts 2.8 thick on base plates, a brace each side out to the ground
+  assert.equal(frame.geometry.attributes.position.count, 14 * 24, 'fourteen boxes'); assert.ok(frame.material.isMeshStandardMaterial && !frame.material.map);
   frame.geometry.computeBoundingBox(); const bb = frame.geometry.boundingBox;
-  assert.ok(bb.max.z < 0, 'behind the face'); assert.ok(bb.max.x - bb.min.x > 30 && bb.max.y > 46.9 / 2, 'the bezel round the face');
-  assert.ok(Math.abs(34.5 + bb.min.y) < 1e-6, 'its posts stand on the ground');
+  assert.ok(Math.abs(bb.max.z - 1.2) < 1e-6, 'the rim stands proud of the face'); assert.ok(Math.abs(bb.max.y - (46.9 / 2 + 2.6)) < 1e-6, 'the rim 2.6 wide over the face');
+  const p = frame.geometry.attributes.position; let rimX = 0;
+  for (let i = 0; i < p.count; i += 1) if (p.getY(i) > 0) rimX = Math.max(rimX, Math.abs(p.getX(i)));
+  assert.ok(Math.abs(rimX - (15 + 2.6)) < 1e-6, 'and 2.6 wide at its sides');
+  assert.ok(Math.abs(34.5 + bb.min.y) < 1e-6, 'the stand on the ground'); assert.ok(Math.abs(bb.max.x - 18.5) < 1e-6 && Math.abs(bb.min.x + 18.5) < 1e-6, 'its braces out to 18.5 each side');
+  const tops = new Set();   // (the posts' tops, 6 over the face's middle inside the housing: the corners of two posts 2.8 square at 9.5 each side)
+  for (let i = 0; i < p.count; i += 1) if (Math.abs(p.getY(i) - 6) < 1e-6) tops.add(`${p.getX(i).toFixed(2)},${p.getZ(i).toFixed(2)}`);
+  assert.deepEqual([...tops].sort(), ['-10.90,-5.60', '-10.90,-8.40', '-8.10,-5.60', '-8.10,-8.40', '10.90,-5.60', '10.90,-8.40', '8.10,-5.60', '8.10,-8.40']);
   drawRangeScreenFace(rec);
   const k = 2, said = Object.fromEntries(texts.map((t) => [t.t, t]));
   assert.equal(said.WALK.fill, '#5ad1ff'); assert.ok(said.DMG); assert.equal(said['646.3'].fill, '#ffcf4a', 'the damage, a tenth kept, lit amber');
