@@ -44,3 +44,25 @@ test('the map list\'s wide thumbs: seven maps at the heights the user picked in 
     cqb: '50% 25%', camp: '50% 25%', warehouse: 'top', spacecraft: 'bottom', backrooms: 'top', backrooms_anomaly: 'top', range: '50% 12%' });
   assert.match(main, /<img class="unit-thumb map-thumb" src="\$\{mapCardFile\(id\)\}" alt="\$\{m\.name\}" draggable="false"\$\{m\.thumb \? ` style="object-position:\$\{m\.thumb\}"` : ''\} \/>/, 'the picker\'s tile wears it');
 });
+
+test('the map picker one list: no Scene / Concept tabs, every map in MAP_MENU_ORDER, one Random card over them all (b1105qr)', () => {
+  // (user 2026-12-05: "I want to merge the scene map and concept map in map selection menu. No more scene/concept differences shown in
+  //  game.", "Merge the random map selection card as well. Merge the random pool from both types.")
+  assert.ok(!/MAP_SECTIONS|mapSectionName|map-tabs|data-map-section|Scene map|Concept map|scene or concept/.test(main), 'no section, tab or section name left in the page');
+  const order = Function(`return ${main.match(/const MAP_MENU_ORDER = (\[[^\]]*\]);/)[1]};`)();
+  const block = main.slice(main.indexOf('const MAP_DATA = {'), main.indexOf('\n};\n', main.indexOf('const MAP_DATA = {')));
+  const keys = [...block.matchAll(/^  ([a-z0-9_]+): \{/gm)].map((m) => m[1]);
+  assert.deepEqual([...order].sort(), [...keys].sort(), 'every map on the list once');
+  const fn = main.slice(main.indexOf('function mapGridHTML('), main.indexOf('\nfunction wireMapGrid('));
+  assert.equal((fn.match(/data-map-card="\$\{RANDOM_PICK_KEY\}"/g) ?? []).length, 1, 'one Random card');
+  assert.equal((fn.match(/class="unit-grid map-grid"/g) ?? []).length, 1, 'one grid');
+  // the grid as the page draws it, in a tiny stand-in of its helpers: the list's order, Random last
+  const RANDOM_PICK_KEY = '__random', MAP_MENU_ORDER = order, mapCardFile = (k) => k;
+  const mapGridHTML = Function('MAP_MENU_ORDER', 'RANDOM_PICK_KEY', 'mapCardFile', `${fn}\nreturn mapGridHTML;`)(MAP_MENU_ORDER, RANDOM_PICK_KEY, mapCardFile);
+  const entries = [...keys].reverse().map((k) => [k, { name: k }]);
+  const html = mapGridHTML(entries);
+  assert.deepEqual([...html.matchAll(/data-map-card="([^"]+)"/g)].map((m) => m[1]), [...order, RANDOM_PICK_KEY]);
+  const wire = main.slice(main.indexOf('function wireMapGrid('), main.indexOf('\n}\n', main.indexOf('function wireMapGrid(')));
+  assert.match(wire, /\.filter\(\(k\) => k !== RANDOM_PICK_KEY && !MAP_DATA\[k\]\?\.noRandom\);/, 'the pool: every enabled card but the noRandom maps');
+  assert.match(main, /<small class="slot-sub"><i class="pip-map">MAP<\/i>\$\{size\}<\/small>/, 'the lobby\'s map slot: the size alone');
+});

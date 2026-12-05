@@ -9591,7 +9591,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qq 12-05';
+const CLIENT_BUILD_TAG = 'b1105qr 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -10945,16 +10945,9 @@ function showOnlineMapPicker(onl, conn) {
   wireMapGrid(menu, (key) => {
     onl.conn.sendConfigure({ mapKey: key });
   });
-  // (THE LAST PICK MARKED, b1105is: the last match's map tagged, its tab opened)
+  // (THE LAST PICK MARKED, b1105is: the last match's map tagged; its tab opened until b1105qr, when the tabs went)
   if (onl.lastMapKey) {
     markLastPicks(menu, 'data-map-card', [onl.lastMapKey]);
-    // (its tab shown by hand: a click made here is taken for a ghost click of the page before and dropped — markMenuSwap)
-    const lastSection = menu.querySelector('.map-card.last-pick')?.closest('.map-section');
-    if (lastSection?.hidden) {
-      const idx = lastSection.dataset.mapSection;
-      menu.querySelectorAll('.map-tabs button[data-map-tab]').forEach((t) => t.classList.toggle('tab-active', t.dataset.mapTab === idx));
-      menu.querySelectorAll('.map-section').forEach((sec) => { sec.hidden = sec.dataset.mapSection !== idx; });
-    }
   }
   menu.querySelector('button[data-leave]').addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -12253,7 +12246,6 @@ function mapSizeText(key) {
     return b?.halfX && b?.halfZ ? `${Math.round(b.halfX / 2)} × ${Math.round(b.halfZ / 2)} m` : '';   // (no-break spaces: the size never wraps inside itself)
   } catch { return ''; }
 }
-function mapSectionName(key) { return MAP_SECTIONS[0].has(key) ? 'Scene map' : 'Concept map'; }
 // The memo's name and its crayon mark (b1105af; the design canvas's round 7, style B — user: "remove the little text
 // more stamina in the card, then add a red crayon written style text 'More Stamina!'"; "make the name displayed as
 // 'Backrooms' only, then add … 'Anomaly!'"): a map may carry a shortName for the memos and a crayon line; a map with
@@ -12353,9 +12345,9 @@ function renderLobbySlots(menu) {
   // (the map's whole square picture, letterboxed — user b1105q: "the full uncropped image"; MAP_DATA.thumb is the picker's wide tile's business)
   // (b1105t: a memo pinned to the wall — the pin and the ruled lines are style.css .memo; the tape sits on the picture's corner)
   menu.querySelector('.map-slot').innerHTML = `<span class="slot-art slot-art-map"><img src="${mapCardFile(state.mapKey)}" alt="${m.name}" draggable="false"></span><span class="memo-tape"></span>
-    <span class="slot-text"><b class="slot-name">${mapShortName(m)}</b><small class="slot-sub"><i class="pip-map">MAP</i>${mapSectionName(state.mapKey).replace(' map', '')}${size ? ` · ${size}` : ''}</small></span>
+    <span class="slot-text"><b class="slot-name">${mapShortName(m)}</b><small class="slot-sub"><i class="pip-map">MAP</i>${size}</small></span>
     <span class="slot-change">Change</span>${crayonHTML(m)}
-    <span class="memo-dice" role="button" aria-label="Random map" title="A random map — scene or concept">${LOBBY_DIE_ICON}</span>${burstBoltHTML()}`;
+    <span class="memo-dice" role="button" aria-label="Random map" title="A random map">${LOBBY_DIE_ICON}</span>${burstBoltHTML()}`;
 }
 // NO BURST's bolt switch (b1105ox; user 2026-12-02; the design canvas's rounds 8 to 11, the pick sample F2: "Option F with the No
 // Burst message from option G. Use the red crayon style for the message. No need the Burst On message."): a square sticker in the
@@ -12764,14 +12756,14 @@ function weaponPrintHTML(spriteKey) {
 
 // Map preview popup: ONE 3/4 aerial shot (maps/<id>.png, captured with the
 // __mapPhoto dev hook), no text — the map-picker twin of the unit popup. (b1105m: the side card adds the map's head
-// — its name, its section and size, and its tags: the stamina note, "manual pick only" for a noRandom map, "offline
+// — its name, its size (its section too until b1105qr), and its tags: the stamina note, "manual pick only" for a noRandom map, "offline
 // only" — hidden on the floating card.)
 function showMapProfilePopup(card, mapId, mapName, onConfirm) {
   const m = MAP_DATA[mapId] ?? {};
   // (b1105af: the cardNote's line under the picture gave way to the crayon mark — crayonHTML, after the head)
   const size = mapSizeText(mapId);
   const tags = [m.noRandom ? '<span class="tag-ink">MANUAL PICK ONLY</span>' : '', m.offlineOnly ? '<span class="tag-ink">OFFLINE ONLY</span>' : ''].join('');
-  const head = `<div class="profile-head"><b class="profile-name">${mapShortName(m) || mapName}</b><span class="profile-sub">${mapSectionName(mapId)}${size ? ` · ${size}` : ''}</span>${tags ? `<span class="profile-tags">${tags}</span>` : ''}</div>`;
+  const head = `<div class="profile-head"><b class="profile-name">${mapShortName(m) || mapName}</b>${size ? `<span class="profile-sub">${size}</span>` : ''}${tags ? `<span class="profile-tags">${tags}</span>` : ''}</div>`;
   spawnProfilePopup(card,
     `<img class="profile-face map-face" src="${mapCardFile(mapId)}" alt="${mapName}" draggable="false" />${head}${crayonHTML(m, 'memo-crayon-flow')}`,
     onConfirm, 'map');
@@ -12981,19 +12973,16 @@ function wireUnitGrid(menu, onPick, getExcluded = () => [], onAllRandom = null) 
 // Map-card grid + two-tap wiring — the map-picker twins of unitGridHTML /
 // wireUnitGrid (same scroll-safe click activation, same preview→confirm flow,
 // same dismiss-only tap on other cards). Disabled ids render dimmed and inert.
-// Two sections, divided as the unit menu divides Offline from Online (user 2026-10-19): SCENE MAPS — the maps cut from
-// modelled scenes, those with a model in GLB_MAPS (Town, Spacecraft) — over CONCEPT MAPS, the hand-made arenas. Each
-// section carries a Random card of its own, which rolls among that section's enabled cards alone (wireMapGrid).
-const MAP_SECTIONS = [{ title: 'Scene Maps', has: (id) => id in GLB_MAPS }, { title: 'Concept Maps', has: (id) => !(id in GLB_MAPS) }];
-// The Splat skin (PT, b1105l): the two sections are TABS (Scene Maps | Concept Maps, each with its count) over one
-// visible grid at a time — a landscape phone shows a whole tab without scrolling; the dividers that stacked the two
-// grids are gone. The tabs are wired in wireMapGrid; a single section (none today) gets no tab bar.
+// ONE LIST (b1105qr; user 2026-12-05: "I want to merge the scene map and concept map in map selection menu. No more scene/concept
+// differences shown in game.", "Merge the random map selection card as well. Merge the random pool from both types."): every map in
+// one grid, in MAP_MENU_ORDER (a map not on it last, in MAP_DATA's order), and one Random card after them, which rolls among every
+// enabled card but the noRandom maps (wireMapGrid). Until then two sections, Scene Maps (a model in GLB_MAPS) and Concept Maps,
+// were tabs (b1105l), each with a Random card rolling among its own maps alone.
+const MAP_MENU_ORDER = ['town', 'cqb', 'camp', 'neon', 'compound', 'dust', 'warehouse', 'hospital', 'spacecraft', 'district', 'backrooms', 'backrooms_anomaly', 'arena1', 'arena2', 'factory', 'factory2', 'square', 'lobby', 'station', 'flashpoint', 'airport', 'range'];
 function mapGridHTML(mapEntries, disabled = new Set()) {
-  const sections = MAP_SECTIONS.map((sec) => ({ sec, entries: mapEntries.filter(([id]) => sec.has(id)) })).filter((s) => s.entries.length);
-  const tabs = sections.length > 1
-    ? `<div class="map-tabs">${sections.map((s, i) => `<button type="button" data-map-tab="${i}" class="${i === 0 ? 'tab-active' : ''}">${s.sec.title} · ${s.entries.length}</button>`).join('')}</div>`
-    : '';
-  return tabs + sections.map(({ entries }, i) => `<div class="map-section" data-map-section="${i}"${i === 0 ? '' : ' hidden'}><div class="unit-grid map-grid">${entries.map(([id, m]) => {
+  const at = (id) => { const i = MAP_MENU_ORDER.indexOf(id); return i < 0 ? MAP_MENU_ORDER.length : i; };
+  const entries = [...mapEntries].sort(([a], [b]) => at(a) - at(b));   // (a stable sort: the maps off the list keep MAP_DATA's order)
+  return `<div class="map-section"><div class="unit-grid map-grid">${entries.map(([id, m]) => {
       const off = disabled.has(id);
       return `<button class="unit-card map-card" data-map-card="${id}"${off ? ' disabled' : ''}>
       <img class="unit-thumb map-thumb" src="${mapCardFile(id)}" alt="${m.name}" draggable="false"${m.thumb ? ` style="object-position:${m.thumb}"` : ''} />
@@ -13002,7 +12991,7 @@ function mapGridHTML(mapEntries, disabled = new Set()) {
     }).join('')}<button class="unit-card map-card" data-map-card="${RANDOM_PICK_KEY}">
       <span class="unit-thumb map-thumb random-thumb">?</span>
       <span class="unit-label">Random</span>
-    </button></div></div>`).join('');
+    </button></div></div>`;
 }
 function wireMapGrid(menu, onPick) {
   const grids = [...menu.querySelectorAll('.map-grid')];
@@ -13013,18 +13002,7 @@ function wireMapGrid(menu, onPick) {
     for (const grid of grids) grid.querySelectorAll('.map-card.selecting').forEach((c) => c.classList.remove('selecting'));
     removeProfilePopup();
   };
-  // the tabs (b1105l): show the tapped tab's section, hide the others, drop any open preview
-  const tabs = [...menu.querySelectorAll('.map-tabs button[data-map-tab]')];
-  for (const tab of tabs) {
-    tab.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      clearPending();
-      for (const t of tabs) t.classList.toggle('tab-active', t === tab);
-      menu.querySelectorAll('.map-section').forEach((s) => { s.hidden = s.dataset.mapSection !== tab.dataset.mapTab; });
-    });
-  }
-  // Random map: uniform over the ENABLED cards of the Random card's own section, minus the maps the map table marks
+  // Random map: uniform over the ENABLED cards of the one grid (both kinds of map since b1105qr), minus the maps the map table marks
   // noRandom — the Shooting Range (a practice map, never a random battleground; absent online, excluded offline) and
   // Plain Field (a manual pick only).
   const resolveRandomMap = (grid) => {

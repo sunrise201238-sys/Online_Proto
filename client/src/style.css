@@ -860,14 +860,8 @@ body.pseudo-fullscreen #app {
 .menu .map-card .map-thumb { width: 108px; height: 58px; object-fit: cover; border-radius: 4px; background: #E7E9EE; }
 .menu .map-card .unit-label { white-space: normal; max-width: 112px; font-size: 10.5px; line-height: 1.1; }
 .menu .map-card[disabled] { opacity: 0.45; cursor: default; box-shadow: none; }
-/* the map tabs (b1105l): Scene Maps | Concept Maps, as the game already divides them; the open tab's grid shows, the
-   other hides, and its Random card still rolls its own tab alone (wireMapGrid) */
-.menu .map-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 4px 0 0; }
-.menu .map-tabs button { width: auto; padding: 8px 14px; font-size: 12px; box-shadow: none; transform: rotate(1deg); }
-.menu .map-tabs button:nth-child(even) { transform: rotate(-1.2deg); }
-.menu .map-tabs button.tab-active { background: var(--magenta); color: #ffffff; box-shadow: 3px 3px 0 var(--ink); }
+/* the map list (b1105qr: one section, the Scene Maps | Concept Maps tabs of b1105l gone): the grid centred */
 .menu .map-section { display: flex; flex-direction: column; align-items: center; width: 100%; }
-.menu .map-section[hidden] { display: none; }
 /* the map picker's two offline toggles (Dummy, Spectator) as pills */
 .menu .menu-toggles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 2px 0; }
 .menu .toggle-chip { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; }
