@@ -1,0 +1,35 @@
+// THE MAP CARDS' PICTURES (b1105qn; user 2026-12-05, with five pictures of the built maps: "Update map card image. PT and 1.0.3 (online
+// and offline)."): every map card the page names (`mapCardFile`: MAP_CARD_ART, else `<key>.png`) is a picture in client/public/maps;
+// Square's, Scrapyard's, Factory's, Lobby's and Streets' the user's own WebP pictures, 1024 x 1024 as given, their old PNGs gone.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+const ROOT = new URL('../../', import.meta.url);
+const main = readFileSync(new URL('client/src/main.js', ROOT), 'utf8');
+const MAPS = new URL('client/public/maps/', ROOT);
+// a WebP's canvas: RIFF ... WEBP, then VP8X (its canvas), VP8L or VP8 (its frame)
+const webpSize = (b) => {
+  assert.equal(b.toString('latin1', 0, 4), 'RIFF'); assert.equal(b.toString('latin1', 8, 12), 'WEBP');
+  const kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  throw new Error(`not a WebP frame: ${kind}`);
+};
+
+test('the map cards: the five pictures of b1105qn WebP as given, every card the page names on disk', () => {
+  const art = Function(`return (${main.match(/const MAP_CARD_ART = (\{[^}]*\});/)[1]});`)();
+  assert.deepEqual(art, { dust: 'dust_v2.png', square: 'square.webp', factory2: 'factory2.webp', factory: 'factory.webp', lobby: 'lobby.webp', arena2: 'arena2.webp' });
+  assert.match(main, /function mapCardFile\(mapKey\) \{ return `\$\{import\.meta\.env\.BASE_URL\}maps\/\$\{MAP_CARD_ART\[mapKey\] \?\? `\$\{mapKey\}\.png`\}`; \}/);
+  for (const key of ['square', 'factory2', 'factory', 'lobby', 'arena2']) {
+    const b = readFileSync(new URL(`${key}.webp`, MAPS));
+    assert.deepEqual(webpSize(b), [1024, 1024], `${key}: 1024 x 1024`);
+    assert.ok(!existsSync(new URL(`${key}.png`, MAPS)), `${key}: its old PNG gone`);
+  }
+  // every map the menus offer has its card: MAP_DATA's keys, each one's file on disk
+  const block = main.slice(main.indexOf('const MAP_DATA = {'), main.indexOf('\n};\n', main.indexOf('const MAP_DATA = {')));
+  const keys = [...block.matchAll(/^  ([a-z0-9_]+): \{/gm)].map((m) => m[1]);
+  assert.ok(keys.length >= 10 && keys.includes('station') && keys.includes('square'), `the maps: ${keys.join(', ')}`);
+  for (const key of keys) assert.ok(existsSync(new URL(art[key] ?? `${key}.png`, MAPS)), `${key}'s card on disk`);
+});

@@ -58,7 +58,7 @@ The grid keeps the same sizes on phones (checked at 390 px: nothing wraps or spi
 
 Both offline and online pickers carry them:
 
-- Every unit grid has a gray **Random** card (question-mark thumbnail): it rolls a unit the roster being built doesn't already contain (different players can still land on the same unit). The map picker is two sections, each with a Random card of its own: **Scene Maps** — the maps cut from modelled scenes (Town, Spacecraft) — over **Concept Maps**, the hand-made arenas; a section's Random rolls among that section alone and skips **Shooting Range** and **Plain Field** (`noRandom` in the map table; user 2026-10-19) and, since b1027p, **District** too (user 2026-10-30, "too much of a special map" — a manual pick only, offline and online alike: the roll is the picker's, the host's included). A map's row may say which part of its card picture the wide thumb shows (`thumb: 'top' | 'bottom'`; the thumb box cuts a square picture to a band, the centre by default) — Backrooms and Warehouse show their upper part, Spacecraft its lower; the profile shows the whole picture (user 2026-10-24).
+- Every unit grid has a gray **Random** card (question-mark thumbnail): it rolls a unit the roster being built doesn't already contain (different players can still land on the same unit). The map picker is two sections, each with a Random card of its own: **Scene Maps** — the maps cut from modelled scenes (Town, Spacecraft) — over **Concept Maps**, the hand-made arenas; a section's Random rolls among that section alone and skips **Shooting Range** and **Plain Field** (`noRandom` in the map table; user 2026-10-19) and, since b1027p, **District** too (user 2026-10-30, "too much of a special map" — a manual pick only, offline and online alike: the roll is the picker's, the host's included). A map's row may say which part of its card picture the wide thumb shows (`thumb: 'top' | 'bottom'`; the thumb box cuts a square picture to a band, the centre by default) — Backrooms and Warehouse show their upper part, Spacecraft its lower; the profile shows the whole picture (user 2026-10-24). A card's picture is `client/public/maps/<key>.png` unless `MAP_CARD_ART` names another file: Dust's `dust_v2.png`, and since b1105qn (user 2026-12-05: "Update map card image.") Square's, Scrapyard's, Factory's, Lobby's and Streets' the user's WebP pictures as given.
 - Every unit grid also carries a golden **All Random** card: one confirm fills every remaining unit slot of the current flow at once and advances it (offline: the rest of your roster, then every bot picker that follows — Duel included; online: the rest of your roster). The map picker deliberately has no All Random.
 
 ## Burst (the skill)
@@ -755,7 +755,7 @@ What changed when is kept apart from this file since 2026-12-03, in [`docs/histo
 | [1.0.0](docs/history/1.0.0.md) | b1105lo to b1105mn | 2026-11-27 to 2026-11-29 | 16 |
 | [1.0.1](docs/history/1.0.1.md) | b1105mo to b1105nb | 2026-11-29 to 2026-11-30 | 12 |
 | [1.0.2](docs/history/1.0.2.md) | b1105od to b1105px | 2026-12-01 to 2026-12-04 | 50 |
-| [1.0.3](docs/history/1.0.3.md) | b1105py to b1105qm | 2026-12-04 to 2026-12-05 | 15 |
+| [1.0.3](docs/history/1.0.3.md) | b1105py to b1105qn | 2026-12-04 to 2026-12-05 | 16 |
 | [The modelled maps](docs/history/maps.md) | — | 2026-10-18 on | the making of each map and its later fixes |
 
 ## Status
