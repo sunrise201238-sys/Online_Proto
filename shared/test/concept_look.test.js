@@ -210,7 +210,7 @@ test('the range rebuilt: what it is used for kept where it was, the place around
   assert.ok(arenaDecor.length === scene.added.length, 'every piece in the arena\'s list: it goes with the arena');
 });
 
-test('the range\'s score screens: a display above each lane, its face the record\'s own canvas, drawn dark with its figures lit', async () => {
+test('the range\'s score screens: a display on two posts above each lane, its face the record\'s own canvas, drawn dark with its figures lit', async () => {
   const { buildRangeScreen, drawRangeScreenFace, RANGE_SCREEN_PX } = await import(new URL('client/src/range_look.js', ROOT).href);
   assert.deepEqual(RANGE_SCREEN_PX, [512, 800], 'twice the 256 × 400 it was');
   // a 2D context that keeps what is drawn on it
@@ -228,15 +228,34 @@ test('the range\'s score screens: a display above each lane, its face the record
   assert.equal(face.geometry.type, 'PlaneGeometry'); assert.deepEqual([face.geometry.parameters.width, face.geometry.parameters.height], [30, 46.9], 'the face the size the board was');
   assert.ok(face.material.isMeshBasicMaterial && face.material.map === tex, 'lit by nothing: its own canvas'); assert.equal(tex.colorSpace, THREE.SRGBColorSpace, 'its colours as drawn');
   assert.ok(34.5 - 46.9 / 2 > 2.45 + 0.35 + 5, 'its foot clears the sign board\'s top');
-  // the frame (b1105qb): the rim, the back plate and the housing as one mesh — the rim 2.6 wide standing 1.2 proud of the face; its
-  // stand, posts on base plates with braces out to the ground since b1105qb, taken away in b1105qj (user 2026-12-05: "remove the
-  // supporting legs of the screens in shooting range."): nothing under the rim's foot, nothing beyond it each side, nothing behind the housing
-  assert.equal(frame.geometry.attributes.position.count, 6 * 24, 'six boxes: the rim\'s four, the back plate, the housing'); assert.ok(frame.material.isMeshStandardMaterial && !frame.material.map);
+  // the frame (b1105qb): the rim, the back plate, the housing and the posts as one mesh — the rim 2.6 wide standing 1.2 proud of the
+  // face; the posts 5 thick under the face's ends, 13.5 each side, behind the housing, each on its base plate, the stand's back at the
+  // play edge's red line, 9.7 behind the face (z -82.7) as since b1105qh; the braces gone since b1105qk (user 2026-12-05: "i mean remove
+  // the supporting legs. keep the main legs.", after b1105qj took the whole stand away)
+  assert.equal(frame.geometry.attributes.position.count, 10 * 24, 'ten boxes: the rim\'s four, the back plate, the housing, two posts and their plates');
+  assert.ok(frame.material.isMeshStandardMaterial && !frame.material.map);
   frame.geometry.computeBoundingBox(); const bb = frame.geometry.boundingBox;
   assert.ok(Math.abs(bb.max.z - 1.2) < 1e-6, 'the rim stands proud of the face'); assert.ok(Math.abs(bb.max.y - (46.9 / 2 + 2.6)) < 1e-6, 'the rim 2.6 wide over the face');
-  assert.ok(Math.abs(bb.min.y + (46.9 / 2 + 2.6)) < 1e-6, 'nothing under the rim\'s foot: no stand'); assert.ok(34.5 - (46.9 / 2 + 2.6) > 8, 'the foot 8.45 over the ground');
-  assert.ok(Math.abs(bb.max.x - (15 + 2.6)) < 1e-6 && Math.abs(bb.min.x + (15 + 2.6)) < 1e-6, 'and 2.6 wide at its sides, nothing beyond');
-  assert.ok(Math.abs(bb.min.z + 5.6) < 1e-6, 'nothing behind the housing');
+  const p = frame.geometry.attributes.position; let rimX = 0;
+  for (let i = 0; i < p.count; i += 1) if (p.getY(i) > 6) rimX = Math.max(rimX, Math.abs(p.getX(i)));
+  assert.ok(Math.abs(rimX - (15 + 2.6)) < 1e-6, 'and 2.6 wide at its sides');
+  assert.ok(Math.abs(34.5 + bb.min.y) < 1e-6, 'the posts on the ground');
+  assert.ok(Math.abs(bb.max.x - 18) < 1e-6 && Math.abs(bb.min.x + 18) < 1e-6, 'nothing beyond the posts\' plates, 18 each side: no braces out to 22.25');
+  assert.ok(Math.abs(bb.min.z + 9.7) < 1e-6 && Math.abs(-73 + bb.min.z - -(85 - 1.6 - 0.7)) < 1e-6, 'nothing behind the red line\'s near edge');
+  const tops = new Set();   // (the posts' tops, 6 over the face's middle inside the housing: the corners of two posts 5 square at 13.5 each side, at z -7.2)
+  for (let i = 0; i < p.count; i += 1) if (Math.abs(p.getY(i) - 6) < 1e-6) tops.add(`${p.getX(i).toFixed(2)},${p.getZ(i).toFixed(2)}`);
+  assert.deepEqual([...tops].sort(), ['-11.00,-4.70', '-11.00,-9.70', '-16.00,-4.70', '-16.00,-9.70', '11.00,-4.70', '11.00,-9.70', '16.00,-4.70', '16.00,-9.70']);
+  // every box square to the axes (a brace was a beam on the slant): each box's corners take two values on each axis
+  for (let k = 0; k < 10; k += 1) for (const get of ['getX', 'getY', 'getZ']) {
+    const v = new Set(); for (let i = k * 24; i < k * 24 + 24; i += 1) v.add(p[get](i).toFixed(4));
+    assert.equal(v.size, 2, `box ${k} square to the axes`);
+  }
+  // the plates (the eighth box and the tenth): 9 wide, 7 deep, 1.2 thick on the ground under their posts, reaching forward from the red line
+  for (const [k, sx] of [[7, -1], [9, 1]]) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = k * 24; i < k * 24 + 24; i += 1) { x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); z0 = Math.min(z0, p.getZ(i)); z1 = Math.max(z1, p.getZ(i)); }
+    assert.deepEqual([x0, x1, y0, y1, z0, z1].map((n) => +n.toFixed(4)), [sx * 13.5 - 4.5, sx * 13.5 + 4.5, -34.5, -33.3, -9.7, -2.7], 'a post\'s plate');
+  }
   drawRangeScreenFace(rec);
   const k = 2, said = Object.fromEntries(texts.map((t) => [t.t, t]));
   assert.equal(said.WALK.fill, '#5ad1ff'); assert.ok(said.DMG); assert.equal(said['646.3'].fill, '#ffcf4a', 'the damage, a tenth kept, lit amber');
