@@ -9588,7 +9588,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qk 12-05';
+const CLIENT_BUILD_TAG = 'b1105ql 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -21710,6 +21710,14 @@ function buildStationArena() {
     g.textAlign = 'center'; g.fillStyle = AMBER; g.font = 'bold 64px sans-serif'; g.fillText('OPEN', 512, h / 2);
     g.fillStyle = '#9fb6c8'; g.font = 'bold 30px sans-serif'; g.fillText('WINDOW 1', 172, h / 2); g.fillText('CASH · CARD', 852, h / 2);
   });
+  // an info kiosk's counter window (8 x 4, b1105ql): the booth window's glass, one pane, ENQUIRIES low on it
+  const kioskWindow = picture(512, 256, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1b2632'); bg.addColorStop(1, '#0d131a'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.07)';
+    for (const x of [110, 360]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 70, 0); g.lineTo(x - 40, h); g.lineTo(x - 110, h); g.closePath(); g.fill(); }
+    g.fillStyle = '#05080b'; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h); g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
+    g.textAlign = 'center'; g.fillStyle = '#9fb6c8'; g.font = 'bold 34px sans-serif'; g.fillText('ENQUIRIES', w / 2, h * 0.74);
+  });
   // a lit sign: a dark strip, its word in amber (an info kiosk's with the i in its ring)
   const sign = (w, h, text, info) => picture(w, h, (g) => {
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, w, h); g.fillStyle = AMBER; g.strokeStyle = AMBER; g.textAlign = 'center';
@@ -22008,20 +22016,23 @@ function buildStationArena() {
   ].forEach(([x, z]) => drawPillar(x, zs(z)));
 
   // ===== Ticket booths — biggest cover, along the deep back walls =====
+  // (b1105ql; user 2026-12-05: "make the ticket booth and info deck in Station taller. They're too short to the unit."; of the samples,
+  //  "the counter windows for the ticket booth should be placed higher.", then "Both 甲.": a booth 19 tall where 15, 15 over the
+  //  platform's floor where 11, its roof and sign up with it; its counter window's foot 4.5 over the floor, a unit's waist, where 1.5)
   const drawBooth = (cx, cz) => {
-    const body = addBlockingBox({ x: cx, y: 7.5, z: cz, sx: 28, sy: 15, sz: 18, material: booth });
+    const body = addBlockingBox({ x: cx, y: 9.5, z: cz, sx: 28, sy: 19, sz: 18, material: booth });
     const roof = new THREE.Mesh(new THREE.BoxGeometry(29, 0.8, 19), boothTrim);
-    roof.position.set(cx, 15.4, cz);
+    roof.position.set(cx, 19.4, cz);
     scene.add(roof); arenaDecor.push(roof);
     // Glass front facing the platform (decor only)
     const glass = new THREE.Mesh(new THREE.BoxGeometry(22, 5, 0.25), boothWindow);
-    glass.position.set(cx, PLATFORM_Y + 4, cz - Math.sign(cz) * 9.15);   // (b1105qh: toward the tracks on both sides)
+    glass.position.set(cx, PLATFORM_Y + 7, cz - Math.sign(cz) * 9.15);   // (b1105qh: toward the tracks on both sides; b1105ql: 3 higher)
     scene.add(glass); arenaDecor.push(glass); picMeshes.push(glass);
     const sign = new THREE.Mesh(new THREE.BoxGeometry(16, 1.4, 0.4), boothSign);
-    sign.position.set(cx, 13, cz - Math.sign(cz) * 9.2);
+    sign.position.set(cx, 17, cz - Math.sign(cz) * 9.2);
     scene.add(sign); arenaDecor.push(sign); picMeshes.push(sign);
     fadeCoverGroup([body, roof, glass, sign], {
-      minX: cx - 14, maxX: cx + 14, minY: 0, maxY: 15.8,
+      minX: cx - 14, maxX: cx + 14, minY: 0, maxY: 19.8,
       minZ: cz - 9.5, maxZ: cz + 9.5
     });
   };
@@ -22076,13 +22087,19 @@ function buildStationArena() {
   drawHallWall(70, zs(-95));
 
   // ===== Info kiosks on the platforms (8 — full-cover boxes) =====
+  // (b1105ql; the user, as at the booths, and "add a counter window at info desks."; of the samples, "Both 甲. But remove the Open text
+  //  in info desk counter window.": a kiosk 15 tall where 12, 11 over the platform's floor where 8; a counter window of the booth's
+  //  kind on its face toward the tracks, 8 x 4, its foot as high as the booth's, ENQUIRIES on it; its sign moved up over it)
   const drawKiosk = (cx, cz) => {
-    const body = addBlockingBox({ x: cx, y: 6, z: cz, sx: 12, sy: 12, sz: 10, material: kiosk });
+    const body = addBlockingBox({ x: cx, y: 7.5, z: cz, sx: 12, sy: 15, sz: 10, material: kiosk });
     const sign = new THREE.Mesh(new THREE.BoxGeometry(8, 1.4, 0.25), kioskSign);
-    sign.position.set(cx, PLATFORM_Y + 5, cz - Math.sign(cz) * 5.15);   // (b1105qh: toward the tracks on both sides)
+    sign.position.set(cx, 13.7, cz - Math.sign(cz) * 5.15);   // (b1105qh: toward the tracks on both sides)
     scene.add(sign); arenaDecor.push(sign); picMeshes.push(sign);
-    fadeCoverGroup([body, sign], {
-      minX: cx - 6, maxX: cx + 6, minY: 0, maxY: 12,
+    const win = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 0.2), kioskWindow);
+    win.position.set(cx, PLATFORM_Y + 6.5, cz - Math.sign(cz) * 5.12);
+    scene.add(win); arenaDecor.push(win); picMeshes.push(win);
+    fadeCoverGroup([body, sign, win], {
+      minX: cx - 6, maxX: cx + 6, minY: 0, maxY: 15,
       minZ: cz - 5.2, maxZ: cz + 5.2
     });
   };

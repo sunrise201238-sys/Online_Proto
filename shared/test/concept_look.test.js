@@ -231,7 +231,8 @@ test('the range\'s score screens: a display on two posts above each lane, its fa
   // the frame (b1105qb): the rim, the back plate, the housing and the posts as one mesh — the rim 2.6 wide standing 1.2 proud of the
   // face; the posts 5 thick under the face's ends, 13.5 each side, behind the housing, each on its base plate, the stand's back at the
   // play edge's red line, 9.7 behind the face (z -82.7) as since b1105qh; the braces gone since b1105qk (user 2026-12-05: "i mean remove
-  // the supporting legs. keep the main legs.", after b1105qj took the whole stand away)
+  // the supporting legs. keep the main legs.", after b1105qj took the whole stand away); since b1105ql each post's outer side in line
+  // with the rim's (user 2026-12-05: "Make the leg's outer edge aligned with the screen's edge."), 15.1 each side, its plate under it
   assert.equal(frame.geometry.attributes.position.count, 10 * 24, 'ten boxes: the rim\'s four, the back plate, the housing, two posts and their plates');
   assert.ok(frame.material.isMeshStandardMaterial && !frame.material.map);
   frame.geometry.computeBoundingBox(); const bb = frame.geometry.boundingBox;
@@ -240,11 +241,11 @@ test('the range\'s score screens: a display on two posts above each lane, its fa
   for (let i = 0; i < p.count; i += 1) if (p.getY(i) > 6) rimX = Math.max(rimX, Math.abs(p.getX(i)));
   assert.ok(Math.abs(rimX - (15 + 2.6)) < 1e-6, 'and 2.6 wide at its sides');
   assert.ok(Math.abs(34.5 + bb.min.y) < 1e-6, 'the posts on the ground');
-  assert.ok(Math.abs(bb.max.x - 18) < 1e-6 && Math.abs(bb.min.x + 18) < 1e-6, 'nothing beyond the posts\' plates, 18 each side: no braces out to 22.25');
+  assert.ok(Math.abs(bb.max.x - 19.6) < 1e-6 && Math.abs(bb.min.x + 19.6) < 1e-6, 'nothing beyond the posts\' plates, 19.6 each side: no braces');
   assert.ok(Math.abs(bb.min.z + 9.7) < 1e-6 && Math.abs(-73 + bb.min.z - -(85 - 1.6 - 0.7)) < 1e-6, 'nothing behind the red line\'s near edge');
-  const tops = new Set();   // (the posts' tops, 6 over the face's middle inside the housing: the corners of two posts 5 square at 13.5 each side, at z -7.2)
+  const tops = new Set();   // (the posts' tops, 6 over the face's middle inside the housing: the corners of two posts 5 square at 15.1 each side, at z -7.2)
   for (let i = 0; i < p.count; i += 1) if (Math.abs(p.getY(i) - 6) < 1e-6) tops.add(`${p.getX(i).toFixed(2)},${p.getZ(i).toFixed(2)}`);
-  assert.deepEqual([...tops].sort(), ['-11.00,-4.70', '-11.00,-9.70', '-16.00,-4.70', '-16.00,-9.70', '11.00,-4.70', '11.00,-9.70', '16.00,-4.70', '16.00,-9.70']);
+  assert.deepEqual([...tops].sort(), ['-12.60,-4.70', '-12.60,-9.70', '-17.60,-4.70', '-17.60,-9.70', '12.60,-4.70', '12.60,-9.70', '17.60,-4.70', '17.60,-9.70'], 'a post\'s outer side at the rim\'s, 17.6');
   // every box square to the axes (a brace was a beam on the slant): each box's corners take two values on each axis
   for (let k = 0; k < 10; k += 1) for (const get of ['getX', 'getY', 'getZ']) {
     const v = new Set(); for (let i = k * 24; i < k * 24 + 24; i += 1) v.add(p[get](i).toFixed(4));
@@ -254,7 +255,7 @@ test('the range\'s score screens: a display on two posts above each lane, its fa
   for (const [k, sx] of [[7, -1], [9, 1]]) {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let i = k * 24; i < k * 24 + 24; i += 1) { x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); z0 = Math.min(z0, p.getZ(i)); z1 = Math.max(z1, p.getZ(i)); }
-    assert.deepEqual([x0, x1, y0, y1, z0, z1].map((n) => +n.toFixed(4)), [sx * 13.5 - 4.5, sx * 13.5 + 4.5, -34.5, -33.3, -9.7, -2.7], 'a post\'s plate');
+    assert.deepEqual([x0, x1, y0, y1, z0, z1].map((n) => +n.toFixed(4)), [sx * 15.1 - 4.5, sx * 15.1 + 4.5].map((n) => +n.toFixed(4)).concat([-34.5, -33.3, -9.7, -2.7]), 'a post\'s plate, under it');
   }
   drawRangeScreenFace(rec);
   const k = 2, said = Object.fromEntries(texts.map((t) => [t.t, t]));

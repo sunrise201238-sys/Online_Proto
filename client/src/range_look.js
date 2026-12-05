@@ -147,8 +147,12 @@ const SCREEN_Y = 34.5;                        // (the face's middle: its foot cl
 // (b1105qj; user 2026-12-05: "remove the supporting legs of the screens in shooting range.": the whole stand was taken away, posts and
 //  all; b1105qk, the user: "i mean remove the supporting legs. keep the main legs.": the posts and their base plates back as b1105qh
 //  had them, the braces and the braces' plates gone)
+// (b1105ql; user 2026-12-05, with a picture of a screen from the front: "From the front view, don't put the legs within the screen. Make
+//  the leg's outer edge aligned with the screen's edge.": each post 15.1 from the middle where 13.5, its outer side in line with the
+//  rim's at 17.6; its plate under it as before, moving out with it)
 const FACE_W = 30, FACE_H = 46.9, RIM = 2.6, RIM_Z = -0.1;
-const POST = 5, POST_X = 13.5, POST_Z = -7.2, BACK = POST_Z - POST / 2;   // (BACK: -9.7, the red line's near edge)
+const POST = 5, POST_Z = -7.2, BACK = POST_Z - POST / 2;                  // (BACK: -9.7, the red line's near edge)
+const POST_X = (FACE_W + 2 * RIM - POST) / 2;                             // (15.1: a post's outer side the rim's, 17.6)
 
 export function buildRangeScreen(THREE, rec, x, z) {
   rec.name = (RANGE_LANES.find((l) => l.x === x) ?? {}).name ?? '';

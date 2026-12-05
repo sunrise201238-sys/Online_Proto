@@ -146,7 +146,7 @@ test('Station: the plain panels show pictures, the south side\'s facing the trac
   for (const [mat, geo] of [['departures', '22, 13, 0\\.15'], ['boothWindow', '22, 5, 0\\.25'], ['boothSign', '16, 1\\.4, 0\\.4'], ['kioskSign', '8, 1\\.4, 0\\.25'], ['vendingWindow', '7, 6, 0\\.12']]) assert.match(b, new RegExp(`new THREE\\.BoxGeometry\\(${geo}\\), ${mat}\\)`), mat);
   assert.match(b, /new THREE\.BoxGeometry\(22, 8, 0\.12\), dz < 0 \? adCoast : adNight\)/);
   for (const [what, d] of [['glass', '9\\.15'], ['sign', '9\\.2'], ['sign', '5\\.15'], ['panel', '1\\.56']]) assert.match(b, new RegExp(`${what}\\.position\\.set\\(cx, [^;]*, cz - Math\\.sign\\(cz\\) \\* ${d}\\);`), `${what} toward the tracks`);
-  assert.equal((b.match(/picMeshes\.push\(/g) ?? []).length, 6, 'every picture\'s mesh listed');
+  assert.equal((b.match(/picMeshes\.push\(/g) ?? []).length, 7, 'every picture\'s mesh listed (the kiosks\' counter windows since b1105ql)');
   assert.match(b, /for \(const m of picMeshes\) m\.material\.addEventListener\('dispose', \(\) => m\.material\.map\?\.dispose\(\)\);/);
   // the timetable within the part of the screen above the platform's floor: the screen from 1.3 to 14.3, the floor at 4
   const rows = 5, y0 = 172, step = 62, half = 21; assert.ok((y0 + (rows - 1) * step + half) / 608 < (14.3 - 4) / 13, 'the last row above the floor');
@@ -161,4 +161,43 @@ test('Streets: the bridge\'s four hoardings green highway signs, each its own pi
   const signs = JSON.parse(b.match(/const ROAD_SIGNS = (\[[\s\S]*?\]\]);/)[1].replace(/'/g, '"'));
   assert.equal(signs.length, 4, 'four signs, one a hoarding'); for (const [route, , places, turn] of signs) assert.ok(/^\d+$/.test(route) && places.length === 2 && Math.abs(turn) <= 90);
   assert.match(b, /new THREE\.PlaneGeometry\(z1 - z0 - 0\.8, 6\.4\), roadSign\(\.\.\.ROAD_SIGNS\[panelIdx % 4\]\)\);\n      face\.material\.addEventListener\('dispose', \(\) => face\.material\.map\?\.dispose\(\)\);/);
+});
+
+test('Station: the ticket booths 19 tall, their counter windows higher; the info kiosks 15 tall, each with a counter window (b1105ql)', () => {
+  // (user 2026-12-05: "make the ticket booth and info deck in Station taller. They're too short to the unit."; of the samples: "the counter
+  //  windows for the ticket booth should be placed higher.", "add a counter window at info desks.", then "Both 甲. But remove the Open
+  //  text in info desk counter window.")
+  const b = bodyOf('buildStationArena');
+  // a booth: 19 tall, 15 over the platform's floor (4); its roof and sign up with it; its window's foot 4.5 over the floor (4 + 7 - 2.5)
+  assert.match(b, /addBlockingBox\(\{ x: cx, y: 9\.5, z: cz, sx: 28, sy: 19, sz: 18, material: booth \}\)/);
+  assert.match(b, /roof\.position\.set\(cx, 19\.4, cz\);/); assert.match(b, /sign\.position\.set\(cx, 17, cz - Math\.sign\(cz\) \* 9\.2\);/);
+  assert.match(b, /glass\.position\.set\(cx, PLATFORM_Y \+ 7, cz - Math\.sign\(cz\) \* 9\.15\);/);
+  assert.match(b, /minX: cx - 14, maxX: cx \+ 14, minY: 0, maxY: 19\.8,/, 'the booth fades whole');
+  // a kiosk: 15 tall, 11 over the floor; a counter window 8 x 4 toward the tracks, its foot as high as the booth's (4 + 6.5 - 2), the
+  // sign over it (13.0 to 14.4, the window's top 12.5, the kiosk's 15)
+  assert.match(b, /addBlockingBox\(\{ x: cx, y: 7\.5, z: cz, sx: 12, sy: 15, sz: 10, material: kiosk \}\)/);
+  assert.match(b, /sign\.position\.set\(cx, 13\.7, cz - Math\.sign\(cz\) \* 5\.15\);/);
+  assert.match(b, /const win = new THREE\.Mesh\(new THREE\.BoxGeometry\(8, 4, 0\.2\), kioskWindow\);\n    win\.position\.set\(cx, PLATFORM_Y \+ 6\.5, cz - Math\.sign\(cz\) \* 5\.12\);\n    scene\.add\(win\); arenaDecor\.push\(win\); picMeshes\.push\(win\);/);
+  assert.match(b, /fadeCoverGroup\(\[body, sign, win\], \{\n      minX: cx - 6, maxX: cx \+ 6, minY: 0, maxY: 15,/, 'the kiosk fades whole, its window with it');
+  assert.ok(4 + 6.5 - 2 === 4 + 7 - 2.5 && 4 + 6.5 + 2 < 13.7 - 0.7 && 13.7 + 0.7 < 15, 'the windows\' feet level, the sign over the window, under the top');
+  const a = b.indexOf('const kioskWindow = picture(512, 256, (g, w, h) => {'); assert.ok(a > 0); const kw = b.slice(a, b.indexOf('\n  });', a));
+  assert.ok(kw.includes("g.fillText('ENQUIRIES', w / 2, h * 0.74);") && !/OPEN/.test(kw), 'ENQUIRIES on the kiosk\'s window, no OPEN');
+  // the shared sim: the four booths' boxes 19 tall, the eight kiosks' 15, as many boxes as before
+  const obs = getArenaObstacles('station'); assert.equal(obs.length, 95, 'as many boxes as before');
+  const one = (x0, x1, z0, z1) => { const f = obs.filter((o) => o.minX === x0 && o.maxX === x1 && o.minZ === z0 && o.maxZ === z1); assert.equal(f.length, 1); return f[0]; };
+  for (const [x0, x1] of [[-79, -51], [51, 79]]) for (const [z0, z1] of [[-147.5, -129.5], [129.5, 147.5]]) { const o = one(x0, x1, z0, z1); assert.ok(o.minY === 0 && o.maxY === 19, 'a booth 19 tall'); }
+  for (const x of [-105, -35, 35, 105]) for (const [z0, z1] of [[-51.5, -41.5], [41.5, 51.5]]) { const o = one(x - 6, x + 6, z0, z1); assert.ok(o.minY === 0 && o.maxY === 15, 'a kiosk 15 tall'); }
+  // a body walking, and one jumping, at a booth and at a kiosk from the platform stays on the platform, stopped at its face
+  const G = C.GROUND_BASE_Y;
+  const walkAt = (x, z, dir, jump) => {
+    const m = createMatchState({ mapKey: 'station', mode: '1v1', p1UnitKey: 'unit1', p2UnitKey: 'unit1', startTime: 1000 });
+    const f = m.fighters.p1; f.hp = 1e9; m.fighters.p2.hp = 1e9; m.fighters.p2.pos.x = -x; m.fighters.p2.pos.z = -dir * 100;
+    f.pos.x = x; f.pos.z = z; f.pos.y = G + 4; f.grounded = true; f.airborne = false; f.floorY = G + 4; let now = 2000, high = -99;
+    for (let i = 0; i < 240; i += 1) { tickMatch(m, { p1: { ...emptyInput(), moveZ: dir, jump: jump && i % 40 === 5 }, p2: emptyInput() }, now, C.TICK_DT); now += C.TICK_RATE_MS; high = Math.max(high, f.pos.y - G); }
+    return { z: f.pos.z, feet: f.pos.y - G, high };
+  };
+  for (const [x, z, dir, face] of [[-70, -122, -1, -129.5], [70, 122, 1, 129.5], [-35, -36, -1, -41.5], [105, 36, 1, 41.5]]) for (const jump of [false, true]) {
+    const r = walkAt(x, z, dir, jump);
+    assert.ok(Math.abs(r.feet - 4) < 1e-6 && Math.abs(r.z - (face - dir * C.FIGHTER_RADIUS)) < 1e-6 && r.high < 4 + 6, `${jump ? 'jumping' : 'walking'} at x ${x}: z ${r.z.toFixed(2)}, the feet ${r.feet.toFixed(2)}, at the highest ${r.high.toFixed(2)}`);
+  }
 });
