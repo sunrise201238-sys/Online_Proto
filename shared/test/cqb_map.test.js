@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createMatchState, tickMatch, emptyInput, getArena, getArenaBounds, mateSpawnFor, MAP_DATA, FILE_DATA_MAPS, hasGeneratedData, botHasLineOfSight } from '../src/sim/index.js';
-import { registerNavGridData, hasNavGrid } from '../src/sim/ai.js';
+import { registerNavGridData, hasNavGrid, navGridFor } from '../src/sim/ai.js';
 import { navDataFile } from '../src/sim/navgrid.js';
 import * as C from '../src/sim/constants.js';
 
@@ -39,7 +39,54 @@ test('CQB: team 1 starts at the east home, a 2v2 mate beside its own home, and n
   const mate = mateSpawnFor('cqb', a.spawns.p2); assert.deepEqual([r1(mate.x), mate.y, r1(mate.z)], [-191.1, G, -0.4]);
   const eye = (p) => ({ x: p.x, y: G + C.BOT_LOS_EYE_HEIGHT, z: p.z });
   assert.equal(botHasLineOfSight(eye(a.spawns.p1), eye(a.spawns.p2), a.obstacles, a.surfaces), false);
-  assert.equal(a.obstacles.length, 1027); assert.equal(a.surfaces.length, 590);
+  assert.equal(a.obstacles.length, 1030); assert.equal(a.surfaces.length, 589);   // (1027 and 590 until b1105qi: the tyre row's strip, the step's lid)
+});
+
+// a body set down on CQB at (x, z), its feet `feet` over the street, walking (dx, dz) for `ticks` ticks — or jumping at tick `jumpAt`
+function walkCqb(x, z, feet, dx, dz, ticks, jumpAt = -1) {
+  const m = createMatchState({ mapKey: 'cqb', mode: '1v1', p1UnitKey: 'unit1', p2UnitKey: 'unit1', startTime: 1000 }); const f = m.fighters.p1; f.hp = 1e9; m.fighters.p2.hp = 1e9;
+  f.pos.x = x; f.pos.z = z; f.pos.y = G + feet; f.grounded = true; f.airborne = false; f.floorY = G + feet; let now = 2000;
+  for (let i = 0; i < ticks; i += 1) { tickMatch(m, { p1: { ...emptyInput(), moveX: dx, moveZ: dz, jump: i === jumpAt }, p2: emptyInput() }, now, DT); now += MS; }
+  return { x: f.pos.x, z: f.pos.z, feet: f.pos.y - G };
+}
+
+test('CQB: the strip between the tyre row and the walls behind it closed for bodies, as tall as the fence there; a body walking in from the row\'s ends, or back off the tyres\' tops, stops at the row (b1105qi)', async () => {
+  // (user 2026-12-05, by the row's east end: "Seal the gaps between the tires and the walls."; of the two shapes drawn, the one as tall
+  //  as the fence behind the strip and with no lid: a body on the tyres' tops stops at their back edge, and none stands over the gap.
+  //  The row of tyre stacks at z -127.26 to -121.88, x -66.48 to -15.46, stood 2.8 to 4.5 short of the walls behind it)
+  await import('../tools/maps/arena_files.mjs');
+  const a = getArena('cqb'), o = a.obstacles;
+  const seals = o.filter((b) => b.maxZ === -127.26 && b.minY === 0 && b.maxY === 16.75 && b.noProjectile && b.topBuffer == null);
+  assert.deepEqual(seals.map((b) => [b.minX, b.maxX, b.minZ]), [[-66.48, -46.57, -130.08], [-46.57, -28.82, -131.75], [-28.82, -15.46, -130.04]], 'from the row\'s back to the walls, end to end');
+  // (no floor over the strip: the tyres' lids, 0.08 wider than the tyres as every lid is, reach no further in)
+  for (const b of seals) assert.ok(!a.surfaces.some((f) => f.minX < b.maxX - 0.1 && f.maxX > b.minX + 0.1 && f.minZ < b.maxZ - 0.1 && f.maxZ > b.minZ + 0.1 && f.maxTop > 1 && f.maxTop < 16), 'no floor over the strip');
+  const east = walkCqb(-11, -128.6, 0, -1, 0, 200), west = walkCqb(-70, -128.6, 0, 1, 0, 200);
+  assert.ok(east.x >= -15.46 + C.FIGHTER_RADIUS - 0.05 && east.feet < 0.01, `in from the east end: stopped at x ${east.x.toFixed(2)}`);
+  assert.ok(west.x <= -66.48 - C.FIGHTER_RADIUS + 0.05 && west.feet < 0.01, `in from the west end: stopped at x ${west.x.toFixed(2)}`);
+  for (const x of [-37.71, -24.68]) {
+    const r = walkCqb(x, -124.57, 6.42, 0, -1, 125);
+    assert.ok(Math.abs(r.z - (-127.26 + C.FIGHTER_RADIUS)) < 0.05 && Math.abs(r.feet - 6.42) < 0.01, `back off the tyres' top at x ${x}: at their back edge, z ${r.z.toFixed(2)}, the feet ${r.feet.toFixed(2)}`);
+  }
+});
+
+test('CQB: the shallow step before the thing at x -99 to -88, z -48 to -41 is no stair — the route grid walks no body up it; a jump still lands on the thing (b1105qi)', async () => {
+  // (the step 2.21 high and 0.62 deep before the thing, 3.45 high: a body of radius 1.15 is held by the thing before its middle is over
+  //  the step, so the step's lid made a stair the route grid walked and no body could — a unit commanded up it stood before it, 54 ticks,
+  //  until its hold was planned anew. The lid taken out; the step's box stands)
+  await import('../tools/maps/arena_files.mjs');
+  const a = getArena('cqb');
+  assert.ok(!a.surfaces.some((f) => Math.abs(f.maxTop - 2.21) < 1e-9 && f.minX < -88 && f.maxX > -94.4 && f.minZ < -42.74 && f.maxZ > -43.52), 'the step\'s lid gone');
+  assert.ok(a.obstacles.some((b) => b.minX === -94.32 && b.maxX === -88.12 && b.minZ === -43.44 && b.maxZ === -42.82 && b.maxY === 2.21), 'the step itself stands');
+  if (!hasNavGrid(a)) assert.equal(registerNavGridData(a, new Uint8Array(readFileSync(PUBLIC + navDataFile('cqb')))), true);
+  const g = navGridFor(a); let near = 0;
+  for (let n = 0; n < g.N; n += 1) {
+    if (g.posX[n] < -100 || g.posX[n] > -86 || g.posZ[n] < -48 || g.posZ[n] > -38 || g.floor[n] > 0.5) continue; near += 1;
+    for (let k = g.walkStart[n]; k < g.walkStart[n + 1]; k += 1) assert.ok(g.floor[g.walkAdj[k]] < 2, `no walk from the street at ${g.posX[n].toFixed(1)}, ${g.posZ[n].toFixed(1)} up to ${g.floor[g.walkAdj[k]].toFixed(2)}`);
+  }
+  assert.ok(near > 0, 'places on the street there');
+  const walked = walkCqb(-91, -39, 0, 0, -1, 190), jumped = walkCqb(-91, -38, 0, 0, -1, 150, 5);
+  assert.ok(Math.abs(walked.z - (-42.82 + C.FIGHTER_RADIUS)) < 0.05 && walked.feet < 0.01, `walked at it: stopped before the step, z ${walked.z.toFixed(2)} (before the thing behind it, with the lid)`);
+  assert.ok(Math.abs(jumped.feet - 3.45) < 0.01, `jumped at it: on the thing, the feet ${jumped.feet.toFixed(2)}`);
 });
 
 test("CQB: the route grid's file is this data's grid", async () => {
