@@ -79,12 +79,33 @@ test('Station: the railroad 55 wide and everything on it 2.5 times as wide; the 
   const cars = o.filter((x) => x.maxY === 8 && x.maxZ - x.minZ > 12 && Math.abs((x.minZ + x.maxZ) / 2) === 20);
   assert.ok(cars.length >= 6, `${cars.length} cars on the two tracks`); for (const c of cars) assert.equal(c.maxZ - c.minZ, 12.5, 'a car 5 × 2.5 deep');
   assert.ok(o.some((x) => x.minZ === 27.25 && x.maxZ === 27.75 && x.maxY === 4) && o.some((x) => x.minZ === -27.75 && x.maxZ === -27.25 && x.maxY === 4), 'the platforms\' faces at the railroad\'s edges');
-  // nothing else in the railroad but the cars, the faces and the outer walls
+  // the strip between the tracks (b1105qg): nine boxes of cover, none beyond |z| 9.2 — the track machine, three stacks of sleepers, the
+  // rails, the generator, three pairs of relay cabinets
+  const strip = o.filter((x) => x.minZ >= -9.2 && x.maxZ <= 9.2 && x.minY === 0 && Math.abs(x.minX) < 134 && Math.abs(x.maxX) < 134);
+  const size = (x) => JSON.stringify([+(x.maxX - x.minX).toFixed(2), +(x.maxZ - x.minZ).toFixed(2), x.maxY]);
+  assert.deepEqual(strip.map(size).sort(), ['[12.2,4.4,2.4]', '[12.2,4.4,2.4]', '[12.2,4.4,2.4]', '[24.1,7.1,7.6]', '[26,3.4,1.8]', '[7.1,3.4,4.5]', '[7.4,3.8,6.9]', '[7.4,3.8,6.9]', '[7.4,3.8,6.9]'].sort());
+  // nothing else in the railroad but the cars, those boxes, the faces and the outer walls
   for (const x of o) {
     if (x.maxZ <= -27.5 || x.minZ >= 27.5) continue;
-    assert.ok(cars.includes(x) || Math.abs(Math.abs((x.minZ + x.maxZ) / 2) - 27.5) < 0.3 || Math.abs(x.minX) >= 134 || Math.abs(x.maxX) >= 134 || x.maxZ - x.minZ > 300, `in the railroad: ${JSON.stringify(x)}`);
+    assert.ok(cars.includes(x) || strip.includes(x) || Math.abs(Math.abs((x.minZ + x.maxZ) / 2) - 27.5) < 0.3 || Math.abs(x.minX) >= 134 || Math.abs(x.maxX) >= 134 || x.maxZ - x.minZ > 300, `in the railroad: ${JSON.stringify(x)}`);
   }
   const sp = getArenaSpawns('station');
   assert.deepEqual([sp.p1.x, sp.p1.z, sp.p2.x, sp.p2.z], [-128, -128.5, 128, 128.5], 'the spawns 16.5 further out, on the platforms'); assert.ok(Math.abs(sp.p1.y - (GROUND + 4)) < 1e-9);
   assert.match(main, /state\.player\.body\.position\.set\(-128, 6\.45, -128\.5\);\n    state\.enemy\.body\.position\.set\(128, 6\.45, 128\.5\);/);
+});
+
+test('Station: the cars\' roofs tread plate edged in hazard stripes; the strip between the tracks a track machine, sleepers, rails, ballast heaps, a generator and relay cabinets, the big ones fading (b1105qg)', () => {
+  const b = bodyOf('buildStationArena');
+  // the roof: tread plate, a strip 1.2 wide just proud of its top along all four edges, the four one mesh with the car's parts so that it
+  // fades with it
+  assert.match(b, /\[trainRoof, 'diamond'\]/);
+  assert.match(b, /const edges = new THREE\.Mesh\(boxesGeometry\(\[\[RL, 0\.08, 1\.2, 0, 0, -\(RW \/ 2 - 0\.6\)\], \[RL, 0\.08, 1\.2, 0, 0, RW \/ 2 - 0\.6\],\n      \[1\.2, 0\.08, RW - 2\.4, -\(RL \/ 2 - 0\.6\), 0, 0\], \[1\.2, 0\.08, RW - 2\.4, RL \/ 2 - 0\.6, 0, 0\]\]\), cautionStripe\);\n    edges\.position\.set\(cx, 8\.74, beltZ\); scene\.add\(edges\); arenaDecor\.push\(edges\); parts\.push\(edges\);/);
+  // the strip: each piece's own tile, the cover boxes in the collision (above), the heaps decor, the machine, the generator and the
+  // cabinets fading as the cars do
+  for (const [m, k] of [['machineYellow', 'painted'], ['machineDark', 'plates'], ['sleeperMat', 'planks'], ['railBundle', 'plates'], ['gravelMat', 'gravel'], ['genMat', 'painted'], ['genGrille', 'plates'], ['cabinetMat', 'painted'], ['cabinetCap', 'painted'], ['plinthMat', 'blocks']]) assert.match(b, new RegExp(`\\[${m}, '${k}'\\]`), m);
+  assert.match(b, /new THREE\.SphereGeometry\(r, 18, 10, 0, Math\.PI \* 2, 0, Math\.PI \/ 2\), gravelMat\)/, 'the heaps, decor');
+  assert.equal((b.match(/fadeCoverGroup\((mParts|gParts|cParts), /g) ?? []).length, 3, 'the machine, the generator, each pair of cabinets');
+  assert.equal((b.match(/\bcover\(/g) ?? []).length, 5, 'five calls for nine boxes: the machine, the sleepers\' loop, the rails, the generator, the cabinets\' loop');
+  // boxes of one material and one height range one mesh each: the bogies, the stacks, their bands, the timbers, a pair's cabinets, their caps
+  assert.equal((b.match(/\bM\(/g) ?? []).length, 6, 'six merged pieces in the strip');
 });

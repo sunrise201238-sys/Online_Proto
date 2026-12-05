@@ -223,7 +223,10 @@ export function townStyle(meshes, opts) {
     // (an extruded slab — Streets' roadblocks — is measured by its box: a corner's face the box's face across the way it looks, b1105qe)
     let ext = null;
     if (type === 'ExtrudeGeometry') { if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox; ext = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z]; }
+    // (boxes made one geometry carry each corner's face area, tsFace: Station's, b1105qg)
+    const tsFace = geo.attributes.tsFace ?? null;
     const faceArea = (i) => {
+      if (tsFace) return tsFace.getX(i) / (UNIT * UNIT);
       const a = nor ? Math.abs(nor.getX(i)) : 0, b = nor ? Math.abs(nor.getY(i)) : 1;
       if (type === 'BoxGeometry') return (a > 0.5 ? p.height * p.depth : b > 0.5 ? p.width * p.depth : p.width * p.height) / (UNIT * UNIT);
       if (type === 'PlaneGeometry') return (p.width * p.height) / (UNIT * UNIT);

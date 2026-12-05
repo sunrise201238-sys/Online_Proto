@@ -10048,7 +10048,17 @@ const GENERATED_ARENA_COLLISION_DATA = {
       { "minX": -26.5, "maxX": -23.5, "minZ": 85, "maxZ": 88, "minY": 0, "maxY": 14 },
       { "minX": 23.5, "maxX": 26.5, "minZ": 85, "maxZ": 88, "minY": 0, "maxY": 14 },
       { "minX": -26.5, "maxX": -23.5, "minZ": -88, "maxZ": -85, "minY": 0, "maxY": 14 },
-      { "minX": 23.5, "maxX": 26.5, "minZ": -88, "maxZ": -85, "minY": 0, "maxY": 14 }
+      { "minX": 23.5, "maxX": 26.5, "minZ": -88, "maxZ": -85, "minY": 0, "maxY": 14 },
+      // the strip between the two tracks (b1105qg): the track machine, the sleepers, the rails, the generator, the relay cabinets
+      { "minX": -47.05, "maxX": -22.95, "minZ": -3.55, "maxZ": 3.55, "minY": 0, "maxY": 7.6 },
+      { "minX": -106.1, "maxX": -93.9, "minZ": 3.8, "maxZ": 8.2, "minY": 0, "maxY": 2.4 },
+      { "minX": -96.1, "maxX": -83.9, "minZ": -9.2, "maxZ": -4.8, "minY": 0, "maxY": 2.4 },
+      { "minX": 48.9, "maxX": 61.1, "minZ": 4.8, "maxZ": 9.2, "minY": 0, "maxY": 2.4 },
+      { "minX": 77, "maxX": 103, "minZ": -7.7, "maxZ": -4.3, "minY": 0, "maxY": 1.8 },
+      { "minX": -8.5, "maxX": -1.4, "minZ": -8.7, "maxZ": -5.3, "minY": 0, "maxY": 4.5 },
+      { "minX": -68.7, "maxX": -61.3, "minZ": 4.1, "maxZ": 7.9, "minY": 0, "maxY": 6.9 },
+      { "minX": 26.3, "maxX": 33.7, "minZ": -7.9, "maxZ": -4.1, "minY": 0, "maxY": 6.9 },
+      { "minX": 116.3, "maxX": 123.7, "minZ": -7.9, "maxZ": -4.1, "minY": 0, "maxY": 6.9 }
     ],
     "surfaces": [
       // Station's raised platforms — bounds extended past the ±154.5 boundary

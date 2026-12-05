@@ -291,6 +291,30 @@ test('every face of 0.2 m² and up wears its tile, a crate\'s and the hazard str
   assert.equal(c.patterned, 16 + 24, 'the bench\'s other four faces and the small crate\'s six');
 });
 
+test('Station\'s boxes made one geometry (b1105qg): each face wears its tile and its colours as on the box alone', async () => {
+  const { townStyle } = await fresh('merged');
+  const boxesGeometry = new Function('THREE', `return ${main.match(/const boxesGeometry = (\(boxes\) => \{[\s\S]*?\n  \});/)[1]};`)(THREE);
+  const L = fakeLoader();
+  // a pair of relay cabinets and a car's four hazard edges, as Station's builder places them: alone, then merged
+  for (const [kind, boxes] of [['painted', [[3.2, 6, 2.6, -66.7, 3.6, 6], [3.2, 6, 2.6, -63.3, 3.6, 6]]],
+    ['hazard', [[35.6, 0.08, 1.2, -100, 8.74, 13.85], [35.6, 0.08, 1.2, -100, 8.74, 26.15], [1.2, 0.08, 11.1, -117.2, 8.74, 20], [1.2, 0.08, 11.1, -82.8, 8.74, 20]]]]) {
+    const matA = new THREE.MeshStandardMaterial({ color: 0x6f7f72, roughness: 0.8 }), matB = matA.clone();
+    const alone = boxes.map(([sx, sy, sz, x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), matA); m.position.set(x, y, z); return m; });
+    const merged = new THREE.Mesh(boxesGeometry(boxes), matB);
+    const ca = townStyle(alone, { ...L, kinds: [[matA, kind]] }), cb = townStyle([merged], { ...L, kinds: [[matB, kind]] });
+    assert.deepEqual([cb.patterned, cb.plainFaces], [ca.patterned, ca.plainFaces], `${kind}: as many corners patterned and plain`);
+    const mu = merged.geometry.attributes.uv, mc = merged.geometry.attributes.color;
+    alone.forEach((m, k) => {
+      const u = m.geometry.attributes.uv, col = m.geometry.attributes.color;
+      for (let i = 0; i < u.count; i += 1) {
+        const j = k * u.count + i;
+        assert.ok(Math.abs(mu.getX(j) - u.getX(i)) < 1e-4 && Math.abs(mu.getY(j) - u.getY(i)) < 1e-4, `${kind}: box ${k}'s corner ${i}, its place in the tile`);
+        for (const c of [0, 1, 2]) assert.ok(Math.abs(mc.array[j * 3 + c] - col.array[i * 3 + c]) < 1e-4, `${kind}: box ${k}'s corner ${i}, its colour`);
+      }
+    });
+  }
+});
+
 test('a ball and a cone: wrapped by their own u round them and v down them, a cone\'s foot laid level (b1105qe)', async () => {
   const { townStyle, TS_TILES } = await fresh('ball');
   const L = fakeLoader(), T = TS_TILES.painted, U = 4;

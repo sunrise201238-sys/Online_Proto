@@ -9588,7 +9588,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qf 12-05';
+const CLIENT_BUILD_TAG = 'b1105qg 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -21658,6 +21658,39 @@ function buildStationArena() {
   const crateA = new THREE.MeshStandardMaterial({ color: 0x7e5635, roughness: 0.85 });
   const crateB = new THREE.MeshStandardMaterial({ color: 0x614126, roughness: 0.9 });
   const tankMat = new THREE.MeshStandardMaterial({ color: 0x707783, roughness: 0.5, metalness: 0.6 });
+  // (b1105qg: the strip between the tracks — a track machine, sleepers, rails, ballast heaps, a generator, relay cabinets)
+  const machineYellow = new THREE.MeshStandardMaterial({ color: 0xd9a521, roughness: 0.55 });
+  const machineDark = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.6, metalness: 0.4 });
+  const cabGlass = new THREE.MeshStandardMaterial({ color: 0x1b2833, roughness: 0.2, metalness: 0.5 });
+  const beacon = new THREE.MeshStandardMaterial({ color: 0x6a4a10, emissive: 0xffa21f, emissiveIntensity: 1.4, roughness: 0.4 });
+  const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.92 });
+  const railBundle = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.4, metalness: 0.65 });
+  const gravelMat = new THREE.MeshStandardMaterial({ color: 0x4b4b53, roughness: 0.95 });
+  const genMat = new THREE.MeshStandardMaterial({ color: 0x3f6b4a, roughness: 0.6 });
+  const genGrille = new THREE.MeshStandardMaterial({ color: 0x5c626c, roughness: 0.5, metalness: 0.45 });
+  const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x6f7f72, roughness: 0.6 });
+  const cabinetCap = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.55, metalness: 0.4 });
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x737985, roughness: 0.9 });
+  // (b1105qg: boxes of one material and one height range as one geometry, [sx, sy, sz, x, y, z] each, one draw for them all. Sharing
+  //  their foot and top, they take the same colours merged as alone; each corner carries its own face's area, tsFace, so that each face
+  //  wears its tile as it would on the box alone)
+  const boxesGeometry = (boxes) => {
+    const pos = [], nor = [], uv = [], face = [], index = [];
+    for (const [sx, sy, sz, x, y, z] of boxes) {
+      const g = new THREE.BoxGeometry(sx, sy, sz), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, base = pos.length / 3;
+      for (let i = 0; i < p.count; i += 1) {
+        pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); nor.push(n.getX(i), n.getY(i), n.getZ(i)); uv.push(u.getX(i), u.getY(i));
+        face.push(Math.abs(n.getX(i)) > 0.5 ? sy * sz : Math.abs(n.getY(i)) > 0.5 ? sx * sz : sx * sy);
+      }
+      for (let i = 0; i < g.index.count; i += 1) index.push(base + g.index.getX(i));
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('tsFace', new THREE.Float32BufferAttribute(face, 1)); geo.setIndex(index);
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    return geo;
+  };
   const tankBand = new THREE.MeshStandardMaterial({ color: 0xe6a630, roughness: 0.7 });
   const totem = new THREE.MeshStandardMaterial({ color: 0x1f242c, roughness: 0.5, metalness: 0.4 });
   const totemGlow = new THREE.MeshStandardMaterial({ color: 0xffe9b8, emissive: 0xffe9b8, emissiveIntensity: 0.9, roughness: 0.4 });
@@ -21809,6 +21842,13 @@ function buildStationArena() {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(35.6, 0.7, 5.4 * TS), trainRoof);
     roof.position.set(cx, 8.35, beltZ);
     scene.add(roof); arenaDecor.push(roof); parts.push(roof);
+    // (b1105qg; user 2026-12-05: "The train top would have been fine. But it's too similar with the floor pattern. Change it to smth
+    //  else. Industrial style maybe, with yellow and black stripe edge.", of the samples, "甲 for train top": tread plate, its top edged
+    //  all round in hazard stripes, each a strip 1.2 wide just proud of it, the four one mesh, fading with the car)
+    const RW = 5.4 * TS, RL = 35.6;
+    const edges = new THREE.Mesh(boxesGeometry([[RL, 0.08, 1.2, 0, 0, -(RW / 2 - 0.6)], [RL, 0.08, 1.2, 0, 0, RW / 2 - 0.6],
+      [1.2, 0.08, RW - 2.4, -(RL / 2 - 0.6), 0, 0], [1.2, 0.08, RW - 2.4, RL / 2 - 0.6, 0, 0]]), cautionStripe);
+    edges.position.set(cx, 8.74, beltZ); scene.add(edges); arenaDecor.push(edges); parts.push(edges);
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(35, 1.0, 5.2 * TS), trainAccent);
     skirt.position.set(cx, 0.55, beltZ);
     scene.add(skirt); arenaDecor.push(skirt); parts.push(skirt);
@@ -22102,17 +22142,67 @@ function buildStationArena() {
   clockHanger.position.set(0, 25.5, 0);
   clockHanger.userData.cmdHide = true;
   scene.add(clockHanger); arenaDecor.push(clockHanger);
+  // ===== THE STRIP BETWEEN THE TWO TRACKS (b1105qg; user 2026-12-05: "Add some machines or smth that appears at railroads on the plain
+  // area between two train trails."; of the samples, "乙 for rail gap, with a few 機櫃 from 甲", and of what stands as cover, "follow
+  // your suggestion") — a yellow track machine parked, sleepers stacked, a bundle of rails on timber, two heaps of ballast, a
+  // generator, and three pairs of lineside relay cabinets on their plinths, all within |z| 9.2 (the cars stand from 13.75 out). The
+  // machine, the cabinets, the sleepers, the rails and the generator are cover, a box each; the heaps are decor. The machine, the
+  // cabinets and the generator fade between the camera and the unit, as the cars do. Boxes of one material and one height range in
+  // one piece are one mesh (boxesGeometry): the bogies, the stacks, their bands, the timbers, a pair's cabinets, their caps.
+  {
+    const B = (sx, sy, sz, mat, x, y, z, list) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); scene.add(m); arenaDecor.push(m); list?.push(m); return m; };
+    const M = (boxes, mat, list) => { const m = new THREE.Mesh(boxesGeometry(boxes), mat); scene.add(m); arenaDecor.push(m); list?.push(m); return m; };
+    const cover = (minX, maxX, minZ, maxZ, maxY) => arenaObstacles.push({ minX, maxX, minZ, maxZ, minY: 0, maxY });
+    // the track machine: chassis and its hazard band, two bogies, the body, the cab and its windows, a beacon, an exhaust
+    const mx = -35, mParts = [];
+    B(24, 1.2, 7, machineDark, mx, 2.0, 0, mParts); B(24.1, 0.6, 7.1, cautionStripe, mx, 1.4, 0, mParts);
+    M([-8, 8].map((dx) => [5, 1.6, 5, mx + dx, 0.8, 0]), machineDark, mParts);
+    B(18, 5, 6.4, machineYellow, mx - 3, 5.1, 0, mParts); B(5, 4.4, 6.6, machineYellow, mx + 9.5, 4.8, 0, mParts); B(5.1, 1.7, 6.7, cabGlass, mx + 9.5, 5.6, 0, mParts);
+    B(0.9, 0.6, 0.9, beacon, mx + 9.5, 7.3, 0, mParts);
+    { const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 2.5, 12), machineDark); ex.position.set(mx - 9, 8.8, 1.8); scene.add(ex); arenaDecor.push(ex); mParts.push(ex); }
+    cover(mx - 12.05, mx + 12.05, -3.55, 3.55, 7.6);
+    fadeCoverGroup(mParts, { minX: mx - 12.05, maxX: mx + 12.05, minY: 0, maxY: 10.05, minZ: -3.55, maxZ: 3.55 }, true);
+    // sleepers stacked, each tied with two steel bands
+    const stacks = [[-100, 6], [-90, -7], [55, 7]];
+    M(stacks.map(([x, z]) => [12, 2.4, 4.4, x, 1.2, z]), sleeperMat); M(stacks.flatMap(([x, z]) => [-1.2, 1.2].map((dz) => [12.2, 0.25, 0.3, x, 1.6, z + dz])), machineDark);
+    for (const [x, z] of stacks) cover(x - 6.1, x + 6.1, z - 2.2, z + 2.2, 2.4);
+    // a bundle of rails on three timbers
+    B(26, 1.5, 3, railBundle, 90, 1.05, -6); M([-9, 0, 9].map((dx) => [0.8, 0.3, 3.4, 90 + dx, 0.15, -6]), sleeperMat);
+    cover(77, 103, -7.7, -4.3, 1.8);
+    // two heaps of ballast (decor: low enough to walk across)
+    for (const [x, z, r] of [[20, 7, 5], [115, 5, 4]]) {
+      const h = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), gravelMat); h.position.set(x, 0, z); h.scale.y = 0.45; scene.add(h); arenaDecor.push(h);
+    }
+    // a generator, its grille and exhaust
+    const gParts = [];
+    B(7, 4.5, 3.4, genMat, -5, 2.25, -7, gParts); B(0.1, 2.4, 2.6, genGrille, -1.45, 2.6, -7, gParts);
+    { const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.6, 10), machineDark); ex.position.set(-7.5, 5.3, -7.6); scene.add(ex); arenaDecor.push(ex); gParts.push(ex); }
+    cover(-8.5, -1.4, -8.7, -5.3, 4.5);
+    fadeCoverGroup(gParts, { minX: -8.5, maxX: -1.4, minY: 0, maxY: 6.1, minZ: -8.7, maxZ: -5.3 }, true);
+    // relay cabinets in pairs on a plinth, its edge in hazard stripes
+    for (const [x, z] of [[-65, 6], [30, -6], [120, -6]]) {
+      const cParts = [];
+      B(7.4, 0.6, 3.8, plinthMat, x, 0.3, z, cParts); B(7.4, 0.35, 3.82, cautionStripe, x, 0.78, z, cParts);
+      M([-1.7, 1.7].map((dx) => [3.2, 6, 2.6, x + dx, 3.6, z]), cabinetMat, cParts); M([-1.7, 1.7].map((dx) => [3.4, 0.3, 2.8, x + dx, 6.75, z]), cabinetCap, cParts);
+      cover(x - 3.7, x + 3.7, z - 1.9, z + 1.9, 6.9);
+      fadeCoverGroup(cParts, { minX: x - 3.7, maxX: x + 3.7, minY: 0, maxY: 6.9, minZ: z - 1.9, maxZ: z + 1.9 }, true);
+    }
+  }
+
   // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
   // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
   // the hall's floor cast slabs, the ballast gravel, the platforms pavers, their faces concrete blocks,
   // their edges, the pillars, the beams and the tanks riveted plates, the caution stripes hazard stripes, the ties and the booths
   // planks, the crates their own faces, the cars, the kiosks and the vending rows painted metal, the containers' ribbed sides, the
-  // cars' roofs riveted plates (corrugated sheet until b1105qf — user 2026-12-05: "the striped train top looks weird": its ribs ran across
-  // the roof, the car 2.5 times as wide since b1105qe), the hall's walls bricks; the boards, the screens and the lamps as they were. =====
+  // cars' roofs tread plate (b1105qg; riveted plates in b1105qf, "too similar with the floor pattern"; corrugated sheet until then — user
+  // 2026-12-05: "the striped train top looks weird": its ribs ran across the roof, the car 2.5 times as wide since b1105qe), the hall's
+  // walls bricks; the track machine and the generator painted metal on riveted plates, the sleepers planks, the rails plates, the
+  // heaps gravel, the cabinets painted metal on concrete blocks; the boards, the screens and the lamps as they were. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[tracksFloor, 'terrain:factory_floor'], [ballast, 'terrain:gravel'], [platformFloor, 'pavers'], [platformFace, 'blocks'], [cautionStripe, 'hazard'],
     [platformEdge, 'plates'], [pillarSteel, 'plates'], [beam, 'plates'], [tankMat, 'plates'], [railTie, 'planks'], [booth, 'planks'], [crateA, 'crate'], [crateB, 'crate'],
     [trainBodyA, 'painted'], [trainBodyB, 'painted'], [kiosk, 'painted'], [vending, 'painted'], [containerA, 'container'], [containerB, 'container'],
-    [trainRoof, 'plates'], [hallWall, 'bricks'], [pillarRim, 'plates'], [trainAccent, 'painted'], [boothTrim, 'planks'], [boardFrame, 'painted'],
+    [trainRoof, 'diamond'], [hallWall, 'bricks'], [machineYellow, 'painted'], [machineDark, 'plates'], [sleeperMat, 'planks'], [railBundle, 'plates'],
+    [gravelMat, 'gravel'], [genMat, 'painted'], [genGrille, 'plates'], [cabinetMat, 'painted'], [cabinetCap, 'painted'], [plinthMat, 'blocks'], [pillarRim, 'plates'], [trainAccent, 'painted'], [boothTrim, 'planks'], [boardFrame, 'painted'],
     [containerRib, 'painted'], [tankBand, 'painted'], [totem, 'painted'], [pipe, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
@@ -22600,7 +22690,7 @@ const MAP_TILES = {
   factory2: ['dirt', 'gravel', 'sand', 'grass', 'corrugated', 'painted', 'crate', 'planks', 'diamond', 'plates', 'hazard'],
   square: ['grass', 'flagstone', 'gravel', 'stone', 'roof_tiles', 'painted'],
   lobby: ['marble', 'fabric', 'grass', 'painted', 'plates'],
-  station: ['factory_floor', 'gravel', 'pavers', 'blocks', 'hazard', 'plates', 'planks', 'crate', 'painted', 'container', 'bricks'],
+  station: ['factory_floor', 'gravel', 'pavers', 'blocks', 'hazard', 'plates', 'planks', 'crate', 'painted', 'container', 'bricks', 'diamond'],
   airport: ['floor_tiles', 'marble', 'plates', 'painted', 'fabric'],
   range: ['pavers', 'sand', 'dirt', 'planks', 'blocks', 'plates', 'crate'],
   flashpoint: ['factory_floor', 'diamond', 'hazard', 'blocks', 'corrugated', 'plates', 'container', 'crate', 'planks', 'painted']
