@@ -87,8 +87,13 @@ export function buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBo
     const cap = box(sx + 0.6, 0.8, sz + 0.6, capMat.clone(), x, 12.4, z);
     registerWallFade(cap, { minX: x - sx / 2 - 0.3, maxX: x + sx / 2 + 0.3, minY: 12, maxY: 12.8, minZ: z - sz / 2 - 0.3, maxZ: z + sz / 2 + 0.3, occlude: true });
   };
-  wall(3, 186, -133.5, -2); wall(3, 186, 133.5, -2);
-  wall(270, 3, 0, 89.5);
+  // (the back wall well behind the firing area's back edge, z 85, b1105qc; user 2026-12-05: "move the back wall in shooting range
+  //  backward so player's view won't be interfered by it when standing around 150 distance": the camera rides 13 behind its unit and 2
+  //  aside, 13.8 at the most with the free view's pitch, so behind a unit at the edge it reaches z 99; the wall's face stands at 110.5,
+  //  where it stood at 88 and the camera behind a unit at the 150 line, z 80, was behind it. The side walls run on to meet it.)
+  const BACK = 112, SIDE_FROM = -95, SIDE_TO = BACK + 1.5;
+  for (const sx of [-1, 1]) wall(3, SIDE_TO - SIDE_FROM, sx * 133.5, (SIDE_FROM + SIDE_TO) / 2);
+  wall(270, 3, 0, BACK);
 
   // ---- the dividers: steel baffles where the two tall dividers stand (the same boxes, the same collision), each on a concrete foot
   for (const dx of [-80, 0]) {
@@ -104,11 +109,11 @@ export function buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBo
     addBlockingBox({ x, y: 2.2, z: 80, sx: 14, sy: 0.4, sz: 3.6, material: crateMat });
     for (const fx of [-6, 6]) box(0.5, 2, 3.2, steelMat, x + fx, 1, 80);
   }
-  addBlockingBox({ x: 0, y: 1.1, z: 84, sx: 22, sy: 0.4, sz: 2.2, material: crateMat });   // the bench, against the back wall
+  addBlockingBox({ x: 0, y: 1.1, z: 84, sx: 22, sy: 0.4, sz: 2.2, material: crateMat });   // the bench, at the firing area's back edge
   for (const fx of [-9, 0, 9]) box(0.5, 0.9, 1.8, timberMat, fx, 0.45, 84);
 
-  // ---- floodlights on masts at the corners, beyond the walls
-  for (const [x, z] of [[-140, -60], [140, -60], [-140, 70], [140, 70]]) {
+  // ---- floodlights on masts at the corners, beyond the walls (the back two by the back wall's corners since b1105qc)
+  for (const [x, z] of [[-140, -60], [140, -60], [-140, BACK - 10], [140, BACK - 10]]) {
     box(1, 30, 1, steelMat, x, 15, z);
     const head = box(6, 2, 1.2, lampMat, x - Math.sign(x) * 2, 30, z); head.rotation.y = Math.sign(x) * 0.6;
   }

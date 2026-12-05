@@ -179,6 +179,12 @@ test('the range rebuilt: what it is used for kept where it was, the place around
   assert.ok(fades.length >= 6, `${fades.length} fading pieces`);
   for (const [m, box] of fades) { assert.equal(box.occlude, true); assert.ok(Math.abs(m.position.x) > 130 || Math.abs(m.position.z) > 85, 'beyond the play area\'s edge'); }
   assert.equal(new Set(fades.map(([m]) => m.material)).size, fades.length, 'a material each');
+  // the back wall out of the camera's way (b1105qc): the camera rides 13 behind its unit and 2 aside, 13.8 at the most with the free
+  // view's pitch, so behind a unit at the back edge (z 85) it reaches 99; the side walls meet the back wall
+  const back = fades.filter(([, f]) => f.minZ > 85 && f.maxX - f.minX > 200);
+  assert.equal(back.length, 2, 'the back wall and its coping'); for (const [, f] of back) assert.ok(f.minZ >= 85 + 14, `its face at z ${f.minZ}`);
+  const sides = fades.filter(([, f]) => f.maxZ - f.minZ > 180);
+  assert.equal(sides.length, 4, 'two side walls and their copings'); for (const [, f] of sides) assert.ok(f.maxZ >= back[0][1].maxZ - 0.3, 'each runs on to the back wall');
   // nothing tall inside the play area but the dividers: the rest of the place stands beyond the edge
   for (const m of scene.added) {
     if (m.geometry.type !== 'BoxGeometry' || dividers.some((o) => o.x === m.position.x && o.sy === 30 && m.geometry.parameters.height === 30)) continue;
