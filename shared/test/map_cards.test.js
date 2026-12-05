@@ -35,3 +35,12 @@ test('the map cards: the nine pictures of b1105qn and b1105qo WebP as given, eve
   assert.ok(keys.length >= 10 && keys.includes('station') && keys.includes('square'), `the maps: ${keys.join(', ')}`);
   for (const key of keys) assert.ok(existsSync(new URL(art[key] ?? `${key}.png`, MAPS)), `${key}'s card on disk`);
 });
+
+test('the map list\'s wide thumbs: seven maps at the heights the user picked in the crop tool (b1105qp)', () => {
+  // (thumb: the picker's 110 x 61.7 tile shows a band of the square picture, `object-position` 50% Y%: 0% its top, 100% its bottom)
+  const block = main.slice(main.indexOf('const MAP_DATA = {'), main.indexOf('\n};\n', main.indexOf('const MAP_DATA = {')));
+  const thumb = Object.fromEntries([...block.matchAll(/^  ([a-z0-9_]+): \{[^\n]*?thumb: '([^']+)'/gm)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(thumb, { arena2: '50% 20%', factory: '50% 49%', factory2: '50% 5%', square: '50% 7%', station: '50% 51%', flashpoint: '50% 38%',
+    cqb: '50% 25%', camp: '50% 25%', warehouse: 'top', spacecraft: 'bottom', backrooms: 'top', backrooms_anomaly: 'top', range: '50% 12%' });
+  assert.match(main, /<img class="unit-thumb map-thumb" src="\$\{mapCardFile\(id\)\}" alt="\$\{m\.name\}" draggable="false"\$\{m\.thumb \? ` style="object-position:\$\{m\.thumb\}"` : ''\} \/>/, 'the picker\'s tile wears it');
+});

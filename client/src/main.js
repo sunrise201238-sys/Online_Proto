@@ -961,15 +961,18 @@ for (const unit of Object.values(UNIT_DATA)) {
   }
 }
 
+// (b1105qp; user 2026-12-05, the heights picked in the crop tool made for it, its picture sent: the picker's wide thumbs of Streets,
+//  Factory, Scrapyard, Square, Station, Flashpoint and the Shooting Range moved to them — `thumb`, a CSS object-position, 0% the
+//  picture's top and 100% its bottom; the other maps' as they were)
 const MAP_DATA = {
   arena1: { name: 'Plain Field', noRandom: true },   // (a manual pick only: no Random card rolls it)
-  arena2: { name: 'Streets', thumb: '50% 25%' },   // (thumb, b1105cc: a CSS object-position, halfway between the middle and the top — user: "can you drop at the height between middle and upper part for "Street" thumbnail?"; b1105cb had the top, "not very good either")
-  factory: { name: 'Factory' },
-  factory2: { name: 'Scrapyard' },   // scrapyard retheme of the Factory 2 layout (2026-08-13); key stays 'factory2'
-  square: { name: 'Square' },
+  arena2: { name: 'Streets', thumb: '50% 20%' },   // (20% since b1105qp, 25% until then; thumb, b1105cc: a CSS object-position, halfway between the middle and the top — user: "can you drop at the height between middle and upper part for "Street" thumbnail?"; b1105cb had the top, "not very good either")
+  factory: { name: 'Factory', thumb: '50% 49%' },
+  factory2: { name: 'Scrapyard', thumb: '50% 5%' },   // scrapyard retheme of the Factory 2 layout (2026-08-13); key stays 'factory2'
+  square: { name: 'Square', thumb: '50% 7%' },
   lobby: { name: 'Lobby' },
-  station: { name: 'Station' },
-  flashpoint: { name: 'Flashpoint' },
+  station: { name: 'Station', thumb: '50% 51%' },
+  flashpoint: { name: 'Flashpoint', thumb: '50% 38%' },
   airport: { name: 'Airport' },
   town: { name: 'Town' },   // Cut from the Invasion Map glTF (2026-10-18, README: Maps): the town block.
   cqb: { name: 'CQB', thumb: '50% 25%' },   // (next to Town, user 2026-12-03: "Oh and put CQB next to Town"; the card the user's own photo, its wide thumb halfway between the middle and the top — "Crop in the middle for smaller image for in game preview.", then "move the crop camera higher for the camera shot"; and, the map retextured, with a picture of it as it is now: "Here's the new map image for CQB. Update map CQB to PT and 1.0.2 (online and offline).", b1105ps — the row is as it was, the picture another)   // Built from the Military Forest scene (ithappy, 2026-12-03, README: Maps): its close-quarters training yard, 104 by 76 m.
@@ -983,7 +986,7 @@ const MAP_DATA = {
   district: { name: 'District', cardNote: 'Unit has more stamina in this map.', noRandom: true },   // (noRandom, user 2026-10-30: "too much of a special map" — a manual pick only, offline and online; the host's Random card rolls the scene maps without it)   // (cardNote: the map's own note on its info card, as a unit's — District's boost scale, user 2026-10-29)   // Cut from the Jujutsu Shenanigans map glTF (2026-10-29, README: Maps): a walled city block — streets on a grid, the square at the middle, buildings of two to fifteen storeys, a plaza of dead trees; the posters and the doll the model carried left out (user 2026-10-29).
   backrooms: { name: 'Backrooms', thumb: 'top' },   // Cut from the Original Backrooms glTF (2026-10-19, README: Maps): the whole hall, indoors; the usual HUD and rules.
   backrooms_anomaly: { name: 'Backrooms (Anomaly)', shortName: 'Backrooms', crayon: 'Anomaly!', noRandom: true, thumb: 'top' },   // (shortName / crayon: the memos read Backrooms with a red crayon Anomaly!, b1105af)   // Cut from the Original Backrooms glTF (2026-10-19, README: Maps): the whole hall, indoors, under the anomaly rules. No Random card rolls it.
-  range: { name: 'Shooting Range', noRandom: true, offlineOnly: true, thumb: 'top' }   // offline-only practice range (hidden online: `offlineOnly`); listed last; no Random card rolls it
+  range: { name: 'Shooting Range', noRandom: true, offlineOnly: true, thumb: '50% 12%' }   // offline-only practice range (hidden online: `offlineOnly`); listed last; no Random card rolls it
 };
 
 const state = {
@@ -9588,7 +9591,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qo 12-05';
+const CLIENT_BUILD_TAG = 'b1105qp 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
