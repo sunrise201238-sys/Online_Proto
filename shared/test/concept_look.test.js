@@ -4,6 +4,10 @@
 // meshes to the module and names its materials' kinds, and asks the loading screen for exactly the tiles those kinds wear; the module's
 // rules for what nobody named and for floors of their own tile, run on three.js's meshes; and the range's module, run on fakes of the
 // page's helpers: what the range is used for kept where it was, the place around it decor.
+// (b1105qa; user 2026-12-05: "1. i want you to make new textures and use them according to what they suit in concept maps instead of
+// looping the existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice. ... 3. make the
+// big damage screens in shooting range screens like.": 24 tiles drawn for it, each surface the one that suits it; a crate's picture
+// fitted to each face, a drum's side wrapped round it; the range's score boards displays.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -21,16 +25,39 @@ const BUILDERS = Object.fromEntries([...main.matchAll(/mapKey === '(\w+)'\) (bui
 const bodyOf = (fn) => { const a = main.indexOf(`function ${fn}() {\n`); return main.slice(a, main.indexOf('\n}\n', a)); };
 const MAP_TILES = Object.fromEntries([...main.match(/const MAP_TILES = \{\n([\s\S]*?)\n\};/)[1].matchAll(/^  (\w+): (\[[^\]]*\]),?$/gm)].map((m) => [m[1], JSON.parse(m[2].replace(/'/g, '"'))]));
 const kindsIn = (text) => [...text.matchAll(/\[(\w+(?:\[\d\])?), '([\w:.]+)'\]/g)].map((m) => [m[1], m[2]]);
+// a JPEG's size in pixels, off its frame header
+function jpegSize(b) {
+  for (let i = 2; i < b.length;) { const m = b[i + 1]; if (m === 0xc0 || m === 0xc1 || m === 0xc2) return [(b[i + 7] << 8) | b[i + 8], (b[i + 5] << 8) | b[i + 6]]; i += 2 + ((b[i + 2] << 8) | b[i + 3]); }
+  return null;
+}
 
-test('the tiles served: one file for each tile the module knows, the four new ones byte for byte Camp\'s model\'s drawings', async () => {
+test('the tiles served: one file for each tile the module knows, each a 512 px picture, byte for byte the drawings of the project\'s own maker', async () => {
   const { TS_TILES } = await fresh('files');
   const files = readdirSync(new URL('client/public/maps/tiles/', ROOT)).sort();
   assert.deepEqual(files, Object.keys(TS_TILES).map((k) => k + '.jpg').sort(), 'a file for every tile, no tile without its file');
-  const NEW = { 'canvas.jpg': [14433, '926367d4d36b9884d93c599c515148dceebf4c7e9d491f77c6f203b51419e9b3'], 'sand.jpg': [19061, '4b1f4383b8c43ae2e670d987ff378477cbcd895b6af5c4d6582ba805911116b1'],
-    'grass.jpg': [45836, 'c777d9c2edf3f9ecb541ec23b4b67bd252404a9b3603a3df02454c8a76ad601a'], 'earth.jpg': [61045, 'ef53b431535e7df8ccf00838f12ab03dd0fec7a2c86c521e0b4a0bd824e39b42'] };
-  for (const [f, [n, sha]] of Object.entries(NEW)) { const b = readFileSync(new URL('client/public/maps/tiles/' + f, ROOT)); assert.equal(b.length, n, f); assert.equal(createHash('sha256').update(b).digest('hex'), sha, f); }
-  let total = 0; for (const f of files) total += readFileSync(new URL('client/public/maps/tiles/' + f, ROOT)).length;
-  assert.equal(total, 249024, 'the ten tiles, 249 KB; a map fetches its own few');
+  const TILES = {   // (b1105qa's drawings: shared/tools/maps/tiles/make_concept_tiles.py, none of them the bought scene's)
+    'asphalt.jpg': [63133, 'a840abaccfe08651737a2002fb6d8607acbf5b75a5ded4d35d3e2fbd2a675a81'], 'blocks.jpg': [44162, 'c4b0460d82939d0132328e47f7dbf239750bdec039cde1a5c86dd7baf5272d3b'],
+    'bricks.jpg': [56184, 'bfce8d9502f85a7e935f9004c353311f57489f18d47d19cc3016ae8d99d0494c'], 'container.jpg': [18361, '1485f1b2669727f6d4f24931032df62e5d156ae21842c43eac08ea15af9d7e5d'],
+    'corrugated.jpg': [20339, '79d636ccfe9b13e646566e1ee1741817b7972e5a89b4c071337e217586d59c68'], 'crate.jpg': [70555, '46257a561d9902de422ac25c6333fff6825c190680caeb8c31722e46dfa2cfb2'],
+    'diamond.jpg': [56236, '36c2b6a6522b2d87847ab1619f9277a3fff42d868339bc52ca205ced576556d3'], 'dirt.jpg': [50211, 'd5b868b829dbe799ef717c14c0c8e3987af24b88dc7546ef4c4355162c345c79'],
+    'fabric.jpg': [38694, 'bf9db037183eaaf7c05a482fa2caa499812c28231b208ef0056fc9f55f570a00'], 'factory_floor.jpg': [27512, '9b24d1cf052be5ed28b691796532c9eaf9dafeae339d4bc20b3b9a007f1d66ff'],
+    'flagstone.jpg': [30972, 'c1d365a31bbef26f3b6c1eed1122fac540ff6cf9b82fabd945ad8bb48ae8b019'], 'floor_tiles.jpg': [14830, 'c98096df62f34c8aea9ceb5c1d2d66f7f08e01c57252778386263e37f78f2eb9'],
+    'grass.jpg': [82336, 'f674a929ba3a6567ac5a2458d669eb568334f70dbfeca4445fc59179b959216e'], 'gravel.jpg': [69870, '1aa12a2d2ac1b03cc3f31eeec51ea892f31c21cca58a3a9844aa4c2d4ed9e9ef'],
+    'hazard.jpg': [23238, '289c1f940b1c1bbcb53674cf0b05f4a737bfa34410eba5685ce1e059f3764d66'], 'marble.jpg': [20459, '93ac1bd7e41dab0746fddc087d69eb9e70bb41ef01d7f573b8ce43baed955fcf'],
+    'painted.jpg': [12591, '1bf54013235a1ded8c96093972c4991365bf90c8533176825a23c9e369fe06f2'], 'pavers.jpg': [26390, '1c9c790765a03197a00d016f397566a718bfc0bf64531cd7fdcd4a10a6e7738e'],
+    'planks.jpg': [75098, 'efe210606921af292c9add48b91e5fe79df602c3cce72d873cbd94ea8174b33a'], 'plates.jpg': [23598, 'dc5f9a1d36ce41789361c4cbaf000dc6bf14300a9fae9379fe45635115bf38c0'],
+    'roof_tiles.jpg': [31286, 'e44ae230a4169d66be63eaf2933ac32684e637b572841b285da5ec207df4ea4c'], 'sand.jpg': [50198, '96d1e56b9a912e639b654401a582efc5a1b4d48221077dacb88986c00d48a396'],
+    'setts.jpg': [38832, '45ad75c45ccf2359cb7ad8c4e592978560781d2db9cf3597df759b8beec92c9b'], 'stone.jpg': [40049, '1d8d2395d856bfa63ed703571a1ad5308ddf73602d86fa8577aed1fa0a4621c8']
+  };
+  assert.deepEqual(Object.keys(TILES).sort(), files);
+  let total = 0;
+  for (const [f, [n, sha]] of Object.entries(TILES)) {
+    const b = readFileSync(new URL('client/public/maps/tiles/' + f, ROOT)); total += b.length;
+    assert.equal(b.length, n, f); assert.equal(createHash('sha256').update(b).digest('hex'), sha, f); assert.deepEqual(jpegSize(b), [512, 512], `${f} is 512 × 512`);
+  }
+  assert.equal(total, 985134, 'the 24 tiles, 985 KB; a map fetches its own few');
+  const maker = read('shared/tools/maps/tiles/make_concept_tiles.py');
+  for (const k of Object.keys(TS_TILES)) assert.match(maker, new RegExp(`if want\\('${k}'\\):`), `${k}: drawn by the maker`);
 });
 
 test('every built map: its builder hands over every mesh it adds, its kinds wear exactly the tiles the loading screen fetches for it', async () => {
@@ -57,11 +84,11 @@ test('every built map: its builder hands over every mesh it adds, its kinds wear
   }
 });
 
-test('Plain Field\'s field: a floor of decor over the shared ground, its size, in cast slabs', () => {
+test('Plain Field\'s field: a floor of decor over the shared ground, its size, in pavers', () => {
   const b = bodyOf('buildPlainFieldArena');
   assert.match(b, /const field = new THREE\.Mesh\(new THREE\.PlaneGeometry\(280, 280\), fieldMat\);\n  field\.rotation\.x = -Math\.PI \/ 2; field\.position\.y = 0\.005;/);
   assert.ok(!/addBlockingBox|addPlatform|arenaObstacles|arenaSurfaces/.test(b), 'nothing of the collision: the boundary alone, as before');
-  assert.match(b, /\[fieldMat, 'terrain:concrete:6'\]/);
+  assert.match(b, /\[fieldMat, 'terrain:pavers:4'\]/);
 });
 
 test('what nobody named: the gradient alone, unless it glows, is seen through or wears its own picture; a fading piece asked by its own word', async () => {
@@ -88,18 +115,39 @@ test('a floor of its own tile: "terrain:<tile>:<metres>" lays that tile at that 
   const earthMat = new THREE.MeshStandardMaterial({ color: 0x6b5844, roughness: 1 }), sandMat = new THREE.MeshStandardMaterial({ color: 0x8a7452, roughness: 1 });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), earthMat); plane.rotation.x = -Math.PI / 2; plane.position.set(10, 0.005, -20);
   const block = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 6), sandMat); block.position.set(2, 2, 3);
-  townStyle([plane, block], { ...L, kinds: [[earthMat, 'terrain:earth'], [sandMat, 'terrain:sand:3']] });
+  townStyle([plane, block], { ...L, kinds: [[earthMat, 'terrain:dirt'], [sandMat, 'terrain:sand:3']] });
   const u = plane.geometry.attributes.uv, p = new THREE.Vector3();
-  for (let i = 0; i < 4; i += 1) { p.fromBufferAttribute(plane.geometry.attributes.position, i).applyMatrix4(plane.matrixWorld); assert.ok(Math.abs(u.getX(i) - p.x / 48) < 1e-6 && Math.abs(u.getY(i) - p.z / 48) < 1e-6, 'earth at its own 12 m: 48 units'); }
+  for (let i = 0; i < 4; i += 1) { p.fromBufferAttribute(plane.geometry.attributes.position, i).applyMatrix4(plane.matrixWorld); assert.ok(Math.abs(u.getX(i) - p.x / 16) < 1e-6 && Math.abs(u.getY(i) - p.z / 16) < 1e-6, 'cracked earth at its own 4 m: 16 units'); }
   const bu = block.geometry.attributes.uv, bp = block.geometry.attributes.position;
   for (const i of [8, 9, 10, 11]) assert.ok(Math.abs(bu.getX(i) - (bp.getX(i) + 2) / 12) < 1e-6 && Math.abs(bu.getY(i) - (bp.getZ(i) + 3) / 12) < 1e-6, 'its top: x and z, 3 m (12 units) a tile');
   for (const i of [16, 17, 18, 19]) assert.ok(Math.abs(bu.getX(i) - (bp.getX(i) + 2) / 12) < 1e-6 && Math.abs(bu.getY(i) - -(bp.getY(i) + 2) / 12) < 1e-6, 'its +z side: across and plumb down');
   assert.equal(block.geometry.attributes.color, undefined, 'a floor has no gradient');
-  assert.deepEqual(L.reqs.map((r) => r.url).sort(), ['tiles/earth.jpg', 'tiles/sand.jpg']);
-  const tex = new THREE.Texture(); L.reqs.find((r) => r.url === 'tiles/earth.jpg').done(tex);
+  assert.deepEqual(L.reqs.map((r) => r.url).sort(), ['tiles/dirt.jpg', 'tiles/sand.jpg']);
+  const tex = new THREE.Texture(); L.reqs.find((r) => r.url === 'tiles/dirt.jpg').done(tex);
   assert.equal(earthMat.map, tex); assert.equal(sandMat.map, null, 'each its own picture');
   const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), want = tsRetone([0x6b / 255, 0x58 / 255, 0x44 / 255]).map(lin);
-  for (const [k, i] of [['r', 0], ['g', 1], ['b', 2]]) assert.ok(Math.abs(earthMat.color[k] - want[i] / TS_TILES.earth.mean) < 1e-9, `its toned tint over the earth's own mean (${k})`);
+  for (const [k, i] of [['r', 0], ['g', 1], ['b', 2]]) assert.ok(Math.abs(earthMat.color[k] - want[i] / TS_TILES.dirt.mean) < 1e-9, `its toned tint over the earth's own mean (${k})`);
+});
+
+test('a crate wears its whole picture on each face, its own 0..1 kept; a drum\'s side is wrapped round it by its girth and height, its lid plain', async () => {
+  const { townStyle, TS_TILES } = await fresh('fit');
+  const L = fakeLoader();
+  const crateMat = new THREE.MeshStandardMaterial({ color: 0x9a7446, roughness: 0.85 }), drumMat = new THREE.MeshStandardMaterial({ color: 0x3c6da0, roughness: 0.6 });
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 6), crateMat); crate.position.set(10, 3, 4);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 6, 12), drumMat); drum.position.set(-8, 3, 2);
+  const cu0 = Array.from(crate.geometry.attributes.uv.array), du0 = Array.from(drum.geometry.attributes.uv.array);
+  const c = townStyle([crate, drum], { ...L, kinds: [[crateMat, 'crate'], [drumMat, 'painted']] });
+  assert.equal(TS_TILES.crate.fit, true);
+  assert.deepEqual(Array.from(crate.geometry.attributes.uv.array), cu0, 'the crate: each face its whole picture');
+  assert.ok(crate.geometry.attributes.color, 'the gradient under it'); assert.equal(crateMat.vertexColors, true);
+  const nor = drum.geometry.attributes.normal, uv = drum.geometry.attributes.uv, T = TS_TILES.painted; let side = 0, lid = 0;
+  for (let i = 0; i < uv.count; i += 1) {
+    if (Math.abs(nor.getY(i)) < 0.7) {   // (its side: round it by its own u, 2π·2 units; down it by its own v, 6 units; the painted tile 3 m, 12 units)
+      side += 1; assert.ok(Math.abs(uv.getX(i) - du0[i * 2] * 2 * Math.PI * 2 / (T.m[0] * 4)) < 1e-6 && Math.abs(uv.getY(i) - (1 - du0[i * 2 + 1]) * 6 / (T.m[1] * 4)) < 1e-6, `side corner ${i}`);
+    } else { lid += 1; assert.ok(Math.abs(uv.getX(i) - T.quiet[0]) < 1e-6 && Math.abs(uv.getY(i) - T.quiet[1]) < 1e-6, 'a lid of 0.8 m²: plain, at the picture\'s quiet place'); }
+  }
+  assert.ok(side > 0 && lid > 0); assert.equal(c.patterned, 24 + side); assert.equal(c.plainFaces, lid);
+  assert.deepEqual(L.reqs.map((r) => r.url).sort(), ['tiles/crate.jpg', 'tiles/painted.jpg']);
 });
 
 test('the range rebuilt: what it is used for kept where it was, the place around it decor, its walls fading, its props low and at the back', async () => {
@@ -141,6 +189,44 @@ test('the range rebuilt: what it is used for kept where it was, the place around
   const kinds = Object.fromEntries(look.kinds.map(([mt, k]) => [mt.color.getHexString(), k]));
   assert.equal(kinds.d43c30, 'skip'); assert.equal(kinds['6b7686'], 'skip');
   assert.ok(arenaDecor.length === scene.added.length, 'every piece in the arena\'s list: it goes with the arena');
+});
+
+test('the range\'s score screens: a display on two posts above each lane, its face the record\'s own canvas, drawn dark with its figures lit', async () => {
+  const { buildRangeScreen, drawRangeScreenFace, RANGE_SCREEN_PX } = await import(new URL('client/src/range_look.js', ROOT).href);
+  assert.deepEqual(RANGE_SCREEN_PX, [512, 800], 'twice the 256 × 400 it was');
+  // a 2D context that keeps what is drawn on it
+  const texts = [], dots = []; let fill = '', arc = null, capsule = null;
+  const g = { canvas: { width: 512, height: 800 }, strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '', shadowColor: '', shadowBlur: 0,
+    set fillStyle(v) { fill = v; }, get fillStyle() { return fill; }, createLinearGradient: () => ({ addColorStop() {} }), fillRect() {},
+    fillText(t, x, y) { texts.push({ t, x, y, fill, font: this.font }); }, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {},
+    roundRect(...a) { capsule = a; }, arc(x, y, r) { arc = [x, y, r]; }, fill() { if (arc) dots.push([...arc, fill]); arc = null; } };
+  const tex = { needsUpdate: false }, rec = { dots: [{ x: 0, y: 0, hit: true }, { x: 2.5, y: -1, hit: false }], dmg: 646.25, screen: { ctx: g, tex } };
+  const scr = buildRangeScreen(THREE, rec, -40, -73);
+  assert.equal(rec.name, 'WALK', 'the lane\'s name, by its x');
+  assert.deepEqual(scr.position.toArray(), [-40, 34.5, -73], 'where the board was: above the lane\'s home, 3 behind the target line');
+  assert.equal(scr.children.length, 2, 'the face and its frame: two draws a screen');
+  const [face, frame] = scr.children;
+  assert.equal(face.geometry.type, 'PlaneGeometry'); assert.deepEqual([face.geometry.parameters.width, face.geometry.parameters.height], [30, 46.9], 'the face the size the board was');
+  assert.ok(face.material.isMeshBasicMaterial && face.material.map === tex, 'lit by nothing: its own canvas'); assert.equal(tex.colorSpace, THREE.SRGBColorSpace, 'its colours as drawn');
+  assert.ok(34.5 - 46.9 / 2 > 2.45 + 0.35 + 5, 'its foot clears the sign board\'s top');
+  // the frame: the bezel, the housing and the two posts as one mesh, all behind the face, the bezel round it, the posts on the ground
+  assert.equal(frame.geometry.attributes.position.count, 4 * 24, 'four boxes'); assert.ok(frame.material.isMeshStandardMaterial && !frame.material.map);
+  frame.geometry.computeBoundingBox(); const bb = frame.geometry.boundingBox;
+  assert.ok(bb.max.z < 0, 'behind the face'); assert.ok(bb.max.x - bb.min.x > 30 && bb.max.y > 46.9 / 2, 'the bezel round the face');
+  assert.ok(Math.abs(34.5 + bb.min.y) < 1e-6, 'its posts stand on the ground');
+  drawRangeScreenFace(rec);
+  const k = 2, said = Object.fromEntries(texts.map((t) => [t.t, t]));
+  assert.equal(said.WALK.fill, '#5ad1ff'); assert.ok(said.DMG); assert.equal(said['646.3'].fill, '#ffcf4a', 'the damage, a tenth kept, lit amber');
+  assert.deepEqual(capsule, [128 * k - 51 * k, 244 * k - 102 * k, 102 * k, 204 * k, 51 * k], 'the hit capsule where it was, scaled');
+  const cores = dots.filter((d) => d[2] === 4 * k);
+  assert.deepEqual(cores, [[256, 488, 8, '#ffd23f'], [256 + 2.5 * 64, 488 + 64, 8, '#ff4f45']], 'each round where it crossed, 32 px a unit as before, a hit amber, a miss red');
+  assert.equal(tex.needsUpdate, true);
+  // the page: the record's canvas that size, the display where the board was, each screen redrawn only when its record changed, all given back
+  const setup = main.slice(main.indexOf('function setupRangeTargets() {'), main.indexOf('function tickRange('));
+  assert.match(setup, /screen: makeRangeCanvas\(RANGE_SCREEN_PX\[0\], RANGE_SCREEN_PX\[1\]\)/); assert.match(setup, /const scr = buildRangeScreen\(THREE, rec, d\.x, RANGE_TARGET_Z - 3\);\n\s*scene\.add\(scr\);/);
+  assert.match(main, /function drawRangeScreen\(rec\) \{\n  drawRangeScreenFace\(rec\);\n\}/);
+  assert.match(main, /for \(const rec of R\.recs\) if \(rec\.dirty\) \{ rec\.dirty = false; drawRangeScreen\(rec\); \}/);
+  assert.match(main, /s\.traverse\(\(o\) => \{ o\.material\?\.map\?\.dispose\?\.\(\); o\.material\?\.dispose\?\.\(\); o\.geometry\?\.dispose\?\.\(\); \}\);/);
 });
 
 test('the shared ground hidden under a floor of the map\'s own that covers it whole: each such map\'s floor is that big, at the ground\'s middle', () => {

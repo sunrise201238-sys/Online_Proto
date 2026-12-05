@@ -113,8 +113,75 @@ export function buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBo
     const head = box(6, 2, 1.2, lampMat, x - Math.sign(x) * 2, 30, z); head.rotation.y = Math.sign(x) * 0.6;
   }
 
+  // (b1105qa: each surface the tile that suits it — the floor pavers, the apron sand, the backstop cracked earth, the cap and the
+  //  bench's legs planks, the walls concrete blocks, the baffles and the steel riveted plates, the crates their own faces)
   return {
-    kinds: [[floorMat, 'terrain:concrete:4'], [apronMat, 'terrain:sand:2'], [bermMat, 'terrain:earth'], [timberMat, 'wood'], [wallMat, 'brick'], [capMat, 'concrete'],
-      [baffleMat, 'steel'], [footMat, 'concrete'], [crateMat, 'wood'], [steelMat, 'steel'], [stripeMat, 'skip'], [landmarkMat, 'skip'], [lampMat, 'skip']]
+    kinds: [[floorMat, 'terrain:pavers:4'], [apronMat, 'terrain:sand'], [bermMat, 'terrain:dirt'], [timberMat, 'planks'], [wallMat, 'blocks'],
+      [baffleMat, 'plates'], [crateMat, 'crate'], [steelMat, 'plates'], [stripeMat, 'skip'], [landmarkMat, 'skip'], [lampMat, 'skip']]
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// THE SCORE SCREENS (b1105qa; user 2026-12-05: "make the big damage screens in shooting range screens like."): each lane's screen above
+// its target was a white board; now a display on two posts — a dark face in a bezel on a back housing, the figures lit. What it shows
+// is what it showed (setupRangeTargets fills it, tickRange redraws it): the lane's damage, and where each round crossed the sign's
+// plane, a hit amber and a miss red, about the unit's hit capsule; the lane's name now heads it. The face is the record's own canvas.
+export const RANGE_SCREEN_PX = [512, 800];   // (the face's canvas: twice the 256 x 400 it was, the same layout)
+const SCREEN_Y = 34.5;                        // (the face's middle: its foot clears the sign board's top, as it did)
+
+export function buildRangeScreen(THREE, rec, x, z) {
+  rec.name = (RANGE_LANES.find((l) => l.x === x) ?? {}).name ?? '';
+  const g = new THREE.Group(); g.position.set(x, SCREEN_Y, z);
+  rec.screen.tex.colorSpace = THREE.SRGBColorSpace;   // (the face's colours as drawn: a near-black glass, the figures lit)
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(30, 46.9), new THREE.MeshBasicMaterial({ map: rec.screen.tex }));
+  // the bezel round the face, the housing behind it and the two posts down to the ground: one mesh, one draw (w, h, d, x, y, z)
+  const frame = boxesAsOne(THREE, [[32.6, 49.5, 1.6, 0, 0, -0.85], [28, 44, 3.2, 0, 0, -3.2], [1.4, SCREEN_Y, 1.4, -9, -SCREEN_Y / 2, -4.2], [1.4, SCREEN_Y, 1.4, 9, -SCREEN_Y / 2, -4.2]],
+    new THREE.MeshStandardMaterial({ color: 0x1c2128, roughness: 0.55 }));
+  g.add(face, frame);
+  return g;
+}
+
+// boxes of one material as one mesh: each box's corners moved to its place, all laid end to end in one geometry
+function boxesAsOne(THREE, boxes, material) {
+  const pos = [], nor = [], uv = [], index = []; let base = 0;
+  for (const [w, h, d, x, y, z] of boxes) {
+    const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z);
+    pos.push(...b.attributes.position.array); nor.push(...b.attributes.normal.array); uv.push(...b.attributes.uv.array);
+    for (const i of b.index.array) index.push(base + i);
+    base += b.attributes.position.count; b.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
+  return new THREE.Mesh(geo, material);
+}
+
+// the face drawn: a near-black glass, the header (the lane's name, DMG, the figure lit amber), a faint grid a unit apart about the hit
+// capsule's dashed outline, each round's point lit in its halo, and the rows a screen shows. The old face's layout, scaled (k).
+export function drawRangeScreenFace(rec) {
+  const { ctx: g, tex } = rec.screen; const W = g.canvas.width, H = g.canvas.height, k = W / 256;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0e1621'); bg.addColorStop(1, '#070b11');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#131e2b'; g.fillRect(0, 0, W, 88 * k);
+  g.fillStyle = '#2a3f55'; g.fillRect(0, 88 * k - 2 * k, W, 2 * k);
+  g.font = `bold ${17 * k}px system-ui`; g.textBaseline = 'alphabetic';
+  g.textAlign = 'left'; g.fillStyle = '#5ad1ff'; g.fillText(rec.name || '', 12 * k, 24 * k);
+  g.textAlign = 'right'; g.fillStyle = '#7f98b0'; g.fillText('DMG', W - 12 * k, 24 * k);
+  g.textAlign = 'center'; g.font = `bold ${48 * k}px system-ui`; g.fillStyle = '#ffcf4a';
+  g.shadowColor = 'rgba(255, 186, 60, 0.8)'; g.shadowBlur = 12 * k;
+  g.fillText(String(Math.round(rec.dmg * 10) / 10), W / 2, 78 * k); g.shadowBlur = 0;
+  const cx = 128 * k, cy = 244 * k, u = 32 * k;   // (the capsule's middle on the face, and a unit's length on it)
+  g.strokeStyle = 'rgba(90, 160, 215, 0.14)'; g.lineWidth = Math.max(1, 0.75 * k); g.beginPath();
+  for (let i = -4; i <= 4; i += 1) { g.moveTo(cx + i * u, 92 * k); g.lineTo(cx + i * u, H); }
+  for (let j = -4; j <= 4; j += 1) { g.moveTo(0, cy + j * u); g.lineTo(W, cy + j * u); }
+  g.stroke();
+  g.strokeStyle = '#3fb7e8'; g.setLineDash([6 * k, 5 * k]); g.lineWidth = 2 * k;
+  g.beginPath(); g.roundRect(cx - 51 * k, cy - 102 * k, 102 * k, 204 * k, 51 * k); g.stroke(); g.setLineDash([]);
+  for (const d of rec.dots) {
+    const x = cx + d.x * u, y = cy - d.y * u;
+    g.fillStyle = d.hit ? 'rgba(255, 200, 60, 0.28)' : 'rgba(255, 80, 70, 0.28)'; g.beginPath(); g.arc(x, y, 8 * k, 0, 7); g.fill();
+    g.fillStyle = d.hit ? '#ffd23f' : '#ff4f45'; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(0, 0, 0, 0.24)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+  tex.needsUpdate = true;
 }

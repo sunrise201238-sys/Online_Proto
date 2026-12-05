@@ -10,7 +10,7 @@ import { sfxBoot, sfxPlay, sfxStop, sfxState, sfxPlaceMake, sfxPlaceSet, sfxMete
 import { SFX_UNITS, SFX_SHELL_LEAD_MS, BGM_TRACKS } from './sfx_data.js';   // (what plays and how loud: written by the listening site's own tool)
 import { skillsSetup, skillsTick, skillTakenMul, skillButtonHtml, skillsPrebuild } from './skills.js';   // THE SKILL (b1105od: its looks, its buttons, its offline runs; the rules are the shared skill.js)
 import { townStyle, townTilesLoad, townTilesReady, townTilesRelease } from './townstyle.js';   // (FLASHPOINT IN TOWN'S MANNER, b1105py: a map built by code drawn as Town is, and its tile pictures)
-import { buildRangeLook } from './range_look.js';   // (THE SHOOTING RANGE REBUILT, b1105pz: the place it stands in, drawn in Town's manner)
+import { buildRangeLook, buildRangeScreen, drawRangeScreenFace, RANGE_SCREEN_PX } from './range_look.js';   // (THE SHOOTING RANGE REBUILT, b1105pz: the place it stands in, drawn in Town's manner)
 import {
   tickMatch as simTickMatch,
   emptyInput as simEmptyInput,
@@ -8620,11 +8620,9 @@ function cleanupMatch() {
   // Range targets are in getAllFighters(), so the fighter teardown above
   // already disposed them. Score screens are scene-level — remove them here.
   if (state.range?.screens) {
-    for (const s of state.range.screens) {
+    for (const s of state.range.screens) {   // (each a display since b1105qa: its face, bezel, housing and posts)
       scene.remove(s);
-      s.material?.map?.dispose?.();
-      s.material?.dispose?.();
-      s.geometry?.dispose?.();
+      s.traverse((o) => { o.material?.map?.dispose?.(); o.material?.dispose?.(); o.geometry?.dispose?.(); });
     }
   }
   state.rangeTargets = null;
@@ -9587,7 +9585,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105pz 12-04';
+const CLIENT_BUILD_TAG = 'b1105qa 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -18954,14 +18952,14 @@ function buildPlainFieldArena() {
   // physics wall height so the camera never clips when backing into a corner.
   // THE FIELD (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and offline).") —
   // a floor of decor over the shared ground, 280 × 280 as the other built maps lay theirs, drawn in Town's manner (townstyle.js): cast
-  // slabs a tile every 6 m in the ground's own blue-grey. Nothing of the collision changes.
+  // slabs in the ground's own blue-grey (pavers of 2 m since b1105qa). Nothing of the collision changes.
   const decorFrom = arenaDecor.length;
   const fieldMat = new THREE.MeshStandardMaterial({ color: 0x5f6f8e, roughness: 0.9 });
   const field = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), fieldMat);
   field.rotation.x = -Math.PI / 2; field.position.y = 0.005;
   scene.add(field); arenaDecor.push(field);
   addBoundaryIndicator(120, 120, 16);
-  drawArenaInTownsManner(decorFrom, { kinds: [[fieldMat, 'terrain:concrete:6']] });
+  drawArenaInTownsManner(decorFrom, { kinds: [[fieldMat, 'terrain:pavers:4']] });   // (b1105qa: pavers of 2 m, bevelled, where cast slabs of 3 m were)
 }
 
 function buildStreetsArena() {
@@ -19661,14 +19659,15 @@ function buildStreetsArena() {
   // a few units past the corner sign towers (now x=±118 after OUTBOARD).
   // Keep in step with ARENA_BOUNDS.arena2 in shared/src/sim/arena.js.
   addBoundaryIndicator(128 + OUTBOARD, 92, 28);
-  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
-  // offline).") — as Flashpoint is (townstyle.js): the road fine-grained asphalt, the sidewalks and the planters cast slabs, the storefronts walls of blocks,
-  // the ramps, the bridge and the industrial bodies riveted plates, the vendors and the hoardings painted metal, the awnings cloth,
-  // the posts planks; the signs, the screens, the lit windows and the lamps as they were =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[road, 'terrain:sand:2'], [sidewalk, 'concrete'], [planterRim, 'concrete'], [industrialBase, 'concrete'], [rbConcrete, 'concrete'], [rbGrime, 'concrete'],
-    [storefrontA, 'brick'], [storefrontB, 'brick'], [storefrontC, 'brick'], [storefrontD, 'brick'],
-    [ramp, 'steel'], [bridgeDeck, 'steel'], [industrialBody, 'steel'], [vendor, 'paint'], [panelTones[0], 'paint'], [panelTones[1], 'paint'],
-    [stallAwning, 'canvas'], [postMat, 'wood']] });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the road asphalt, the sidewalks setts, the planters, the industrial bases and the rubble concrete
+  // blocks, the storefronts bricks, the ramps and the bridge tread plate, the industrial towers riveted plates, the vendors and the
+  // hoardings painted metal, the awnings canvas, the hedges grass, the posts planks, the hazard bands hazard stripes. =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[road, 'terrain:asphalt'], [sidewalk, 'setts'], [planterRim, 'blocks'], [industrialBase, 'blocks'], [rbConcrete, 'blocks'], [rbGrime, 'blocks'],
+    [storefrontA, 'bricks'], [storefrontB, 'bricks'], [storefrontC, 'bricks'], [storefrontD, 'bricks'], [ramp, 'diamond'], [bridgeDeck, 'diamond'],
+    [industrialBody, 'plates'], [towerBase, 'plates'], [vendor, 'painted'], [panelTones[0], 'painted'], [panelTones[1], 'painted'], [stallAwning, 'fabric'],
+    [hedgeMat, 'grass'], [hedgeMat2, 'grass'], [postMat, 'planks'], [hazardStripe, 'hazard']] });
 }
 
 // ===========================================================================
@@ -19723,24 +19722,10 @@ function makeRangeBoardMesh(isReset) {
   return new THREE.Mesh(new THREE.PlaneGeometry(8, 10), new THREE.MeshBasicMaterial({ map: tex }));
 }
 
-// Redraw one target's score screen (throttled by tickRange).
+// Redraw one target's score screen (throttled by tickRange): the module's display face (range_look.js, b1105qa — a lit screen, where
+// a white board was until then).
 function drawRangeScreen(rec) {
-  // 256x400 canvas: an 88px header band carries a BIG centered damage
-  // number (readable from the firing line); the grouping area below keeps
-  // the capsule centered at (128, 244) at 32 px/unit.
-  const { ctx, tex } = rec.screen;
-  ctx.fillStyle = '#f4f6f9'; ctx.fillRect(0, 0, 256, 400);
-  ctx.fillStyle = '#dde4ec'; ctx.fillRect(0, 0, 256, 88);
-  ctx.fillStyle = '#1c2530'; ctx.font = 'bold 52px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('DMG ' + Math.round(rec.dmg * 10) / 10, 128, 62);
-  ctx.strokeStyle = '#8fb6cc'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(128 - 51, 244 - 102, 102, 204, 51); ctx.stroke();
-  ctx.setLineDash([]);
-  for (const d of rec.dots) {
-    ctx.fillStyle = d.hit ? '#e0a51e' : '#d43c30';
-    ctx.beginPath(); ctx.arc(128 + d.x * 32, 244 - d.y * 32, 4, 0, 7); ctx.fill();
-  }
-  tex.needsUpdate = true;
+  drawRangeScreenFace(rec);
 }
 
 // Where the segment a->b crosses sign t's z-plane (null if it doesn't reach).
@@ -19758,7 +19743,7 @@ function recordRangeDot(target, wx, wy, hit) {
   if (!rec || !state.range) return;
   rec.dots.push({ x: wx - target.root.position.x, y: wy - target.root.position.y, hit });
   if (rec.dots.length > 400) rec.dots.shift();   // bounded
-  state.range.dirty = true;
+  rec.dirty = true; state.range.dirty = true;
 }
 
 function setupRangeTargets() {
@@ -19790,11 +19775,11 @@ function setupRangeTargets() {
     board.visible = true;
     t.root.add(board);
     if (!d.reset) {
-      const rec = { dots: [], dmg: 0, screen: makeRangeCanvas(256, 400) };
+      const rec = { dots: [], dmg: 0, screen: makeRangeCanvas(RANGE_SCREEN_PX[0], RANGE_SCREEN_PX[1]) };
       // GIANT fixed score screen above the lane's HOME position — which is
-      // the exact MIDDLE of the slider's sweep — readable from the line.
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(30, 46.9), new THREE.MeshBasicMaterial({ map: rec.screen.tex }));
-      scr.position.set(d.x, 34.5, RANGE_TARGET_Z - 3);   // bottom edge clears the sign board top
+      // the exact MIDDLE of the slider's sweep — readable from the line. (b1105qa: a display on two posts, range_look.js; its face's
+      // foot still clears the sign board's top)
+      const scr = buildRangeScreen(THREE, rec, d.x, RANGE_TARGET_Z - 3);
       scene.add(scr);
       // NOT in arenaDecor: setupRangeTargets runs before buildArenaForMap,
       // whose clearArenaDecor() would wipe them. Disposed in cleanupMatch.
@@ -19828,17 +19813,18 @@ function tickRange(now, dt) {
     }
     if (t.rangeRec) {
       const dmg = RANGE_HP - t.state.hp;
-      if (dmg !== t.rangeRec.dmg) { t.rangeRec.dmg = dmg; R.dirty = true; }
+      if (dmg !== t.rangeRec.dmg) { t.rangeRec.dmg = dmg; t.rangeRec.dirty = true; R.dirty = true; }
     } else if (t.rangeIsReset && t.state.hp < RANGE_HP) {
       for (const t2 of state.rangeTargets) t2.state.hp = RANGE_HP;
-      for (const rec of R.recs) { rec.dots.length = 0; rec.dmg = 0; }
+      for (const rec of R.recs) { rec.dots.length = 0; rec.dmg = 0; rec.dirty = true; }
       R.dirty = true;
     }
   }
   if (R.dirty && now - R.lastDraw > 300) {
     R.lastDraw = now;
     R.dirty = false;
-    for (const rec of R.recs) drawRangeScreen(rec);
+    // (b1105qa: only the screen whose record changed: a face is 512 x 800 now, and each drawing is sent to the graphics card whole)
+    for (const rec of R.recs) if (rec.dirty) { rec.dirty = false; drawRangeScreen(rec); }
   }
 }
 
@@ -20446,13 +20432,15 @@ function buildFactory2Arena() {
   lowCrate(-44, -6, DECK_Y); lowCrate(44, 6, DECK_Y);   // deck vault clutter
   lowCrate(8, 12, DECK_Y); lowCrate(-8, -12, DECK_Y);   // deck, beside the press
   lowCrate(-112, -44); lowCrate(112, 44);               // side halls
-  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
-  // offline).") — as Flashpoint is (townstyle.js): the sun-dried earth its own faceted earth, the dusty bands and the sand heaps sand, the grass
-  // patches grass; the shanty walls a corrugated sheet, the painted sheet metal and the red-ochre paint painted metal, the crates, the
-  // timber, the scrap lumber and the plank terrace planks, the work deck and the water towers riveted plates =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:earth'], [floorPaint, 'terrain:sand:3'], [sandMat, 'terrain:sand:3'], [grassA, 'terrain:grass'], [grassB, 'terrain:grass'],
-    [machine, 'roof'], [machineAlt, 'paint'], [machineTop, 'paint'], [crate, 'wood'], [crateAlt, 'wood'], [beam, 'wood'], [rackFrame, 'wood'],
-    [deckSteel, 'wood'], [deckTile, 'wood'], [deckPlate, 'steel'], [tankMat, 'steel']] });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the sun-dried earth cracked dry earth, the dusty bands gravel, the sand heaps sand, the grass patches
+  // grass; the shanty walls corrugated sheet, the painted sheet metal and the red-ochre paint painted metal, the crates their own
+  // faces, the timber, the scrap lumber and the plank terrace planks, the work deck tread plate, the water towers riveted plates, the
+  // hazard paint hazard stripes. =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:dirt'], [floorPaint, 'terrain:gravel:2'], [sandMat, 'terrain:sand'], [grassA, 'terrain:grass'], [grassB, 'terrain:grass'],
+    [machine, 'corrugated'], [machineAlt, 'painted'], [machineTop, 'painted'], [crate, 'crate'], [crateAlt, 'crate'], [beam, 'planks'], [rackFrame, 'planks'],
+    [deckSteel, 'planks'], [deckTile, 'planks'], [deckPlate, 'diamond'], [tankMat, 'plates'], [cautionMat, 'hazard']] });
 }
 
 function buildFactoryArena() {
@@ -20788,11 +20776,14 @@ function buildFactoryArena() {
       scene.add(l); arenaDecor.push(l);
     }
   }
-  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
-  // offline).") — as Flashpoint is (townstyle.js): the floor and its painted bands cast slabs, the walls blocks, the machines, the beams and the racks
-  // painted metal, the crates planks, the tanks riveted plates; the lights as they were =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:concrete:4'], [floorPaint, 'terrain:concrete:4'], [wall, 'brick'], [machine, 'paint'], [machineAlt, 'paint'], [machineTop, 'paint'],
-    [beam, 'paint'], [rackFrame, 'paint'], [crate, 'wood'], [crateAlt, 'wood'], [tankMat, 'steel']] });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the floor and its painted bands cast slabs with saw cuts and stains, the stripes hazard stripes, the
+  // walls concrete blocks, the machines, the belts' frames, the beams and the racks painted metal, the crates their own faces, the
+  // tanks riveted plates. =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:factory_floor'], [floorPaint, 'terrain:factory_floor'], [stripe, 'hazard'], [cautionMat, 'hazard'], [wall, 'blocks'],
+    [machine, 'painted'], [machineAlt, 'painted'], [machineTop, 'painted'], [beltFrame, 'painted'], [beam, 'painted'], [rackFrame, 'painted'],
+    [crate, 'crate'], [crateAlt, 'crate'], [tankMat, 'plates']] });
 }
 
 function buildSquareArena() {
@@ -21081,11 +21072,12 @@ function buildSquareArena() {
   // garden walls (x=±118, z=±108), so the visible walls remain the outer
   // shell while the invisible wall is what units actually collide with.
   addBoundaryIndicator(116, 106, 28);
-  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
-  // offline).") — as Flashpoint is (townstyle.js): the lawns grass, the plaza's two tiles cast slabs, the paths gravel, the white and cream stone walls
-  // of blocks, the green roofs a sheet, the trunks planks; the water, the windows, the clock and the lamps as they were =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[grass, 'terrain:grass'], [plazaTile, 'terrain:concrete:2'], [plazaTileAlt, 'terrain:concrete:2'], [path, 'terrain:sand:3'],
-    [whiteStone, 'brick'], [creamStone, 'brick'], [greenRoof, 'roof'], [trunk, 'wood']] });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the lawns grass, the plaza's two tiles stone flags, the paths gravel, the white and the cream
+  // stone buildings dressed stone, the green roofs roof tiles; the water, the windows, the clock and the lamps as they were. =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[grass, 'terrain:grass'], [plazaTile, 'terrain:flagstone'], [plazaTileAlt, 'terrain:flagstone'], [path, 'terrain:gravel'],
+    [whiteStone, 'stone'], [creamStone, 'stone'], [greenRoof, 'roof_tiles']] });
 }
 
 function buildLobbyArena() {
@@ -21552,10 +21544,11 @@ function buildLobbyArena() {
     strip.userData.cmdHide = true;
     scene.add(strip); arenaDecor.push(strip);
   }
-  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
-  // offline).") — as Flashpoint is (townstyle.js): the marble floors and stairs cast slabs as big floor tiles, the cushions cloth, the rest the gradient
-  // alone; the glass, the glowing accents, the lights and the water as they were =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[marble, 'terrain:concrete:4'], [marbleDark, 'terrain:concrete:4'], [marbleStair, 'concrete'], [cushion, 'canvas']] });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the floors, the stairs and the pillars polished marble, the cushions canvas, the grass grass; the
+  // rest the gradient alone, the glass, the glowing accents, the lights and the water as they were. =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[marble, 'terrain:marble'], [marbleDark, 'terrain:marble'], [marbleStair, 'marble'], [pillarMat, 'marble'], [cushion, 'fabric'], [grassDecor, 'terrain:grass']] });
 }
 
 function buildStationArena() {
@@ -22039,14 +22032,16 @@ function buildStationArena() {
   clockHanger.position.set(0, 25.5, 0);
   clockHanger.userData.cmdHide = true;
   scene.add(clockHanger); arenaDecor.push(clockHanger);
-  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
-  // offline).") — as Flashpoint is (townstyle.js): the floor cast slabs, the ballast gravel, the platforms and their faces cast slabs, their edges, the
-  // pillars, the beams and the tanks riveted plates, the ties, the booths and the crates planks, the cars, the kiosks, the vending rows
-  // and the containers painted metal, the cars' roofs a sheet, the hall's walls blocks; the boards, the screens and the lamps as they were =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[tracksFloor, 'terrain:concrete:4'], [ballast, 'terrain:sand:2'], [platformFloor, 'concrete'], [platformFace, 'concrete'],
-    [platformEdge, 'steel'], [pillarSteel, 'steel'], [beam, 'steel'], [tankMat, 'steel'], [railTie, 'wood'], [booth, 'wood'], [crateA, 'wood'], [crateB, 'wood'],
-    [trainBodyA, 'paint'], [trainBodyB, 'paint'], [kiosk, 'paint'], [vending, 'paint'], [containerA, 'paint'], [containerB, 'paint'],
-    [trainRoof, 'roof'], [hallWall, 'brick']] });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the hall's floor cast slabs, the ballast gravel, the platforms pavers, their faces concrete blocks,
+  // their edges, the pillars, the beams and the tanks riveted plates, the caution stripes hazard stripes, the ties and the booths
+  // planks, the crates their own faces, the cars, the kiosks and the vending rows painted metal, the containers' ribbed sides, the
+  // cars' roofs corrugated sheet, the hall's walls bricks; the boards, the screens and the lamps as they were. =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[tracksFloor, 'terrain:factory_floor'], [ballast, 'terrain:gravel'], [platformFloor, 'pavers'], [platformFace, 'blocks'], [cautionStripe, 'hazard'],
+    [platformEdge, 'plates'], [pillarSteel, 'plates'], [beam, 'plates'], [tankMat, 'plates'], [railTie, 'planks'], [booth, 'planks'], [crateA, 'crate'], [crateB, 'crate'],
+    [trainBodyA, 'painted'], [trainBodyB, 'painted'], [kiosk, 'painted'], [vending, 'painted'], [containerA, 'container'], [containerB, 'container'],
+    [trainRoof, 'corrugated'], [hallWall, 'bricks']] });
 }
 
 function buildAirportArena() {
@@ -22507,12 +22502,12 @@ function buildAirportArena() {
     engine.position.set(px - side * 16, 3.6, zOff + 2);
     scene.add(engine); arenaDecor.push(engine);
   }
-  // ===== DRAWN IN TOWN'S MANNER (b1105pz; user 2026-12-04: "Apply the visual texturing to all other concept maps. PT and 1.0.3 (online and
-  // offline).") — as Flashpoint is (townstyle.js): the terminal floor, its strips and the plateau's deck cast slabs as floor tiles, the plateau and the
-  // gates riveted plates, the aircraft painted metal, the seats' cushions cloth, the rest the gradient alone; the glass and the signs
-  // as they were =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[tileMat, 'terrain:concrete:3'], [tileDark, 'terrain:concrete:3'], [plateauTile, 'terrain:concrete:3'], [steelMat, 'steel'], [gateMat, 'steel'],
-    [planeWhite, 'paint'], [planeDark, 'paint'], [cushionMat, 'canvas']] });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the terminal floor, its strips and the plateau's deck ceramic tiles, the plateau and the gates
+  // riveted plates, the aircraft painted metal, the seats' cushions canvas; the rest the gradient alone, the glass and the signs as they were. =====
+  drawArenaInTownsManner(decorFrom, { kinds: [[tileMat, 'terrain:floor_tiles'], [tileDark, 'terrain:floor_tiles'], [plateauTile, 'terrain:floor_tiles'], [steelMat, 'plates'], [gateMat, 'plates'],
+    [planeWhite, 'painted'], [planeDark, 'painted'], [cushionMat, 'fabric']] });
 }
 
 // FLASHPOINT IN TOWN'S MANNER (b1105py, townstyle.js): the tile pictures a map built by code is drawn with. The loader and the place
@@ -22525,16 +22520,16 @@ const TOWN_TILE_LOAD = { load: (url, done, fail) => _unitTexLoader.load(url, don
 const MAP_OWN_FLOOR = new Set(['arena1', 'arena2', 'factory', 'factory2', 'square', 'lobby', 'range']);
 const sharedGroundShown = (mapKey) => !GLB_MAPS[mapKey] && !MAP_OWN_FLOOR.has(mapKey);
 const MAP_TILES = {
-  arena1: ['concrete'],
-  arena2: ['sand', 'concrete', 'steel', 'brick', 'paint', 'canvas', 'wood'],
-  factory: ['concrete', 'brick', 'paint', 'wood', 'steel'],
-  factory2: ['earth', 'sand', 'grass', 'roof', 'paint', 'wood', 'steel'],
-  square: ['grass', 'concrete', 'sand', 'brick', 'roof', 'wood'],
-  lobby: ['concrete', 'canvas'],
-  station: ['concrete', 'sand', 'steel', 'wood', 'paint', 'roof', 'brick'],
-  airport: ['concrete', 'steel', 'paint', 'canvas'],
-  range: ['concrete', 'sand', 'earth', 'brick', 'steel', 'wood'],
-  flashpoint: ['concrete', 'brick', 'roof', 'steel', 'paint', 'wood']
+  arena1: ['pavers'],
+  arena2: ['asphalt', 'setts', 'blocks', 'bricks', 'diamond', 'plates', 'painted', 'fabric', 'grass', 'planks', 'hazard'],
+  factory: ['factory_floor', 'hazard', 'blocks', 'painted', 'crate', 'plates'],
+  factory2: ['dirt', 'gravel', 'sand', 'grass', 'corrugated', 'painted', 'crate', 'planks', 'diamond', 'plates', 'hazard'],
+  square: ['grass', 'flagstone', 'gravel', 'stone', 'roof_tiles'],
+  lobby: ['marble', 'fabric', 'grass'],
+  station: ['factory_floor', 'gravel', 'pavers', 'blocks', 'hazard', 'plates', 'planks', 'crate', 'painted', 'container', 'corrugated', 'bricks'],
+  airport: ['floor_tiles', 'plates', 'painted', 'fabric'],
+  range: ['pavers', 'sand', 'dirt', 'planks', 'blocks', 'plates', 'crate'],
+  flashpoint: ['factory_floor', 'diamond', 'hazard', 'blocks', 'corrugated', 'plates', 'container', 'crate', 'planks']
 };
 // a map built by code, drawn in Town's manner at its builder's end: the meshes it added from `from` on, its materials named to their
 // kinds (townstyle.js; a material named by nobody takes the gradient alone, or is left as it is when it glows, is seen through or
@@ -22917,19 +22912,17 @@ function buildFlashpointArena() {
     scene.add(light); arenaDecor.push(light);
   });
 
-  // ===== DRAWN IN TOWN'S MANNER (b1105px on PT, b1105py; user 2026-12-04: "Do the visual texturing to map Flashpoint. PT first.",
-  // then "Yes, update Flashpoint to 1.0.3 (online and offline).") — every mesh above, as townstyle.js says: Town's tones as a
-  // gradient in the corners, a tile picture for each kind on its large faces, the floor and the walkway band cast slabs a tile
-  // every 6 m; no metal, Camp's roughness. Who wears what: the partition walls blocks; the spawn rooms' walls and the lintels a
-  // corrugated sheet; the substation, the sheet-metal partitions and the viewing platform riveted plates; the containers painted
-  // metal; the crates and the rooms' wall accents planks; the rest the gradient alone; the exit signs and the lamps as they were.
-  // Nothing of the collision, the floors or the routes changes, and the server reads none of it. =====
-  drawArenaInTownsManner(decorFrom, {
-    floorTile: 'concrete', floorM: 6,
-    kinds: [[concreteFloor, 'terrain'], [concreteFloorAlt, 'terrain'], [concreteWall, 'brick'], [corrugated, 'roof'], [corrugatedRust, 'roof'],
-      [subStationMat, 'steel'], [platformDeck, 'steel'], [platformEdge, 'steel'], [containerRedMat, 'paint'], [containerBlueMat, 'paint'], [containerRustMat, 'paint'],
-      [crateMat, 'wood'], [woodPanel, 'wood'], [exitSign, 'skip'], [lampGlow, 'skip']]
-  });
+  // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
+  // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
+  // the hall's floor cast slabs with saw cuts and stains, the walkway band tread plate, the yellow tape
+  // and the caution stripes hazard stripes, the partition walls concrete blocks, the spawn rooms' walls and lintels corrugated sheet,
+  // the substation, the sheet-metal partitions, the columns and the platform's face riveted plates, its deck tread plate, the
+  // containers' ribbed sides, the crates' own faces, the wall accents planks; the rest the gradient alone, the signs and lamps as they were. =====
+  drawArenaInTownsManner(decorFrom, { floorTile: 'factory_floor', floorM: 6,
+    kinds: [[concreteFloor, 'terrain'], [concreteFloorAlt, 'terrain:diamond:1.2'], [floorMarking, 'hazard'], [cautionStripe, 'hazard'], [concreteWall, 'blocks'],
+      [corrugated, 'corrugated'], [corrugatedRust, 'corrugated'], [subStationMat, 'plates'], [columnMat, 'plates'], [platformEdge, 'plates'], [platformDeck, 'diamond'],
+      [containerRedMat, 'container'], [containerBlueMat, 'container'], [containerRustMat, 'container'], [crateMat, 'crate'], [woodPanel, 'planks'],
+      [exitSign, 'skip'], [lampGlow, 'skip']] });
 
   // ===== Play-area edge: invisible perimeter wall + red floor stripe =====
   addBoundaryIndicator(110, 75, 12);

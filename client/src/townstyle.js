@@ -7,8 +7,10 @@
 // corrugated sheet, riveted plates, painted metal, planks), worn by the kind's large faces and multiplying the corner's colour;
 // and the ground under a tile of its own, tinted. A concept map has no file to rework: its boxes are made by code at each build.
 // So the same rules are applied here to its meshes, once, as they are built: the same numbers, the same pictures, the same
-// material values (no metal, Camp's roughness). The pictures are the tool's own drawings (b1105po: drawn by code, none of them
-// the bought scene's), the very ones Camp's model wears, served as files: client/public/maps/tiles/<name>.jpg.
+// material values (no metal, Camp's roughness). The pictures are the built maps' own since b1105qa (user 2026-12-05: "make new
+// textures and use them according to what they suit in concept maps instead of looping the existing ones unconditionally. current
+// issue is that sometimes the texture is so mild i can't even notice."): a tile for each kind of surface, drawn by code with a
+// relief that shows (THE TILES, below), served as files: client/public/maps/tiles/<name>.jpg.
 //
 // Nothing of the game's rules knows of it: no box, floor or route changes, and the server never sees a picture.
 //
@@ -34,20 +36,38 @@ const UNIT = 4;                                         // arena units a metre
 const ROUGHNESS = 0.5527864098548889;                   // Camp's and CQB's materials: no metal, this roughness
 const RAMP_N = 64;
 
-// the tiles, as Camp's model wears them: the metres one covers across and down, the least face (m²) that wears it, and the place
-// in it that reads its middle grey (a face too small for the pattern is laid there: plain) with its value in linear light;
-// `mean`: its mean in linear light (a floor's tint is divided by it). One entry for each file in client/public/maps/tiles/.
+// THE TILES (b1105qa): the built maps' own pictures, a surface each, drawn by code as Town's paving is drawn — every piece a raised
+// face with a lit edge and a shaded edge, the joints sunk, the pieces' tones apart, so that the pattern reads from afar
+// (shared/tools/maps/tiles/make_concept_tiles.py; until b1105qa the maps wore the ten Camp's model wears, milder, wherever they could).
+// Each: the metres it covers across and down, the least face (m²) that wears it, the place in it that reads the value a surface's
+// colour is set by (a piece's face, or the mean where there are no flat faces) with that value in linear light, and its mean in
+// linear light (a floor's tint is divided by it); `fit`: laid once on each face whole (a crate's face), not by the metre.
+// One entry for each file in client/public/maps/tiles/.
 export const TS_TILES = {
-  brick:    { m: [2.4, 2.4], minFace: 6.0, quiet: [0.012695, 0.024414], quietLin: 0.887923, mean: 0.891447 },   // a wall of blocks
-  roof:     { m: [2.0, 4.0], minFace: 6.0, quiet: [0.905273, 0.393555], quietLin: 0.838799, mean: 0.844585 },   // a corrugated sheet, its ridges upright
-  steel:    { m: [3.6, 3.6], minFace: 4.0, quiet: [0.444336, 0.014648], quietLin: 0.896269, mean: 0.894502 },   // riveted plates
-  concrete: { m: [4.0, 4.0], minFace: 5.0, quiet: [0.333008, 0.020508], quietLin: 0.887923, mean: 0.89178 },    // cast slabs
-  paint:    { m: [3.0, 3.0], minFace: 3.5, quiet: [0.325195, 0.000977], quietLin: 0.921582, mean: 0.92143 },    // painted metal
-  wood:     { m: [1.6, 1.6], minFace: 1.5, quiet: [0.03418, 0.168945],  quietLin: 0.871367, mean: 0.876525 },   // planks
-  canvas:   { m: [3.0, 3.0], minFace: 4.0, quiet: [0.268555, 0.000977], quietLin: 0.904661, mean: 0.906465 },   // hanging cloth: soft folds, sewn seams
-  sand:     { m: [2.0, 2.0], minFace: 2.0, quiet: [0.870117, 0.000977], quietLin: 0.938686, mean: 0.939987 },   // grains and a few pebbles
-  grass:    { m: [12, 12],   minFace: 2.0, quiet: [0.809082, 0.034668], quietLin: 0.799103, mean: 0.80185 },    // a ground of grass: soft facets (1024 px)
-  earth:    { m: [12, 12],   minFace: 2.0, quiet: [0.190918, 0.17627],  quietLin: 0.783538, mean: 0.782381 }    // a ground of earth: facets and joints (1024 px)
+  asphalt:       { m: [4, 4], minFace: 3, quiet: [0.805664, 0.00293], quietLin: 0.55834, mean: 0.553277 },   // a road's asphalt: aggregate in the binder, sealed cracks
+  pavers:        { m: [2, 2], minFace: 2, quiet: [0.040039, 0.407227], quietLin: 0.64448, mean: 0.571117 },   // concrete pavers, each raised on a bevelled rim
+  setts:         { m: [2, 2], minFace: 1.5, quiet: [0.49707, 0.901367], quietLin: 0.679542, mean: 0.561624 },   // small setts in running bond
+  flagstone:     { m: [3, 3], minFace: 3, quiet: [0.323242, 0.786133], quietLin: 0.686685, mean: 0.555508 },   // a plaza's stone flags, of uneven length
+  gravel:        { m: [1.5, 1.5], minFace: 1.5, quiet: [0.733398, 0.438477], quietLin: 0.768151, mean: 0.427393 },   // gravel and ballast: packed pebbles
+  grass:         { m: [3, 3], minFace: 2, quiet: [0.25293, 0.928711], quietLin: 0.527115, mean: 0.525052 },   // a lawn's blades in tufts
+  dirt:          { m: [4, 4], minFace: 2, quiet: [0.249023, 0.946289], quietLin: 0.701102, mean: 0.487972 },   // dry earth cracked into plates
+  sand:          { m: [3, 3], minFace: 2, quiet: [0.274414, 0.438477], quietLin: 0.630757, mean: 0.624044 },   // sand in wind ripples
+  factory_floor: { m: [6, 6], minFace: 4, quiet: [0.698242, 0.387695], quietLin: 0.64448, mean: 0.57764 },   // a hall's cast slabs: saw cuts, stains, scuffs
+  marble:        { m: [4, 4], minFace: 3, quiet: [0.040039, 0.758789], quietLin: 0.887923, mean: 0.804911 },   // polished marble tiles, veined
+  floor_tiles:   { m: [2.4, 2.4], minFace: 2, quiet: [0.633789, 0.022461], quietLin: 0.768151, mean: 0.674987 },   // a concourse's ceramic tiles
+  diamond:       { m: [1.2, 1.2], minFace: 1.5, quiet: [0.032227, 0.553711], quietLin: 0.571125, mean: 0.572709 },   // tread plate
+  bricks:        { m: [1.6, 1.6], minFace: 2, quiet: [0.389648, 0.331055], quietLin: 0.745404, mean: 0.57136 },   // bricks in running bond
+  blocks:        { m: [2.4, 2.4], minFace: 3, quiet: [0.678711, 0.516602], quietLin: 0.723055, mean: 0.599272 },   // concrete masonry blocks
+  stone:         { m: [3, 3], minFace: 3, quiet: [0.049805, 0.25293], quietLin: 0.73791, mean: 0.57946 },   // dressed stone in courses
+  corrugated:    { m: [2, 4], minFace: 4, quiet: [0.077148, 0.180664], quietLin: 0.603827, mean: 0.59107 },   // a corrugated sheet: ridges upright, a lap seam
+  plates:        { m: [3, 3], minFace: 3, quiet: [0.805664, 0.329102], quietLin: 0.658375, mean: 0.598409 },   // riveted plates
+  container:     { m: [2.4, 2.4], minFace: 3, quiet: [0.12793, 0.602539], quietLin: 0.651406, mean: 0.65476 },   // a shipping container's ribbed side
+  painted:       { m: [3, 3], minFace: 3, quiet: [0.407227, 0.024414], quietLin: 0.693872, mean: 0.660943 },   // painted metal: panels, bolts, scratches, grime
+  hazard:        { m: [1, 1], minFace: 0.3, quiet: [0.77832, 0.774414], quietLin: 0.745404, mean: 0.39312 },   // hazard stripes
+  planks:        { m: [1.6, 1.6], minFace: 1, quiet: [0.09082, 0.026367], quietLin: 0.708376, mean: 0.577041 },   // planks: grain, staggered ends
+  crate:         { m: [1, 1], minFace: 0.3, quiet: [0.838867, 0.508789], quietLin: 0.672443, mean: 0.565512, fit: true },   // a crate's face, fitted to each face
+  roof_tiles:    { m: [2, 2], minFace: 3, quiet: [0.180664, 0.942383], quietLin: 0.799103, mean: 0.681876 },   // roof tiles lapping down the slope
+  fabric:        { m: [1, 1], minFace: 1, quiet: [0.71582, 0.65332], quietLin: 0.672443, mean: 0.672705 }    // canvas: a coarse weave, a seam
 };
 
 // ---- colour: sRGB and OKLab / OKLCH (Björn Ottosson's), as the tool's
@@ -145,10 +165,10 @@ export function townStyle(meshes, opts) {
     const glows = (mt.emissive?.getHex?.() ?? 0) !== 0 && (mt.emissiveIntensity ?? 1) > 0;
     return !mt.isMeshStandardMaterial || mt.map || glows || seeThrough ? 'skip' : 'plain';
   };
-  const floorTile = opts.floorTile ?? 'concrete', floorM = opts.floorM ?? TS_TILES[floorTile].m[0];
-  // a floor's kind: 'terrain' (the map's floorTile at floorM), 'terrain:<tile>' (that tile at its own size) or 'terrain:<tile>:<metres>'
+  // a floor's kind: 'terrain' (the map's floorTile at floorM, or at the tile's own size), 'terrain:<tile>' (that tile at its own size)
+  // or 'terrain:<tile>:<metres>'
   const terrainOf = (kind) => {
-    if (kind === 'terrain') return { tile: floorTile, m: floorM };
+    if (kind === 'terrain') return { tile: opts.floorTile, m: opts.floorM ?? TS_TILES[opts.floorTile].m[0] };
     if (!kind.startsWith('terrain:')) return null;
     const [, tile, m] = kind.split(':'); return { tile, m: m ? Number(m) : TS_TILES[tile].m[0] };
   };
@@ -210,9 +230,15 @@ export function townStyle(meshes, opts) {
       const over = Math.max(r, g, b); if (over > 1) { r /= over; g /= over; b /= over; }   // (a colour too light for its picture is held at its lightest, its hue kept)
       col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
       const area = faceArea(i);
-      if (T && (area >= T.minFace || (meshWears && Math.abs(ny) < 0.05 && area >= 0.5))) {   // laid by the face's own plane: level across it, plumb down it
-        const [across, down] = layAcrossDown(wp[i * 3], y, wp[i * 3 + 2], nx, ny, nz);
-        uv.setXY(i, across / (T.m[0] * UNIT), down / (T.m[1] * UNIT)); count.patterned += 1;
+      if (T && (area >= T.minFace || (meshWears && Math.abs(ny) < 0.05 && area >= 0.5))) {
+        if (T.fit) count.patterned += 1;   // (a picture fitted to each face, a crate's: the geometry's own 0..1 on the face is kept)
+        else if (type === 'CylinderGeometry' && Math.abs(nor ? nor.getY(i) : 1) < 0.7) {   // (a tank's or a pillar's side: wrapped round it, by its own u round it and v down it)
+          const r = ((p.radiusTop ?? 1) + (p.radiusBottom ?? 1)) / 2;
+          uv.setXY(i, uv.getX(i) * 2 * Math.PI * r / (T.m[0] * UNIT), (1 - uv.getY(i)) * p.height / (T.m[1] * UNIT)); count.patterned += 1;
+        } else {   // laid by the face's own plane: level across it, plumb down it
+          const [across, down] = layAcrossDown(wp[i * 3], y, wp[i * 3 + 2], nx, ny, nz);
+          uv.setXY(i, across / (T.m[0] * UNIT), down / (T.m[1] * UNIT)); count.patterned += 1;
+        }
       } else { uv.setXY(i, T ? T.quiet[0] : 0.5, T ? T.quiet[1] : 0.5); count.plainFaces += 1; }
     }
     geo.setAttribute('color', new pos.constructor(col, 3)); uv.needsUpdate = true;
