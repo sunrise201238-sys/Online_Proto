@@ -1,10 +1,14 @@
 // FLASHPOINT IN TOWN'S MANNER (b1105py; user 2026-12-04: "Do the visual texturing to map Flashpoint. PT first.", then of the sample on
 // PT, b1105px: "Yes, update Flashpoint to 1.0.3 (online and offline)."). The page's module, client/src/townstyle.js, is run here on
-// three.js's own meshes as Flashpoint's builder makes them; the nine tile pictures it is served are checked; and the page's code that
+// three.js's own meshes as Flashpoint's builder makes them; the tile pictures it is served are checked; and the page's code that
 // calls it (client/src/main.js) is read as text: the builder that hands it its meshes, the loading screen that fetches the tiles
 // with the match's files, the arena going that gives their graphics card's copies back. Nothing of it is the server's.
 // (b1105qa; user 2026-12-05: "i want you to make new textures and use them according to what they suit in concept maps instead of
 // looping the existing ones unconditionally": each surface in the tile that suits it, from the 24 drawn for it.)
+// (b1105qe; user 2026-12-05: "some objects are not fully textured yet. workbench in Factory/Scrapyard, some stuffs in Station etc.":
+// the parts no kind named — the wall's coping, the containers' corner posts, the drums and their lids, the crates' bands, the columns'
+// caps, the substation's vent, the duct, the pipe — wear the tile that suits them, and painted metal is fetched with the rest; every
+// face of 0.2 m² and up wears its tile.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -20,7 +24,7 @@ const fakeLoader = () => { const reqs = []; return { reqs, load: (url, done, fai
 const lum = (a, i) => 0.2126 * a.getX(i) + 0.7152 * a.getY(i) + 0.0722 * a.getZ(i);
 const QUIET_BLOCKS = 0.723055, ROUGH = 0.5527864098548889;
 
-const TILE_FILES = {   // the nine pictures Flashpoint is served (b1105qa's drawings, shared/tools/maps/tiles/make_concept_tiles.py)
+const TILE_FILES = {   // the ten pictures Flashpoint is served (b1105qa's drawings, shared/tools/maps/tiles/make_concept_tiles.py; painted metal since b1105qe)
   'blocks.jpg': [44162, 'c4b0460d82939d0132328e47f7dbf239750bdec039cde1a5c86dd7baf5272d3b'],
   'container.jpg': [18361, '1485f1b2669727f6d4f24931032df62e5d156ae21842c43eac08ea15af9d7e5d'],
   'corrugated.jpg': [20339, '79d636ccfe9b13e646566e1ee1741817b7972e5a89b4c071337e217586d59c68'],
@@ -28,6 +32,7 @@ const TILE_FILES = {   // the nine pictures Flashpoint is served (b1105qa's draw
   'diamond.jpg': [56236, '36c2b6a6522b2d87847ab1619f9277a3fff42d868339bc52ca205ced576556d3'],
   'factory_floor.jpg': [27512, '9b24d1cf052be5ed28b691796532c9eaf9dafeae339d4bc20b3b9a007f1d66ff'],
   'hazard.jpg': [23238, '289c1f940b1c1bbcb53674cf0b05f4a737bfa34410eba5685ce1e059f3764d66'],
+  'painted.jpg': [12591, '1bf54013235a1ded8c96093972c4991365bf90c8533176825a23c9e369fe06f2'],
   'planks.jpg': [75098, 'efe210606921af292c9add48b91e5fe79df602c3cce72d873cbd94ea8174b33a'],
   'plates.jpg': [23598, 'dc5f9a1d36ce41789361c4cbaf000dc6bf14300a9fae9379fe45635115bf38c0']
 };
@@ -42,20 +47,20 @@ function jpegSize(b) {
   return null;
 }
 
-test('the nine tiles Flashpoint asks for, each a 512 px picture, byte for byte', async () => {
+test('the ten tiles Flashpoint asks for, each a 512 px picture, byte for byte', async () => {
   const { TS_TILES } = await fresh('files');
   const dir = 'client/public/maps/tiles/', files = readdirSync(new URL(dir, ROOT));
   for (const f of Object.keys(TILE_FILES)) { assert.ok(files.includes(f), `${f} is served`); assert.ok(TS_TILES[f.replace('.jpg', '')], `${f} is a tile the module knows`); }
   const main = read('client/src/main.js').toString('utf8');
   const asked = JSON.parse(main.match(/\n  flashpoint: (\[[^\]]*\])\n/)[1].replace(/'/g, '"'));
-  assert.deepEqual(asked.map((k) => k + '.jpg').sort(), Object.keys(TILE_FILES).sort(), 'Flashpoint asks for these nine');
+  assert.deepEqual(asked.map((k) => k + '.jpg').sort(), Object.keys(TILE_FILES).sort(), 'Flashpoint asks for these ten');
   let total = 0;
   for (const [f, [n, sha]] of Object.entries(TILE_FILES)) {
     const b = read(dir + f); total += b.length;
     assert.equal(b.length, n, f); assert.equal(createHash('sha256').update(b).digest('hex'), sha, f);
     assert.deepEqual(jpegSize(b), [512, 512], `${f} is 512 × 512`);
   }
-  assert.equal(total, 359099, 'about 359 KB fetched once a session');
+  assert.equal(total, 371690, 'about 372 KB fetched once a session');
 });
 
 test('the tones: the map\'s colours brought toward Town\'s, the red container toward brick', async () => {
@@ -75,7 +80,7 @@ test('a wall of blocks: the gradient in its corners, the pattern on every face o
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x9aa3b0, roughness: 0.85 });
   const wall = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 3), wallMat); wall.position.set(-49, 4, 0);   // (the mid divider's west piece)
   const c = townStyle([wall], { ...L, kinds: [[wallMat, 'blocks']] });
-  assert.equal(c.meshes, 1); assert.equal(c.patterned, 24, 'the sides, the ends, the top and the foot (b1105qa: blocks on a face of 3 m² up, its top 3.4 m²)'); assert.equal(c.plainFaces, 0);
+  assert.equal(c.meshes, 1); assert.equal(c.patterned, 24, 'the sides, the ends, the top and the foot (blocks on a face of 0.2 m² up since b1105qe, 3 m² up until then; its top 3.4 m²)'); assert.equal(c.plainFaces, 0);
   const col = wall.geometry.attributes.color, uv = wall.geometry.attributes.uv, pos = wall.geometry.attributes.position;
   assert.ok(col, 'a colour in every corner');
   // (BoxGeometry's faces in order: +x, -x, +y, -y, +z, -z, four corners each)
@@ -176,7 +181,14 @@ test('the page: Flashpoint\'s builder hands its meshes over, the loading screen 
   assert.deepEqual(Object.fromEntries(kinds), { concreteFloor: 'terrain', concreteFloorAlt: 'terrain:diamond:1.2', floorMarking: 'hazard', cautionStripe: 'hazard',
     concreteWall: 'blocks', corrugated: 'corrugated', corrugatedRust: 'corrugated', subStationMat: 'plates', columnMat: 'plates', platformEdge: 'plates',
     platformDeck: 'diamond', containerRedMat: 'container', containerBlueMat: 'container', containerRustMat: 'container', crateMat: 'crate', woodPanel: 'planks',
-    exitSign: 'skip', lampGlow: 'skip' });
+    exitSign: 'skip', lampGlow: 'skip',
+    concreteWallTrim: 'blocks', containerRib: 'painted', drumMat: 'painted', drumLid: 'painted', crateRib: 'planks', columnTrim: 'plates',
+    subStationVent: 'plates', ductMat: 'plates', pipeMat: 'painted' });
+  // (b1105qe: nothing of the builder's own unnamed now but what glows or is seen through)
+  for (const [, name, props] of b.matchAll(/const (\w+) = new THREE\.MeshStandardMaterial\(\{([^}]*)\}/g)) {
+    if (kinds.some(([k]) => k === name)) continue;
+    assert.ok(/emissive|transparent: true/.test(props), `${name}: unnamed, and neither glows nor is seen through`);
+  }
   for (const [name] of kinds) assert.match(b, new RegExp(`const ${name} = new THREE\\.MeshStandardMaterial\\(`), `${name} is the builder's own material`);
   const load = main.slice(main.indexOf('function matchLoadBegin(spec) {'), main.indexOf('rec.all = Promise.all(waits);'));
   assert.match(load, /const tiles = MAP_TILES\[spec\.mapKey\];\n  if \(tiles\) add\(W\.tiles, townTilesLoad\(tiles, TOWN_TILE_LOAD\), \(\) => townTilesReady\(tiles\)\);/, 'the match waits for them, online and offline alike');

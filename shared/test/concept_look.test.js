@@ -8,6 +8,11 @@
 // looping the existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice. ... 3. make the
 // big damage screens in shooting range screens like.": 24 tiles drawn for it, each surface the one that suits it; a crate's picture
 // fitted to each face, a drum's side wrapped round it; the range's score boards displays.)
+// (b1105qe; user 2026-12-05: "some objects are not fully textured yet. workbench in Factory/Scrapyard, some stuffs in Station etc.":
+// every face of 0.2 m² and up wears its tile, a crate's and the hazard stripes' of 0.05 m² and up; a ball and a cone wrapped by their
+// own u and v; a fading piece's parts that share its material asked by its word; the parts no kind named given the tile that suits
+// them. And "rework the visual of the tree leaves in Square and plant leaves in Lobby. Use the tree in Town as reference." with "Note
+// that there are mild circle patterns on the Town's tree leaves. I want that too.": Town's crowns, with their octagons, foliage.js.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -135,7 +140,7 @@ test('a crate wears its whole picture on each face, its own 0..1 kept; a drum\'s
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x9a7446, roughness: 0.85 }), drumMat = new THREE.MeshStandardMaterial({ color: 0x3c6da0, roughness: 0.6 });
   const crate = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 6), crateMat); crate.position.set(10, 3, 4);
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 6, 12), drumMat); drum.position.set(-8, 3, 2);
-  const cu0 = Array.from(crate.geometry.attributes.uv.array), du0 = Array.from(drum.geometry.attributes.uv.array);
+  const cu0 = Array.from(crate.geometry.attributes.uv.array), du0 = Array.from(drum.geometry.attributes.uv.array), p = new THREE.Vector3();
   const c = townStyle([crate, drum], { ...L, kinds: [[crateMat, 'crate'], [drumMat, 'painted']] });
   assert.equal(TS_TILES.crate.fit, true);
   assert.deepEqual(Array.from(crate.geometry.attributes.uv.array), cu0, 'the crate: each face its whole picture');
@@ -144,9 +149,12 @@ test('a crate wears its whole picture on each face, its own 0..1 kept; a drum\'s
   for (let i = 0; i < uv.count; i += 1) {
     if (Math.abs(nor.getY(i)) < 0.7) {   // (its side: round it by its own u, 2π·2 units; down it by its own v, 6 units; the painted tile 3 m, 12 units)
       side += 1; assert.ok(Math.abs(uv.getX(i) - du0[i * 2] * 2 * Math.PI * 2 / (T.m[0] * 4)) < 1e-6 && Math.abs(uv.getY(i) - (1 - du0[i * 2 + 1]) * 6 / (T.m[1] * 4)) < 1e-6, `side corner ${i}`);
-    } else { lid += 1; assert.ok(Math.abs(uv.getX(i) - T.quiet[0]) < 1e-6 && Math.abs(uv.getY(i) - T.quiet[1]) < 1e-6, 'a lid of 0.8 m²: plain, at the picture\'s quiet place'); }
+    } else {   // (a lid of 0.8 m²: laid level, by the map's x and z, since b1105qe — plain at the picture's quiet place until then)
+      lid += 1; p.fromBufferAttribute(drum.geometry.attributes.position, i).applyMatrix4(drum.matrixWorld);
+      assert.ok(Math.abs(uv.getX(i) - p.x / (T.m[0] * 4)) < 1e-6 && Math.abs(uv.getY(i) - p.z / (T.m[1] * 4)) < 1e-6, `lid corner ${i}`);
+    }
   }
-  assert.ok(side > 0 && lid > 0); assert.equal(c.patterned, 24 + side); assert.equal(c.plainFaces, lid);
+  assert.ok(side > 0 && lid > 0); assert.equal(c.patterned, 24 + side + lid); assert.equal(c.plainFaces, 0);
   assert.deepEqual(L.reqs.map((r) => r.url).sort(), ['tiles/crate.jpg', 'tiles/painted.jpg']);
 });
 
@@ -260,4 +268,126 @@ test('the shared ground hidden under a floor of the map\'s own that covers it wh
   assert.equal((main.match(/ground\.visible = gridHelper\.visible = sharedGroundShown\(/g) ?? []).length, 2, 'at the build and leaving the command view');
   assert.match(main, /for \(const o of \[ground, gridHelper\]\) vis\(o, sharedGroundShown\(state\.mapKey\)\);/, 'and in the round map\'s picture');
   assert.ok(!/ground\.visible = gridHelper\.visible = !GLB_MAPS/.test(main), 'no place left that shows it by the old rule');
+});
+
+test('every face of 0.2 m² and up wears its tile, a crate\'s and the hazard stripes\' of 0.05 m² up; the maker says the same (b1105qe)', async () => {
+  const { townStyle, TS_TILES } = await fresh('least');
+  for (const [k, t] of Object.entries(TS_TILES)) assert.equal(t.minFace, k === 'crate' || k === 'hazard' ? 0.05 : 0.2, k);
+  const maker = read('shared/tools/maps/tiles/make_concept_tiles.py');
+  for (const [, k, v] of maker.matchAll(/finish\(v, '(\w+)', \{[^}]*'minFace': ([0-9.]+)/g)) assert.equal(Number(v), TS_TILES[k].minFace, `${k}: the maker's number`);
+  const L = fakeLoader();
+  // a workbench's top as Factory's builder makes it (8.4 × 0.5 × 4.9): its top 2.6 m² and its long sides 0.26 m² patterned, its ends
+  // 0.15 m² plain; a small crate (0.25 m² faces) fitted whole on each face; a crate of 0.04 m² faces plain
+  const benchMat = new THREE.MeshStandardMaterial({ color: 0xa8aebd, roughness: 0.6 }), crateMat = new THREE.MeshStandardMaterial({ color: 0x9a7446, roughness: 0.85 });
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.5, 4.9), benchMat); bench.position.set(20, 3.65, -10);
+  const small = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), crateMat), tiny = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), crateMat.clone());
+  const c = townStyle([bench, small, tiny], { ...L, kinds: [[benchMat, 'plates'], [crateMat, 'crate']] });
+  const T = TS_TILES.plates, bu = bench.geometry.attributes.uv, isQuiet = (u, i, t) => Math.abs(u.getX(i) - t.quiet[0]) < 1e-6 && Math.abs(u.getY(i) - t.quiet[1]) < 1e-6;
+  // (BoxGeometry's faces in order: +x, -x, +y, -y, +z, -z, four corners each)
+  for (let i = 0; i < 8; i += 1) assert.ok(isQuiet(bu, i, T), `an end's corner ${i}: plain`);
+  for (let i = 8; i < 24; i += 1) assert.ok(!isQuiet(bu, i, T), `the top's, the foot's and the long sides' corner ${i}: patterned`);
+  assert.equal(c.plainFaces, 8 + 24, 'the bench\'s two ends and the tiny crate\'s six faces');
+  assert.equal(c.patterned, 16 + 24, 'the bench\'s other four faces and the small crate\'s six');
+});
+
+test('a ball and a cone: wrapped by their own u round them and v down them, a cone\'s foot laid level (b1105qe)', async () => {
+  const { townStyle, TS_TILES } = await fresh('ball');
+  const L = fakeLoader(), T = TS_TILES.painted, U = 4;
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0x8a9099 }), coneMat = new THREE.MeshStandardMaterial({ color: 0x7a6a50 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 8), ballMat), cone = new THREE.Mesh(new THREE.ConeGeometry(2, 6, 12), coneMat);
+  ball.position.set(5, 2, 5); cone.position.set(-5, 3, 5);
+  const b0 = Array.from(ball.geometry.attributes.uv.array), k0 = Array.from(cone.geometry.attributes.uv.array);
+  townStyle([ball, cone], { ...L, kinds: [[ballMat, 'painted'], [coneMat, 'painted']] });
+  const bu = ball.geometry.attributes.uv;
+  for (let i = 0; i < bu.count; i += 1) assert.ok(Math.abs(bu.getX(i) - b0[i * 2] * 2 * Math.PI * 2 / (T.m[0] * U)) < 1e-5 && Math.abs(bu.getY(i) - (1 - b0[i * 2 + 1]) * Math.PI * 2 / (T.m[1] * U)) < 1e-5, `ball corner ${i}`);
+  const cu = cone.geometry.attributes.uv, cn = cone.geometry.attributes.normal, p = new THREE.Vector3(); let side = 0, foot = 0;
+  for (let i = 0; i < cu.count; i += 1) {
+    if (cn.getY(i) > -0.99) { side += 1; assert.ok(Math.abs(cu.getX(i) - k0[i * 2] * 2 * Math.PI * 1 / (T.m[0] * U)) < 1e-5 && Math.abs(cu.getY(i) - (1 - k0[i * 2 + 1]) * 6 / (T.m[1] * U)) < 1e-5, `cone side corner ${i}`); }
+    else { foot += 1; p.fromBufferAttribute(cone.geometry.attributes.position, i).applyMatrix4(cone.matrixWorld); assert.ok(Math.abs(cu.getX(i) - p.x / (T.m[0] * U)) < 1e-5 && Math.abs(cu.getY(i) - p.z / (T.m[1] * U)) < 1e-5, `cone foot corner ${i}`); }
+  }
+  assert.ok(side > 0 && foot > 0);
+});
+
+test('a fading piece\'s parts that wear its material — a car\'s skirt and wheel sets with its body — are asked by its word too (b1105qe)', async () => {
+  const { townStyle } = await fresh('fadeword');
+  const L = fakeLoader();
+  const body = new THREE.MeshStandardMaterial({ color: 0x2f6fb0 }), glass = new THREE.MeshStandardMaterial({ color: 0x88aacc });
+  const car = new THREE.Mesh(new THREE.BoxGeometry(35, 6, 12.5), body), skirt = new THREE.Mesh(new THREE.BoxGeometry(35, 1, 13), body);
+  const pane = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 0.2), glass), frame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.3, 0.3), glass);
+  // (the fade made each see-through and registered only the first part of each)
+  body.transparent = true; glass.transparent = true; car.userData.fadeBox = { ownTransparent: false }; pane.userData.fadeBox = { ownTransparent: true };
+  townStyle([car, skirt, pane, frame], { ...L, kinds: [] });
+  assert.ok(car.geometry.attributes.color && skirt.geometry.attributes.color, 'the body and its skirt: the gradient');
+  assert.equal(pane.geometry.attributes.color, undefined); assert.equal(frame.geometry.attributes.color, undefined, 'a glass and what shares it: left as they are');
+});
+
+test('Town\'s crowns: rings of a rounded square at Town\'s heights and widths, closed, faces outward; thirteen flat octagons on its sides, proud of it and lighter (b1105qe)', async () => {
+  const { townCrown, CROWN_PROFILE, CROWN_DISCS, CROWN_DISC_TONE, CROWN_SPAN } = await import(new URL('client/src/foliage.js', ROOT).href);
+  assert.equal(CROWN_DISCS, 13); assert.equal(CROWN_SPAN, 0.46); assert.equal(CROWN_DISC_TONE, -0.1);
+  const w = 8.6, h = 12, g = townCrown(THREE, w, h, w);
+  assert.equal(g.type, 'TownCrownGeometry'); assert.equal(g.userData.tsSpan, CROWN_SPAN);
+  assert.equal(g.parameters.discs, 13, 'all thirteen found a place');
+  const pos = g.attributes.position, nor = g.attributes.normal, tone = g.attributes.tsTone, idx = g.index;
+  const discCorners = [...Array(pos.count).keys()].filter((i) => tone.getX(i) !== 0), bodyCorners = [...Array(pos.count).keys()].filter((i) => tone.getX(i) === 0);
+  assert.equal(discCorners.length, 13 * 8); assert.ok(discCorners.every((i) => Math.abs(tone.getX(i) - CROWN_DISC_TONE) < 1e-6), 'a step lighter, each corner (stored in 32 bits)');
+  // the body: each ring at its height as wide as Town's crown is there (the rounded square's widest, on its axes)
+  for (const [yy, ww] of CROWN_PROFILE) {
+    const at = bodyCorners.filter((i) => Math.abs(pos.getY(i) - yy * h / 2) < 1e-4);
+    assert.ok(at.length > 0, `a ring at ${yy}`);
+    assert.ok(Math.abs(Math.max(...at.map((i) => Math.abs(pos.getX(i)))) - ww * w / 2) < 1e-4, `its half-width at ${yy}: ${ww}`);
+  }
+  // every face outward: its middle away from the crown's axis along its normal
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  for (let t = 0; t < idx.count; t += 3) {
+    A.fromBufferAttribute(pos, idx.getX(t)); B.fromBufferAttribute(pos, idx.getX(t + 1)); C.fromBufferAttribute(pos, idx.getX(t + 2));
+    const n = B.clone().sub(A).cross(C.clone().sub(A)), m = A.clone().add(B).add(C).divideScalar(3);
+    assert.ok(n.dot(m) > 0, `face ${t / 3} faces outward`);
+  }
+  // the octagons: eight corners each in one plane, one normal, from a seventh-ish to a third of the crown across; on a side, nearly
+  // upright there; below the bevel to the top and above the foot's edge; proud of the leaves
+  const body = new THREE.BufferGeometry(); body.setAttribute('position', pos);
+  for (let k = 0; k < 13; k += 1) {
+    const cs = discCorners.slice(k * 8, k * 8 + 8), n = new THREE.Vector3(nor.getX(cs[0]), nor.getY(cs[0]), nor.getZ(cs[0]));
+    const ctr = cs.reduce((v, i) => v.add(new THREE.Vector3().fromBufferAttribute(pos, i)), new THREE.Vector3()).divideScalar(8);
+    for (const i of cs) {
+      assert.ok(new THREE.Vector3(nor.getX(i), nor.getY(i), nor.getZ(i)).distanceTo(n) < 1e-6, 'one normal: flat');
+      assert.ok(Math.abs(new THREE.Vector3().fromBufferAttribute(pos, i).sub(ctr).dot(n)) < 1e-4, 'in one plane');
+    }
+    const across = 2 * new THREE.Vector3().fromBufferAttribute(pos, cs[0]).distanceTo(ctr);
+    assert.ok(across >= 0.14 * w * 0.6 - 1e-6 && across <= 0.36 * w + 1e-6, `octagon ${k}: ${across.toFixed(2)} across`);
+    assert.ok(Math.max(Math.abs(n.x), Math.abs(n.z)) > 0.97 && n.y <= 0.2 && n.y >= -0.12, `octagon ${k} on a side, nearly upright`);
+    const f = (ctr.y / (h / 2) + 1) / 2; assert.ok(f - across / 2 / h >= 0.08 - 1e-6 && f + across / 2 / h <= 0.8 + 1e-6, `octagon ${k} between the foot's edge and the bevel`);
+    // proud: no corner of the body's ring rows at its height lies outside its plane on its side
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, ctr);
+    const near = bodyCorners.filter((i) => new THREE.Vector3().fromBufferAttribute(pos, i).distanceTo(ctr) < across / 2);
+    for (const i of near) assert.ok(plane.distanceToPoint(new THREE.Vector3().fromBufferAttribute(pos, i)) < 0, `octagon ${k}: over the leaves`);
+  }
+  // the same for the same size, here and on the PT site
+  const g2 = townCrown(THREE, w, h, w); assert.deepEqual(Array.from(g2.attributes.position.array), Array.from(pos.array));
+  // drawn by the style: the gradient across the crown's own reach, each octagon lighter than the leaves round it, no tile
+  const { townStyle } = await fresh('crown');
+  const L = fakeLoader(), leaf = new THREE.MeshStandardMaterial({ color: 0x81a53b, roughness: 0.95 }), crown = new THREE.Mesh(g, leaf);
+  const c = townStyle([crown], { ...L, kinds: [] });
+  assert.equal(c.patterned, 0); assert.equal(L.reqs.length, 0, 'no picture: the gradient alone, as Town\'s leaves');
+  const col = g.attributes.color, lum = (i) => 0.2126 * col.getX(i) + 0.7152 * col.getY(i) + 0.0722 * col.getZ(i);
+  const top = bodyCorners.filter((i) => pos.getY(i) > h / 2 - 1e-4)[0], foot = bodyCorners.filter((i) => pos.getY(i) < -h / 2 + 1e-4)[0];
+  assert.ok(lum(top) > 2 * lum(foot), 'light at its top, dark at its foot');
+  for (let k = 0; k < 13; k += 1) {
+    const i = discCorners[k * 8], y = pos.getY(i);
+    const level = bodyCorners.filter((j) => Math.abs(pos.getY(j) - y) < 0.6 && Math.abs(nor.getY(j)) < 0.3);
+    if (level.length) assert.ok(lum(i) > Math.max(...level.map(lum)) * 0.98, `octagon ${k} lighter than the leaves at its height`);
+  }
+});
+
+test('Square\'s trees and shrubs and the Lobby\'s plants wear Town\'s crowns, in the olive Town\'s leaves show; no ball or cone of leaves left (b1105qe)', () => {
+  assert.match(main, /^import \{ townCrown \} from '\.\/foliage\.js';/m);
+  const sq = bodyOf('buildSquareArena'), lb = bodyOf('buildLobbyArena');
+  assert.match(sq, /const leaves = new THREE\.Mesh\(townCrown\(THREE, 4\.2, 3\.6, 4\.2, \{ round: 2\.8 \}\), treeFoliage\);\n    leaves\.position\.set\(x, 3\.85, z\);/);
+  assert.match(sq, /const crown = new THREE\.Mesh\(townCrown\(THREE, 8\.6, 12, 8\.6\), treeFoliage\);\n    crown\.position\.set\(x, 12, z\);/, 'the crown\'s foot where it was, 6 up, 1.4 times as tall as wide');
+  assert.match(lb, /townCrown\(THREE, 5\.2, 7\.2\)/); assert.match(lb, /townCrown\(THREE, 4\.4, 6\.1\)/);
+  for (const b of [sq, lb]) {
+    assert.match(b, /const treeFoliage = new THREE\.MeshStandardMaterial\(\{ color: 0x81a53b, roughness: 0\.95 \}\);/);
+    assert.ok(!/new THREE\.(SphereGeometry|ConeGeometry|IcosahedronGeometry|DodecahedronGeometry)\([^)]*\), treeFoliage\)/.test(b), 'no ball or cone of leaves');
+    assert.ok(!/\[treeFoliage, '/.test(b), 'the leaves named by no kind: the gradient alone');
+  }
 });

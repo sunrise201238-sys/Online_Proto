@@ -11,6 +11,7 @@ import { SFX_UNITS, SFX_SHELL_LEAD_MS, BGM_TRACKS } from './sfx_data.js';   // (
 import { skillsSetup, skillsTick, skillTakenMul, skillButtonHtml, skillsPrebuild } from './skills.js';   // THE SKILL (b1105od: its looks, its buttons, its offline runs; the rules are the shared skill.js)
 import { townStyle, townTilesLoad, townTilesReady, townTilesRelease } from './townstyle.js';   // (FLASHPOINT IN TOWN'S MANNER, b1105py: a map built by code drawn as Town is, and its tile pictures)
 import { buildRangeLook, buildRangeScreen, drawRangeScreenFace, RANGE_SCREEN_PX } from './range_look.js';   // (THE SHOOTING RANGE REBUILT, b1105pz: the place it stands in, drawn in Town's manner)
+import { townCrown } from './foliage.js';   // (TOWN'S TREES' CROWNS, b1105qe: Square's trees and shrubs, the Lobby's plants)
 import {
   tickMatch as simTickMatch,
   emptyInput as simEmptyInput,
@@ -8990,8 +8991,9 @@ function startMatchNow() {
     // and the corner towers. Mirrored in shared arena.js ARENA_SPAWNS.
     // ±126 after the 2026-08-14 map extension (was ±118): the corner spawns
     // moved out with everything else, keeping their 10-unit boundary standoff.
-    state.player.body.position.set(-126, 2.45, -82);
-    state.enemy.body.position.set(126, 2.45, 82);
+    // b1105qe: z ±94 and on the walking path (0.45), the map 12 deeper each side with the avenue doubled — the same 10 off the edge.
+    state.player.body.position.set(-126, 2.9, -94);
+    state.enemy.body.position.set(126, 2.9, 94);
   } else if (state.mapKey === 'lobby') {
     // Lobby: edge spawns on the lower floor (user 2026-08-13; was ±30/50
     // face-to-face at 60u) — each team starts by its own side wall behind
@@ -9021,8 +9023,9 @@ function startMatchNow() {
     // 2026-08-07: briefly the back-wall pockets (±25/±125) — engagements
     // started too fast; reverted same day (user).
     // Mirrored in shared arena.js ARENA_SPAWNS.
-    state.player.body.position.set(-128, 6.45, -112);
-    state.enemy.body.position.set(128, 6.45, 112);
+    // b1105qe: z ±128.5, 16.5 further out with the railroad 2.5 times as wide — the same 20 off the outer wall, just past its tank.
+    state.player.body.position.set(-128, 6.45, -128.5);
+    state.enemy.body.position.set(128, 6.45, 128.5);
   } else if (state.mapKey === 'square') {
     // Diagonal spawn across the plaza — past the cathedral and clock tower zones.
     state.player.body.position.set(-95, 2.45, -45);
@@ -9585,7 +9588,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qd 12-05';
+const CLIENT_BUILD_TAG = 'b1105qe 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -19151,6 +19154,16 @@ function buildStreetsArena() {
   const base = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), road);
   base.rotation.x = -Math.PI / 2; base.position.y = 0.005; scene.add(base); arenaDecor.push(base);
 
+  // ===== THE AVENUE DOUBLED, AND THE MAP WITH IT (b1105qe; user 2026-12-05: "double the width of the middle road in street, then add
+  // some traffic lines on it."; of the two ways drawn for it, "B 地圖兩側各往外擴 12：大道 48 寬，其他東西尺寸不變、往外移"): the avenue
+  // runs 48 wide where it ran 24, and the map grows 12 on each side to take it, as it grew for the doubled bridge (OUTBOARD, below):
+  // everything beyond the avenue keeps its size and every gap, 12 further out (zo); the bridge's deck spans the 24 more.
+  const AVE = 24;                                  // (the avenue's half width: 12 until b1105qe)
+  const ZOUT = 12;                                 // (all beyond the avenue moved out by this)
+  const zo = (z) => z + Math.sign(z) * ZOUT;
+  const HALF_Z = 92 + ZOUT;                        // (the play area's half depth: 92 until b1105qe)
+  const WALK_Y = 0.45;                             // (the walking path's top: the sidewalks' as they were)
+
   // ===== Bridge dimensions (referenced throughout) =====
   // HALF_X 8 -> 16 (user 2026-08-13): the footbridge doubles in width to a
   // 32-wide elevated boulevard. Every bridge piece (deck, rails, pillars,
@@ -19158,14 +19171,14 @@ function buildStreetsArena() {
   // constants, so the widening propagates everywhere from here.
   const BRIDGE_TOP = 8;
   const BRIDGE_HALF_X = 16;
-  const BRIDGE_MIN_Z = -28;
-  const BRIDGE_MAX_Z = 28;
+  const BRIDGE_MIN_Z = zo(-28);
+  const BRIDGE_MAX_Z = zo(28);
   const RAMP_HALF_X = BRIDGE_HALF_X;
   const RAMP_LOW_Y = 0.45;
-  const RAMP_S_MIN_Z = -56;
-  const RAMP_S_MAX_Z = -28;
-  const RAMP_N_MIN_Z = 28;
-  const RAMP_N_MAX_Z = 56;
+  const RAMP_S_MIN_Z = zo(-56);
+  const RAMP_S_MAX_Z = zo(-28);
+  const RAMP_N_MIN_Z = zo(28);
+  const RAMP_N_MAX_Z = zo(56);
 
   // ===== MAP EXTENSION (user 2026-08-14) =====
   // The bridge doubled in width (half-width 8 -> 16), so the MAP GROWS by the
@@ -19178,13 +19191,14 @@ function buildStreetsArena() {
   const OUTBOARD = 8;
   const out = (x) => x + Math.sign(x) * OUTBOARD;
 
-  // Sidewalks lining the main avenue (street runs along X, narrow in Z)
-  addPlatform({ minX: out(-120), maxX: out(120), minZ: -18, maxZ: -12, top: 0.45, material: sidewalk });
-  addPlatform({ minX: out(-120), maxX: out(120), minZ: 12, maxZ: 18, top: 0.45, material: sidewalk });
-
-  // Plaza decks on each side (extend out to support longer ramps)
-  addPlatform({ minX: out(-34), maxX: out(34), minZ: -58, maxZ: -18, top: 0.45, material: sidewalk });
-  addPlatform({ minX: out(-34), maxX: out(34), minZ: 18, maxZ: 58, top: 0.45, material: sidewalk });
+  // ===== THE WALKING PATH (b1105qe; user 2026-12-05: "make the marked areas in street same part of the gray walking path, the rightest
+  // section is not marked due to the building block, but apply there symmetrically."): the sidewalks, the plazas, the strips between
+  // the sidewalks and the buildings, the strips behind the buildings, the alleys between them and the corners — every ground but the
+  // avenue — are one walking path at the sidewalks' height, where the sidewalks (z 12..18) and the plazas (18..58) stood on the road.
+  // The things standing on it keep their tops where they were (the cover rule's absolute 8, as on the sidewalks before).
+  for (const side of [-1, 1]) {
+    addPlatform({ minX: -(128 + OUTBOARD), maxX: 128 + OUTBOARD, minZ: side < 0 ? -HALF_Z : AVE, maxZ: side < 0 ? -AVE : HALF_Z, top: WALK_Y, material: sidewalk });
+  }
 
   // ===== Storefront buildings =====
   // Pulled closer to sidewalks while preserving movement lanes.
@@ -19197,21 +19211,21 @@ function buildStreetsArena() {
     { x: 100, sx: 28, h: 15, mat: storefrontC }
   ].map((b) => ({ ...b, x: out(b.x) }));   // sizes untouched, positions moved out
   southBuildings.forEach((b) => {
-    const body = addBlockingBox({ x: b.x, y: b.h / 2, z: -48, sx: b.sx, sy: b.h, sz: 24, material: b.mat });
+    const body = addBlockingBox({ x: b.x, y: b.h / 2, z: zo(-48), sx: b.sx, sy: b.h, sz: 24, material: b.mat });
     // Upper floors are SOLID (blocks units, bullets, and bot sight — real high
     // cover for flyers) and the rooftop is standable. Invisible box: the visual
     // floors are drawn by dressBuilding. topBuffer 2 < GROUND_BASE_Y lets a
     // unit standing at roof height skip the box's horizontal push-out (same
     // pattern as Factory's belt tops). Mirrors shared arena.js arena2 data.
     const roof = b.h + 22;
-    addBlockingBox({ x: b.x, y: (b.h + roof) / 2, z: -48, sx: b.sx, sy: roof - b.h, sz: 24, material: b.mat, invisible: true, topBuffer: 2 });
-    arenaSurfaces.push({ minX: b.x - b.sx / 2, maxX: b.x + b.sx / 2, minZ: -60, maxZ: -36, maxTop: roof, type: 'flat', top: roof, heightAt: () => roof });
+    addBlockingBox({ x: b.x, y: (b.h + roof) / 2, z: zo(-48), sx: b.sx, sy: roof - b.h, sz: 24, material: b.mat, invisible: true, topBuffer: 2 });
+    arenaSurfaces.push({ minX: b.x - b.sx / 2, maxX: b.x + b.sx / 2, minZ: zo(-60), maxZ: zo(-36), maxTop: roof, type: 'flat', top: roof, heightAt: () => roof });
     fadeGroup = [body];
-    dressBuilding(b.x, -48, b.sx, b.h, 24, b.mat, roof);
+    dressBuilding(b.x, zo(-48), b.sx, b.h, 24, b.mat, roof);
     applyBuildingFade(fadeGroup, {
       minX: b.x - b.sx / 2, maxX: b.x + b.sx / 2,
       minY: 0, maxY: roof,
-      minZ: -60, maxZ: -36
+      minZ: zo(-60), maxZ: zo(-36)
     });
     fadeGroup = null;
   });
@@ -19224,17 +19238,17 @@ function buildStreetsArena() {
     { x: 100, sx: 28, h: 12, mat: storefrontA }
   ].map((b) => ({ ...b, x: out(b.x) }));   // sizes untouched, positions moved out
   northBuildings.forEach((b) => {
-    const body = addBlockingBox({ x: b.x, y: b.h / 2, z: 48, sx: b.sx, sy: b.h, sz: 24, material: b.mat });
+    const body = addBlockingBox({ x: b.x, y: b.h / 2, z: zo(48), sx: b.sx, sy: b.h, sz: 24, material: b.mat });
     // Solid upper floors + standable rooftop — see the south row note.
     const roof = b.h + 22;
-    addBlockingBox({ x: b.x, y: (b.h + roof) / 2, z: 48, sx: b.sx, sy: roof - b.h, sz: 24, material: b.mat, invisible: true, topBuffer: 2 });
-    arenaSurfaces.push({ minX: b.x - b.sx / 2, maxX: b.x + b.sx / 2, minZ: 36, maxZ: 60, maxTop: roof, type: 'flat', top: roof, heightAt: () => roof });
+    addBlockingBox({ x: b.x, y: (b.h + roof) / 2, z: zo(48), sx: b.sx, sy: roof - b.h, sz: 24, material: b.mat, invisible: true, topBuffer: 2 });
+    arenaSurfaces.push({ minX: b.x - b.sx / 2, maxX: b.x + b.sx / 2, minZ: zo(36), maxZ: zo(60), maxTop: roof, type: 'flat', top: roof, heightAt: () => roof });
     fadeGroup = [body];
-    dressBuilding(b.x, 48, b.sx, b.h, 24, b.mat, roof);
+    dressBuilding(b.x, zo(48), b.sx, b.h, 24, b.mat, roof);
     applyBuildingFade(fadeGroup, {
       minX: b.x - b.sx / 2, maxX: b.x + b.sx / 2,
       minY: 0, maxY: roof,
-      minZ: 36, maxZ: 60
+      minZ: zo(36), maxZ: zo(60)
     });
     fadeGroup = null;
   });
@@ -19298,7 +19312,7 @@ function buildStreetsArena() {
   ];
   let panelIdx = 0;
   for (const sideX of [-BRIDGE_HALF_X - 0.2, BRIDGE_HALF_X + 0.2]) {
-    for (const [z0, z1] of [[-28, -16], [16, 28]]) {
+    for (const [z0, z1] of [[zo(-28), zo(-16)], [zo(16), zo(28)]]) {
       const pbox = { minX: sideX - 0.25, maxX: sideX + 0.25, minY: BRIDGE_TOP, maxY: BRIDGE_TOP + 8, minZ: z0, maxZ: z1 };
       const frame = addBlockingBox({ x: sideX, y: BRIDGE_TOP + 4, z: (z0 + z1) / 2, sx: 0.5, sy: 8, sz: z1 - z0, material: billboardFrame.clone() });
       registerWallFade(frame, { ...pbox, occlude: true, occludeEnemy: true, fadeGroup: BRIDGE_FADE });
@@ -19317,8 +19331,8 @@ function buildStreetsArena() {
   // bridge, so they ghost with it. Note this does mean street-level cover
   // under the deck goes see-through whenever any bridge piece is blocking.
   for (const [pillarX, pillarZ] of [
-    [-BRIDGE_HALF_X + 0.6, -15], [BRIDGE_HALF_X - 0.6, -15],
-    [-BRIDGE_HALF_X + 0.6, 15], [BRIDGE_HALF_X - 0.6, 15]
+    [-BRIDGE_HALF_X + 0.6, zo(-15)], [BRIDGE_HALF_X - 0.6, zo(-15)],
+    [-BRIDGE_HALF_X + 0.6, zo(15)], [BRIDGE_HALF_X - 0.6, zo(15)]
   ]) {
     const pillarMesh = addBlockingBox({
       x: pillarX, y: BRIDGE_TOP / 2, z: pillarZ,
@@ -19567,7 +19581,7 @@ function buildStreetsArena() {
     }
   };
   for (const sgn of [-1, 1]) {
-    addRoadblock(sgn * -6, sgn * 69, 20, 0);   // south: x -4..16, base z -72..-66 on the street; north: x -16..4 at z 66..72
+    addRoadblock(sgn * -6, sgn * zo(69), 20, WALK_Y);   // south: x -4..16, base z -84..-78 on the walking path (b1105qe: on the street at -72..-66 until then); north: x -16..4 at z 78..84
   }
 
   // ===== Akihabara dressing =====
@@ -19575,7 +19589,7 @@ function buildStreetsArena() {
   // Each tower registers occlude-fade (2026-08-06): 24-28 tall at the map
   // corners, they block the camera when fights sit at the new corner spawns —
   // fade while between camera and player, same as the storefront buildings.
-  for (const [tx, tz, th] of [[out(-110), -94, 24], [out(110), 94, 24], [out(-110), 94, 28], [out(110), -94, 28]]) {
+  for (const [tx, tz, th] of [[out(-110), zo(-94), 24], [out(110), zo(94), 24], [out(-110), zo(94), 28], [out(110), zo(-94), 28]]) {
     fadeGroup = [addBlockingBox({ x: tx, y: th / 2, z: tz, sx: 5, sy: th, sz: 5, material: industrialBody })];
     dressTower(tx, tz, 5, th);
     applyBuildingFade(fadeGroup, { minX: tx - 4, maxX: tx + 4, minY: 0, maxY: th + 3, minZ: tz - 4, maxZ: tz + 4 });
@@ -19585,7 +19599,7 @@ function buildStreetsArena() {
   // Lamp posts along sidewalks
   const lampXs = [-110, -88, -66, -44, 44, 66, 88, 110].map(out);
   for (const lx of lampXs) {
-    for (const lz of [-15, 15]) {
+    for (const lz of [zo(-15), zo(15)]) {
       addBlockingBox({ x: lx, y: 9.1, z: lz, sx: 0.35, sy: 18.2, sz: 0.35, material: lampMat });
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.7), lampGlow);
       head.position.set(lx, 18.4, lz);
@@ -19603,7 +19617,7 @@ function buildStreetsArena() {
     [-25, 15.2], [-23.5, 15.2],
     [50, 15.2], [51.5, 15.2],
     [95, 15.2], [93.5, 15.2]
-  ].map(([x, z]) => [out(x), z]);
+  ].map(([x, z]) => [out(x), zo(z)]);
   vendingPos.forEach(([x, z]) => {
     // Full cover: sized to hide the WHOLE unit (~4.3 wide, head at y≈8), not just
     // the hittable body — wide + tall enough to fully duck behind one.
@@ -19612,7 +19626,7 @@ function buildStreetsArena() {
   });
 
   // Street stalls with awnings (sidewalk side, opposite ends from vending)
-  const stallSpots = [[out(-30), -15], [out(30), 15], [out(-58), 14.8], [out(60), -14.8]];
+  const stallSpots = [[out(-30), zo(-15)], [out(30), zo(15)], [out(-58), zo(14.8)], [out(60), zo(-14.8)]];
   stallSpots.forEach(([x, z]) => {
     // Long booth cover: extended along x into a market-stall length; awning on top.
     addBlockingBox({ x, y: 4.0, z, sx: 12.0, sy: 8.0, sz: 4.5, material: stallAwning });
@@ -19626,7 +19640,7 @@ function buildStreetsArena() {
   // Each pair runs from the plaza edge (x=±32) inward to x=±12, leaving a central
   // opening (x -12..12, which also keeps the bridge ramp clear) for units to pass
   // through front-to-back. Tall enough to block bullets.
-  for (const [px, pz] of [[out(-20), -38], [out(20), -38], [out(-20), 38], [out(20), 38]]) {
+  for (const [px, pz] of [[out(-20), zo(-38)], [out(20), zo(-38)], [out(-20), zo(38)], [out(20), zo(38)]]) {
     // Shortened 20 -> 16 (outer end, older pass), then 16 -> 12 from BOTH
     // ends (2026-08-01, centers unchanged at x ±20 → spans x 14..26): widens
     // the ramp-side choke AND the plaza-side choke so units navigate the
@@ -19643,22 +19657,61 @@ function buildStreetsArena() {
     addBlockingBox({ x: px, y: 4.0, z: pz, sx: 12, sy: 8.0, sz: 2.4, material: sidewalk });
     dressPlanter(px, pz, 12, 8.0, 2.4);
   }
-  for (const [px, pz] of [[out(-28), -52], [out(-26), -52], [out(26), 52], [out(28), 52]]) {
+  for (const [px, pz] of [[out(-28), zo(-52)], [out(-26), zo(-52)], [out(26), zo(52)], [out(28), zo(52)]]) {
     addBlockingBox({ x: px, y: 4.0, z: pz, sx: 5.0, sy: 8.0, sz: 3.0, material: vendor });
     dressVending(px, pz, 5.0, 8.0, 3.0);
   }
 
   // Power-line / overhead banner strung between corner towers (spans the full
   // width, so it grows with the map extension rather than shifting).
-  addBlockingBox({ x: 0, y: 16, z: -94, sx: 220 + 2 * OUTBOARD, sy: 0.25, sz: 0.25, material: lampMat });
-  addBlockingBox({ x: 0, y: 16, z: 94, sx: 220 + 2 * OUTBOARD, sy: 0.25, sz: 0.25, material: lampMat });
+  addBlockingBox({ x: 0, y: 16, z: zo(-94), sx: 220 + 2 * OUTBOARD, sy: 0.25, sz: 0.25, material: lampMat });
+  addBlockingBox({ x: 0, y: 16, z: zo(94), sx: 220 + 2 * OUTBOARD, sy: 0.25, sz: 0.25, material: lampMat });
 
   // ===== Play-area edge: invisible perimeter wall + red floor stripe.
   // The HALF_Z is set just inside the storefront back walls (z=±97-103) so
   // those remain visible decor past the boundary. HALF_X bounds the avenue
   // a few units past the corner sign towers (now x=±118 after OUTBOARD).
-  // Keep in step with ARENA_BOUNDS.arena2 in shared/src/sim/arena.js.
-  addBoundaryIndicator(128 + OUTBOARD, 92, 28);
+  // Keep in step with ARENA_BOUNDS.arena2 in shared/src/sim/arena.js. (HALF_Z: 92 until b1105qe, 104 with the avenue doubled)
+  addBoundaryIndicator(128 + OUTBOARD, HALF_Z, 28, false);
+  // (the red edge on whichever ground is there, as Station's rides its platforms and its railroad, b1105qe: the shared helper lays it
+  //  at 0.05, under the walking path that covers every ground but the avenue now — on the walking path its top, across the avenue the road)
+  {
+    const HX = 128 + OUTBOARD, inset = 1.6;
+    const edgeGlow = new THREE.MeshStandardMaterial({ color: 0xff2a32, emissive: 0xff2a32, emissiveIntensity: 1.4, roughness: 0.4 });
+    const stripe = (x, y, z, sx, sz) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), edgeGlow); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); arenaDecor.push(m); };
+    for (const zEdge of [HALF_Z - inset, -(HALF_Z - inset)]) stripe(0, WALK_Y + 0.05, zEdge, 2 * HX - 4, 1.4);
+    for (const xEdge of [HX - inset, -(HX - inset)]) {
+      for (const sg of [1, -1]) stripe(xEdge, WALK_Y + 0.05, sg * (AVE + HALF_Z - 2) / 2, 1.4, HALF_Z - 2 - AVE);
+      stripe(xEdge, 0.05, 0, 1.4, 2 * AVE);
+    }
+  }
+
+  // ===== THE AVENUE'S LINES (b1105qe; user 2026-12-05: "double the width of the middle road in street, then add some traffic lines on
+  // it."): four lanes — a double yellow line down the middle, a dashed white line between the two lanes each way, a solid white line
+  // along each edge — and a zebra crossing over the avenue at each end of the plazas, where the lines break. Paint on the road: no
+  // collision, left as it is by the style; each colour one mesh.
+  const laneWhite = new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.8 });
+  const laneYellow = new THREE.MeshStandardMaterial({ color: 0xe6b32e, roughness: 0.8 });
+  const paint = (mat, rects) => {   // (rects [x0, x1, z0, z1], flat on the road, as one geometry)
+    const pos = [], idx = [];
+    for (const [x0, x1, z0, z1] of rects) { const b = pos.length / 3; pos.push(x0, 0.02, z0, x1, 0.02, z0, x1, 0.02, z1, x0, 0.02, z1); idx.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); scene.add(m); arenaDecor.push(m); return m;
+  };
+  const LINE_X = 140, CROSS = [[-38, -28], [28, 38]];   // (the lines run past the play area's ends; the crossings at x ±28..38)
+  const runs = (x0, x1) => {   // (a line's stretch from x0 to x1 broken at the crossings)
+    const out2 = []; let a = x0;
+    for (const [c0, c1] of CROSS) { if (c0 > a) out2.push([a, Math.min(c0, x1)]); a = Math.max(a, c1); }
+    if (a < x1) out2.push([a, x1]); return out2;
+  };
+  const yellow = [], white = [];
+  for (const [a, b] of runs(-LINE_X, LINE_X)) {
+    for (const zc of [-0.45, 0.45]) yellow.push([a, b, zc - 0.17, zc + 0.17]);              // the double yellow line
+    for (const zc of [-(AVE - 1.4), AVE - 1.4]) white.push([a, b, zc - 0.22, zc + 0.22]);    // the edge lines
+    for (let x = a; x < b; x += 12) for (const zc of [-AVE / 2, AVE / 2]) white.push([x, Math.min(x + 6, b), zc - 0.2, zc + 0.2]);   // the lane lines, 6 on 6 off
+  }
+  for (const [c0, c1] of CROSS) for (let z = -(AVE - 2.6); z <= AVE - 2.6 + 1e-6; z += 2.6) white.push([c0 + 0.8, c1 - 0.8, z - 0.65, z + 0.65]);   // the zebra's bars
+  paint(laneYellow, yellow); paint(laneWhite, white);
   // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
   // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
   // the road asphalt, the sidewalks setts, the planters, the industrial bases and the rubble concrete
@@ -19667,7 +19720,9 @@ function buildStreetsArena() {
   drawArenaInTownsManner(decorFrom, { kinds: [[road, 'terrain:asphalt'], [sidewalk, 'setts'], [planterRim, 'blocks'], [industrialBase, 'blocks'], [rbConcrete, 'blocks'], [rbGrime, 'blocks'],
     [storefrontA, 'bricks'], [storefrontB, 'bricks'], [storefrontC, 'bricks'], [storefrontD, 'bricks'], [ramp, 'diamond'], [bridgeDeck, 'diamond'],
     [industrialBody, 'plates'], [towerBase, 'plates'], [vendor, 'painted'], [panelTones[0], 'painted'], [panelTones[1], 'painted'], [stallAwning, 'fabric'],
-    [hedgeMat, 'grass'], [hedgeMat2, 'grass'], [postMat, 'planks'], [hazardStripe, 'hazard']] });
+    [hedgeMat, 'grass'], [hedgeMat2, 'grass'], [postMat, 'planks'], [hazardStripe, 'hazard'], [laneWhite, 'skip'], [laneYellow, 'skip'],
+    [railing, 'plates'], [lampMat, 'painted'], [vendTrim, 'painted'], [stripeRed, 'fabric'], [stripeWhite, 'fabric'], [roofTrim, 'blocks'],
+    [industrialDark, 'plates'], [industrialPipe, 'painted'], [billboardFrame, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
 // ===========================================================================
@@ -20440,7 +20495,8 @@ function buildFactory2Arena() {
   // hazard paint hazard stripes. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:dirt'], [floorPaint, 'terrain:gravel:2'], [sandMat, 'terrain:sand'], [grassA, 'terrain:grass'], [grassB, 'terrain:grass'],
     [machine, 'corrugated'], [machineAlt, 'painted'], [machineTop, 'painted'], [crate, 'crate'], [crateAlt, 'crate'], [beam, 'planks'], [rackFrame, 'planks'],
-    [deckSteel, 'planks'], [deckTile, 'planks'], [deckPlate, 'diamond'], [tankMat, 'plates'], [cautionMat, 'hazard']] });
+    [deckSteel, 'planks'], [deckTile, 'planks'], [deckPlate, 'diamond'], [tankMat, 'plates'], [cautionMat, 'hazard'],
+    [stripe, 'hazard'], [wallTrim, 'planks'], [beltFrame, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
 function buildFactoryArena() {
@@ -20783,7 +20839,7 @@ function buildFactoryArena() {
   // tanks riveted plates. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[concrete, 'terrain:factory_floor'], [floorPaint, 'terrain:factory_floor'], [stripe, 'hazard'], [cautionMat, 'hazard'], [wall, 'blocks'],
     [machine, 'painted'], [machineAlt, 'painted'], [machineTop, 'painted'], [beltFrame, 'painted'], [beam, 'painted'], [rackFrame, 'painted'],
-    [crate, 'crate'], [crateAlt, 'crate'], [tankMat, 'plates']] });
+    [crate, 'crate'], [crateAlt, 'crate'], [tankMat, 'plates'], [wallTrim, 'plates'], [beltSurface, 'fabric'], [roller, 'plates'], [pipe, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
 function buildSquareArena() {
@@ -20812,7 +20868,7 @@ function buildSquareArena() {
     color: 0xfff2d4, roughness: 0.4, emissive: 0x806c40, emissiveIntensity: 0.3
   });
   const clockHand = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5 });
-  const treeFoliage = new THREE.MeshStandardMaterial({ color: 0x4a8b3a, roughness: 0.95 });
+  const treeFoliage = new THREE.MeshStandardMaterial({ color: 0x81a53b, roughness: 0.95 });   // (Town's crowns' olive, as light as Town's leaves show, since b1105qe: 0x4a8b3a until then)
   const trunk = new THREE.MeshStandardMaterial({ color: 0x4a341e, roughness: 0.9 });
   const lamppost = new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.55, metalness: 0.5 });
   const lampGlow = new THREE.MeshStandardMaterial({
@@ -21047,8 +21103,9 @@ function buildSquareArena() {
   const planterSpots = [[-44, -44], [44, -44], [-44, 44], [44, 44]];
   planterSpots.forEach(([x, z]) => {
     addBlockingBox({ x, y: 1.0, z, sx: 3.2, sy: 2.0, sz: 3.2, material: stoneAccent });
-    const leaves = new THREE.Mesh(new THREE.SphereGeometry(2.4, 14, 14), treeFoliage);
-    leaves.position.set(x, 3.6, z);
+    // (a shrub crowned as Town's trees are since b1105qe: a rounded block, where a ball was)
+    const leaves = new THREE.Mesh(townCrown(THREE, 4.2, 3.6, 4.2, { round: 2.8 }), treeFoliage);
+    leaves.position.set(x, 3.85, z); leaves.rotation.y = (x * 0.137 + z * 0.311) % (Math.PI / 2);
     scene.add(leaves); arenaDecor.push(leaves);
   });
 
@@ -21056,8 +21113,10 @@ function buildSquareArena() {
   const treeSpots = [[-95, -55], [-95, 90], [95, -55], [95, 90], [-50, 95], [50, 95]];
   treeSpots.forEach(([x, z]) => {
     addBlockingBox({ x, y: 4, z, sx: 1.6, sy: 8, sz: 1.6, material: trunk });
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(4.6, 16, 16), treeFoliage);
-    crown.position.set(x, 10, z);
+    // (TOWN'S TREE, b1105qe; user 2026-12-05: "rework the visual of the tree leaves in Square ... Use the tree in Town as reference.":
+    //  a crown like a rounded block, 1.4 times as tall as wide, drawing in toward its top, soft circles on its sides — where a ball was)
+    const crown = new THREE.Mesh(townCrown(THREE, 8.6, 12, 8.6), treeFoliage);
+    crown.position.set(x, 12, z); crown.rotation.y = (x * 0.137 + z * 0.311) % (Math.PI / 2);
     scene.add(crown); arenaDecor.push(crown);
   });
 
@@ -21077,7 +21136,7 @@ function buildSquareArena() {
   // the lawns grass, the plaza's two tiles stone flags, the paths gravel, the white and the cream
   // stone buildings dressed stone, the green roofs roof tiles; the water, the windows, the clock and the lamps as they were. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[grass, 'terrain:grass'], [plazaTile, 'terrain:flagstone'], [plazaTileAlt, 'terrain:flagstone'], [path, 'terrain:gravel'],
-    [whiteStone, 'stone'], [creamStone, 'stone'], [greenRoof, 'roof_tiles']] });
+    [whiteStone, 'stone'], [creamStone, 'stone'], [greenRoof, 'roof_tiles'], [stoneAccent, 'stone'], [lamppost, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
 function buildLobbyArena() {
@@ -21116,7 +21175,7 @@ function buildLobbyArena() {
   const glassWall = new THREE.MeshStandardMaterial({
     color: 0x1a2640, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.5
   });
-  const treeFoliage = new THREE.MeshStandardMaterial({ color: 0x4a8b3a, roughness: 0.95 });
+  const treeFoliage = new THREE.MeshStandardMaterial({ color: 0x81a53b, roughness: 0.95 });   // (Town's crowns' olive, as light as Town's leaves show, since b1105qe: 0x4a8b3a until then)
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0xeaedf0, roughness: 0.5, metalness: 0.2 });
   const grassDecor = new THREE.MeshStandardMaterial({ color: 0x6ab442, roughness: 0.95 });
   const decorMat = new THREE.MeshStandardMaterial({ color: 0x1a3460, roughness: 0.5 });
@@ -21427,8 +21486,10 @@ function buildLobbyArena() {
     addBlockingBox({ x, y: baseY + 1.4, z, sx: 4.4, sy: 2.8, sz: 4.4, material: pillarMat });
     addBlockingBox({ x, y: baseY + 2.85, z, sx: 4.4, sy: 0.1, sz: 4.4, material: grassDecor });
     addBlockingBox({ x, y: baseY + 5.5, z, sx: 0.9, sy: 5.0, sz: 0.9, material: trunkMat });
-    const leaves = new THREE.Mesh(new THREE.ConeGeometry(3.0, 6.5, 16), treeFoliage);
-    leaves.position.set(x, baseY + 8.7, z);
+    // (TOWN'S TREE, b1105qe; user 2026-12-05: "rework the visual of ... plant leaves in Lobby. Use the tree in Town as reference.": a
+    //  crown like a rounded block, where a cone was)
+    const leaves = new THREE.Mesh(townCrown(THREE, 5.2, 7.2), treeFoliage);
+    leaves.position.set(x, baseY + 9.1, z); leaves.rotation.y = (x * 0.137 + z * 0.311) % (Math.PI / 2);
     scene.add(leaves); arenaDecor.push(leaves);
     // Decorative blue rim on the planter
     addBlockingBox({ x, y: baseY + 2.95, z, sx: 4.5, sy: 0.15, sz: 4.5, material: blueGlow });
@@ -21493,8 +21554,8 @@ function buildLobbyArena() {
     addBlockingBox({ x, y: baseY + 1.2, z, sx: 2.6, sy: 2.4, sz: 2.6, material: pillarMat });
     addBlockingBox({ x, y: baseY + 2.45, z, sx: 2.6, sy: 0.1, sz: 2.6, material: grassDecor });
     addBlockingBox({ x, y: baseY + 4.6, z, sx: 0.6, sy: 4.0, sz: 0.6, material: trunkMat });
-    const leaves = new THREE.Mesh(new THREE.ConeGeometry(2.4, 5.5, 14), treeFoliage);
-    leaves.position.set(x, baseY + 8.4, z);
+    const leaves = new THREE.Mesh(townCrown(THREE, 4.4, 6.1), treeFoliage);   // (Town's crown, b1105qe: a cone until then)
+    leaves.position.set(x, baseY + 8.75, z); leaves.rotation.y = (x * 0.137 + z * 0.311) % (Math.PI / 2);
     scene.add(leaves); arenaDecor.push(leaves);
   };
   const lowerTrees = [[-95, 80], [95, 80], [-95, 55], [95, 55], [-95, 30], [95, 30]];
@@ -21548,7 +21609,8 @@ function buildLobbyArena() {
   // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —
   // the floors, the stairs and the pillars polished marble, the cushions canvas, the grass grass; the
   // rest the gradient alone, the glass, the glowing accents, the lights and the water as they were. =====
-  drawArenaInTownsManner(decorFrom, { kinds: [[marble, 'terrain:marble'], [marbleDark, 'terrain:marble'], [marbleStair, 'marble'], [pillarMat, 'marble'], [cushion, 'fabric'], [grassDecor, 'terrain:grass']] });
+  drawArenaInTownsManner(decorFrom, { kinds: [[marble, 'terrain:marble'], [marbleDark, 'terrain:marble'], [marbleStair, 'marble'], [pillarMat, 'marble'], [cushion, 'fabric'], [grassDecor, 'terrain:grass'],
+    [wall, 'painted'], [sideWall, 'plates'], [benchBase, 'painted'], [benchSeat, 'fabric'], [desk, 'painted'], [deskTop, 'painted'], [decorMat, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
 function buildStationArena() {
@@ -21603,11 +21665,19 @@ function buildStationArena() {
   const beam = new THREE.MeshStandardMaterial({ color: 0x2d343f, roughness: 0.6, metalness: 0.45 });
   const pipe = new THREE.MeshStandardMaterial({ color: 0x8b6f3a, roughness: 0.6, metalness: 0.4 });
 
+  // ===== THE RAILROAD 2.5 TIMES AS WIDE (b1105qe; user 2026-12-05: "2.5 times the width of the middle railroad in Station including
+  // everything on it (train, rails etc.)"; of the ways drawn for it, "B 地圖兩側各往外擴 16.5：鐵道 55 寬，月台深度不變" and "甲：火車與
+  // 鐵軌一起變寬 2.5 倍"): the railroad runs 55 wide where it ran 22, and everything on it is 2.5 times as wide across it — the ballast,
+  // the ties, the rails and their gauge, the cars, their roofs, skirts and wheel sets, the tracks' places (z ±20, ±8 until then);
+  // the map grows 16.5 on each side, so the platforms keep their depth and everything on them stands 16.5 further out (zs).
+  const TS = 2.5;                                  // (across the railroad, everything on it this many times as wide)
+  const ZOUT = 16.5;                               // (the platforms and all on them moved out by this: (55 - 22) / 2)
+  const zs = (z) => z + Math.sign(z) * ZOUT;
   const HALF_X = 135;
-  const HALF_Z = 132;
+  const HALF_Z = 132 + ZOUT;
   const CEIL_Y = 28;
   const PLATFORM_Y = 4;
-  const TRACK_Z_HALF = 11;
+  const TRACK_Z_HALF = 11 * TS;
 
   // ===== Base concrete floor (covers the whole arena at y=0) =====
   // Platforms below raise sections of the walkable surface to y=4; this floor
@@ -21617,20 +21687,20 @@ function buildStationArena() {
   baseFloor.rotation.x = -Math.PI / 2; baseFloor.position.set(0, 0.005, 0);
   scene.add(baseFloor); arenaDecor.push(baseFloor);
   // Gravel ballast bands flanking each rail
-  for (const z of [8, -8]) {
-    const bal = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF_X, 4.6), ballast);
+  for (const z of [8 * TS, -8 * TS]) {
+    const bal = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF_X, 4.6 * TS), ballast);
     bal.rotation.x = -Math.PI / 2; bal.position.set(0, 0.012, z);
     scene.add(bal); arenaDecor.push(bal);
   }
   // Wooden ties + steel rails (decor)
-  for (const z of [8, -8]) {
+  for (const z of [8 * TS, -8 * TS]) {
     for (let x = -130; x <= 130; x += 4.5) {
-      const tie = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 4.6), railTie);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 4.6 * TS), railTie);
       tie.position.set(x, 0.14, z);
       scene.add(tie); arenaDecor.push(tie);
     }
-    for (const dz of [-1.5, 1.5]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF_X, 0.28, 0.28), railSteel);
+    for (const dz of [-1.5 * TS, 1.5 * TS]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF_X, 0.28, 0.28 * TS), railSteel);
       rail.position.set(0, 0.32, z + dz);
       scene.add(rail); arenaDecor.push(rail);
     }
@@ -21676,8 +21746,8 @@ function buildStationArena() {
   // collision is skipped, so a forward jump can carry them onto the platform.
   // noProjectile: true keeps bullets from being stopped by the invisible wall.
   arenaObstacles.push(
-    { minX: -(HALF_X - 1), maxX: HALF_X - 1, minZ: 10.75, maxZ: 11.25, minY: 0, maxY: 4, topBuffer: 0, noProjectile: true },
-    { minX: -(HALF_X - 1), maxX: HALF_X - 1, minZ: -11.25, maxZ: -10.75, minY: 0, maxY: 4, topBuffer: 0, noProjectile: true }
+    { minX: -(HALF_X - 1), maxX: HALF_X - 1, minZ: TRACK_Z_HALF - 0.25, maxZ: TRACK_Z_HALF + 0.25, minY: 0, maxY: 4, topBuffer: 0, noProjectile: true },
+    { minX: -(HALF_X - 1), maxX: HALF_X - 1, minZ: -TRACK_Z_HALF - 0.25, maxZ: -TRACK_Z_HALF + 0.25, minY: 0, maxY: 4, topBuffer: 0, noProjectile: true }
   );
 
   // ===== Red glowing boundary stripes (the play-area edge indicator) =====
@@ -21735,14 +21805,14 @@ function buildStationArena() {
   // ===== Stopped freight cars on two staggered tracks (6 — big hard cover) =====
   const drawTrainCar = (cx, beltZ, bodyMat) => {
     const parts = [];
-    parts.push(addBlockingBox({ x: cx, y: 4, z: beltZ, sx: 35, sy: 8, sz: 5, material: bodyMat }));
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(35.6, 0.7, 5.4), trainRoof);
+    parts.push(addBlockingBox({ x: cx, y: 4, z: beltZ, sx: 35, sy: 8, sz: 5 * TS, material: bodyMat }));
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(35.6, 0.7, 5.4 * TS), trainRoof);
     roof.position.set(cx, 8.35, beltZ);
     scene.add(roof); arenaDecor.push(roof); parts.push(roof);
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(35, 1.0, 5.2), trainAccent);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(35, 1.0, 5.2 * TS), trainAccent);
     skirt.position.set(cx, 0.55, beltZ);
     scene.add(skirt); arenaDecor.push(skirt); parts.push(skirt);
-    const stripeMid = new THREE.Mesh(new THREE.BoxGeometry(35, 0.8, 5.05), trainAccent);
+    const stripeMid = new THREE.Mesh(new THREE.BoxGeometry(35, 0.8, 5.05 * TS), trainAccent);
     stripeMid.position.set(cx, 5.2, beltZ);
     scene.add(stripeMid); arenaDecor.push(stripeMid); parts.push(stripeMid);
     for (const dx of [-17.8, 17.8]) {
@@ -21753,24 +21823,24 @@ function buildStationArena() {
     }
     // Wheel sets (decor)
     for (const dx of [-12, 12]) {
-      const axle = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5.2, 16), trainAccent);
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5.2 * TS, 16), trainAccent);
       axle.rotation.x = Math.PI / 2;
       axle.position.set(cx + dx, 1.0, beltZ);
       scene.add(axle); arenaDecor.push(axle); parts.push(axle);
     }
     fadeCoverGroup(parts, {
       minX: cx - 18, maxX: cx + 18, minY: 0, maxY: 8.8,
-      minZ: beltZ - 2.8, maxZ: beltZ + 2.8
+      minZ: beltZ - 2.8 * TS, maxZ: beltZ + 2.8 * TS
     }, true /* depthToggle — solid: self-occluding; faded: pure transparency */);
   };
   // North track — rust-red wagons
-  drawTrainCar(-100, 8, trainBodyA);
-  drawTrainCar(-25, 8, trainBodyA);
-  drawTrainCar(60, 8, trainBodyA);
+  drawTrainCar(-100, 8 * TS, trainBodyA);
+  drawTrainCar(-25, 8 * TS, trainBodyA);
+  drawTrainCar(60, 8 * TS, trainBodyA);
   // South track — weathered-blue wagons, offset for staggered cross-fire
-  drawTrainCar(100, -8, trainBodyB);
-  drawTrainCar(25, -8, trainBodyB);
-  drawTrainCar(-60, -8, trainBodyB);
+  drawTrainCar(100, -8 * TS, trainBodyB);
+  drawTrainCar(25, -8 * TS, trainBodyB);
+  drawTrainCar(-60, -8 * TS, trainBodyB);
 
   // ===== Steel I-beam pillars carrying the roof (16 — structural cover) =====
   const drawPillar = (cx, cz) => {
@@ -21791,7 +21861,7 @@ function buildStationArena() {
     [-105, -55], [-35, -55], [35, -55], [105, -55],
     [-105, 115], [-35, 115], [35, 115], [105, 115],
     [-105, -115], [-35, -115], [35, -115], [105, -115]
-  ].forEach(([x, z]) => drawPillar(x, z));
+  ].forEach(([x, z]) => drawPillar(x, zs(z)));
 
   // ===== Ticket booths — biggest cover, along the deep back walls =====
   const drawBooth = (cx, cz) => {
@@ -21811,10 +21881,10 @@ function buildStationArena() {
       minZ: cz - 9.5, maxZ: cz + 9.5
     });
   };
-  drawBooth(-65, 122);
-  drawBooth(65, 122);
-  drawBooth(-65, -122);
-  drawBooth(65, -122);
+  drawBooth(-65, zs(122));
+  drawBooth(65, zs(122));
+  drawBooth(-65, zs(-122));
+  drawBooth(65, zs(-122));
 
   // ===== Departure information boards (perpendicular sight-line blockers) =====
   const drawDepartureBoard = (cx, cz) => {
@@ -21833,10 +21903,10 @@ function buildStationArena() {
       minZ: cz - 1.8, maxZ: cz + 1.8
     });
   };
-  drawDepartureBoard(-65, 80);
-  drawDepartureBoard(65, 80);
-  drawDepartureBoard(-65, -80);
-  drawDepartureBoard(65, -80);
+  drawDepartureBoard(-65, zs(80));
+  drawDepartureBoard(65, zs(80));
+  drawDepartureBoard(-65, zs(-80));
+  drawDepartureBoard(65, zs(-80));
 
   // ===== Hall partition walls — break the back hall into bays =====
   const drawHallWall = (cx, cz) => {
@@ -21858,8 +21928,8 @@ function buildStationArena() {
   // Spawn-quadrant pair (70, 95) / (-70, -95) removed (user 2026-08-07):
   // bots looped against it near the corner spawns (engage-orbit bump).
   // Mirrored in shared arena.js station obstacles.
-  drawHallWall(-70, 95);
-  drawHallWall(70, -95);
+  drawHallWall(-70, zs(95));
+  drawHallWall(70, zs(-95));
 
   // ===== Info kiosks on the platforms (8 — full-cover boxes) =====
   const drawKiosk = (cx, cz) => {
@@ -21875,7 +21945,7 @@ function buildStationArena() {
   [
     [-105, 30], [-35, 30], [35, 30], [105, 30],
     [-105, -30], [-35, -30], [35, -30], [105, -30]
-  ].forEach(([x, z]) => drawKiosk(x, z));
+  ].forEach(([x, z]) => drawKiosk(x, zs(z)));
 
   // ===== Vending machine rows along the back of each platform (10) =====
   const drawVending = (cx, cz) => {
@@ -21894,7 +21964,7 @@ function buildStationArena() {
   [
     [-95, 65], [-45, 65], [0, 65], [45, 65], [95, 65],
     [-95, -65], [-45, -65], [0, -65], [45, -65], [95, -65]
-  ].forEach(([x, z]) => drawVending(x, z));
+  ].forEach(([x, z]) => drawVending(x, zs(z)));
 
   // ===== Shipping containers — long horizontal cover (4) =====
   // NOT fade-registered, deliberately: the containers stand on the
@@ -21915,10 +21985,10 @@ function buildStationArena() {
       scene.add(rib); arenaDecor.push(rib);
     }
   };
-  drawContainer(-50, 105, containerA);
-  drawContainer(50, 105, containerB);
-  drawContainer(-50, -105, containerB);
-  drawContainer(50, -105, containerA);
+  drawContainer(-50, zs(105), containerA);
+  drawContainer(50, zs(105), containerB);
+  drawContainer(-50, zs(-105), containerB);
+  drawContainer(50, zs(-105), containerA);
 
   // ===== Storage tanks — round full-cover cylinders (8) =====
   const drawTank = (cx, cz) => {
@@ -21946,7 +22016,7 @@ function buildStationArena() {
   [
     [-125, 45], [125, 45], [-125, -45], [125, -45],
     [-125, 105], [125, 105], [-125, -105], [125, -105]
-  ].forEach(([x, z]) => drawTank(x, z));
+  ].forEach(([x, z]) => drawTank(x, zs(z)));
 
   // ===== Crate stacks along the platform front edge (4) =====
   const drawCrateStack = (cx, cz) => {
@@ -21967,10 +22037,10 @@ function buildStationArena() {
       minZ: cz - 4, maxZ: cz + 4
     });
   };
-  drawCrateStack(-75, 18);
-  drawCrateStack(75, 18);
-  drawCrateStack(-75, -18);
-  drawCrateStack(75, -18);
+  drawCrateStack(-75, zs(18));
+  drawCrateStack(75, zs(18));
+  drawCrateStack(-75, zs(-18));
+  drawCrateStack(75, zs(-18));
 
   // ===== Info totems mid-platform (4 — slim full-height columns) =====
   const drawTotem = (cx, cz) => {
@@ -21983,15 +22053,15 @@ function buildStationArena() {
       minZ: cz - 1.5, maxZ: cz + 1.5
     });
   };
-  drawTotem(-25, 70);
-  drawTotem(25, 70);
-  drawTotem(-25, -70);
-  drawTotem(25, -70);
+  drawTotem(-25, zs(70));
+  drawTotem(25, zs(70));
+  drawTotem(-25, zs(-70));
+  drawTotem(25, zs(-70));
 
   // ===== Overhead pipework (decor only) =====
   // cmdHide: the whole airborne layer (pipes, trusses, lamp banks, hanging
   // clock) vanishes in COMMAND MODE (owner 2.1f) and returns in classic.
-  for (const z of [-100, -55, -15, 15, 55, 100]) {
+  for (const z of [-100, -55, -15, 15, 55, 100].map(zs)) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2 * HALF_X, 12), pipe);
     p.rotation.z = Math.PI / 2;
     p.position.set(0, 20, z);
@@ -22009,7 +22079,7 @@ function buildStationArena() {
 
   // ===== Hanging sodium-lamp banks (warm yellow station lighting) =====
   for (const x of [-115, -75, -35, 35, 75, 115]) {
-    for (const z of [-110, -70, -35, 0, 35, 70, 110]) {
+    for (const z of [-110, -70, -35, 0, 35, 70, 110].map(zs)) {
       const l = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.5, 2.2), lampMat);
       l.position.set(x, CEIL_Y - 5.5, z);
       l.userData.cmdHide = true;
@@ -22041,7 +22111,8 @@ function buildStationArena() {
   drawArenaInTownsManner(decorFrom, { kinds: [[tracksFloor, 'terrain:factory_floor'], [ballast, 'terrain:gravel'], [platformFloor, 'pavers'], [platformFace, 'blocks'], [cautionStripe, 'hazard'],
     [platformEdge, 'plates'], [pillarSteel, 'plates'], [beam, 'plates'], [tankMat, 'plates'], [railTie, 'planks'], [booth, 'planks'], [crateA, 'crate'], [crateB, 'crate'],
     [trainBodyA, 'painted'], [trainBodyB, 'painted'], [kiosk, 'painted'], [vending, 'painted'], [containerA, 'container'], [containerB, 'container'],
-    [trainRoof, 'corrugated'], [hallWall, 'bricks']] });
+    [trainRoof, 'corrugated'], [hallWall, 'bricks'], [pillarRim, 'plates'], [trainAccent, 'painted'], [boothTrim, 'planks'], [boardFrame, 'painted'],
+    [containerRib, 'painted'], [tankBand, 'painted'], [totem, 'painted'], [pipe, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
 function buildAirportArena() {
@@ -22508,7 +22579,8 @@ function buildAirportArena() {
   // map, give the platform floor different texture from ground level floor."), the plateau and the gates
   // riveted plates, the aircraft painted metal, the seats' cushions canvas; the rest the gradient alone, the glass and the signs as they were. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[tileMat, 'terrain:floor_tiles'], [tileDark, 'terrain:floor_tiles'], [plateauTile, 'terrain:marble'], [steelMat, 'plates'], [gateMat, 'plates'],
-    [planeWhite, 'painted'], [planeDark, 'painted'], [cushionMat, 'fabric']] });
+    [planeWhite, 'painted'], [planeDark, 'painted'], [cushionMat, 'fabric'], [wallMat, 'painted'], [deskMat, 'painted'], [deskTopMat, 'painted'], [beltMat, 'fabric'],
+    [mullionMat, 'plates']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
 // FLASHPOINT IN TOWN'S MANNER (b1105py, townstyle.js): the tile pictures a map built by code is drawn with. The loader and the place
@@ -22523,14 +22595,14 @@ const sharedGroundShown = (mapKey) => !GLB_MAPS[mapKey] && !MAP_OWN_FLOOR.has(ma
 const MAP_TILES = {
   arena1: ['pavers'],
   arena2: ['asphalt', 'setts', 'blocks', 'bricks', 'diamond', 'plates', 'painted', 'fabric', 'grass', 'planks', 'hazard'],
-  factory: ['factory_floor', 'hazard', 'blocks', 'painted', 'crate', 'plates'],
+  factory: ['factory_floor', 'hazard', 'blocks', 'painted', 'crate', 'plates', 'fabric'],
   factory2: ['dirt', 'gravel', 'sand', 'grass', 'corrugated', 'painted', 'crate', 'planks', 'diamond', 'plates', 'hazard'],
-  square: ['grass', 'flagstone', 'gravel', 'stone', 'roof_tiles'],
-  lobby: ['marble', 'fabric', 'grass'],
+  square: ['grass', 'flagstone', 'gravel', 'stone', 'roof_tiles', 'painted'],
+  lobby: ['marble', 'fabric', 'grass', 'painted', 'plates'],
   station: ['factory_floor', 'gravel', 'pavers', 'blocks', 'hazard', 'plates', 'planks', 'crate', 'painted', 'container', 'corrugated', 'bricks'],
   airport: ['floor_tiles', 'marble', 'plates', 'painted', 'fabric'],
   range: ['pavers', 'sand', 'dirt', 'planks', 'blocks', 'plates', 'crate'],
-  flashpoint: ['factory_floor', 'diamond', 'hazard', 'blocks', 'corrugated', 'plates', 'container', 'crate', 'planks']
+  flashpoint: ['factory_floor', 'diamond', 'hazard', 'blocks', 'corrugated', 'plates', 'container', 'crate', 'planks', 'painted']
 };
 // a map built by code, drawn in Town's manner at its builder's end: the meshes it added from `from` on, its materials named to their
 // kinds (townstyle.js; a material named by nobody takes the gradient alone, or is left as it is when it glows, is seen through or
@@ -22923,7 +22995,9 @@ function buildFlashpointArena() {
     kinds: [[concreteFloor, 'terrain'], [concreteFloorAlt, 'terrain:diamond:1.2'], [floorMarking, 'hazard'], [cautionStripe, 'hazard'], [concreteWall, 'blocks'],
       [corrugated, 'corrugated'], [corrugatedRust, 'corrugated'], [subStationMat, 'plates'], [columnMat, 'plates'], [platformEdge, 'plates'], [platformDeck, 'diamond'],
       [containerRedMat, 'container'], [containerBlueMat, 'container'], [containerRustMat, 'container'], [crateMat, 'crate'], [woodPanel, 'planks'],
-      [exitSign, 'skip'], [lampGlow, 'skip']] });
+      [exitSign, 'skip'], [lampGlow, 'skip'],
+      [concreteWallTrim, 'blocks'], [containerRib, 'painted'], [drumMat, 'painted'], [drumLid, 'painted'], [crateRib, 'planks'], [columnTrim, 'plates'],
+      [subStationVent, 'plates'], [ductMat, 'plates'], [pipeMat, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 
   // ===== Play-area edge: invisible perimeter wall + red floor stripe =====
   addBoundaryIndicator(110, 75, 12);

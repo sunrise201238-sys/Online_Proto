@@ -39,35 +39,37 @@ const RAMP_N = 64;
 // THE TILES (b1105qa): the built maps' own pictures, a surface each, drawn by code as Town's paving is drawn — every piece a raised
 // face with a lit edge and a shaded edge, the joints sunk, the pieces' tones apart, so that the pattern reads from afar
 // (shared/tools/maps/tiles/make_concept_tiles.py; until b1105qa the maps wore the ten Camp's model wears, milder, wherever they could).
-// Each: the metres it covers across and down, the least face (m²) that wears it, the place in it that reads the value a surface's
+// Each: the metres it covers across and down, the least face (m²) that wears it (0.2 for all since b1105qe, 0.05 for a crate's face and
+// the hazard stripes — user 2026-12-05: "some objects are not fully textured yet. workbench in Factory/Scrapyard, some stuffs in Station
+// etc.": a workbench's faces, under 3 m² each, stood plain), the place in it that reads the value a surface's
 // colour is set by (a piece's face, or the mean where there are no flat faces) with that value in linear light, and its mean in
 // linear light (a floor's tint is divided by it); `fit`: laid once on each face whole (a crate's face), not by the metre.
 // One entry for each file in client/public/maps/tiles/.
 export const TS_TILES = {
-  asphalt:       { m: [4, 4], minFace: 3, quiet: [0.805664, 0.00293], quietLin: 0.55834, mean: 0.553277 },   // a road's asphalt: aggregate in the binder, sealed cracks
-  pavers:        { m: [2, 2], minFace: 2, quiet: [0.040039, 0.407227], quietLin: 0.64448, mean: 0.571117 },   // concrete pavers, each raised on a bevelled rim
-  setts:         { m: [2, 2], minFace: 1.5, quiet: [0.49707, 0.901367], quietLin: 0.679542, mean: 0.561624 },   // small setts in running bond
-  flagstone:     { m: [3, 3], minFace: 3, quiet: [0.323242, 0.786133], quietLin: 0.686685, mean: 0.555508 },   // a plaza's stone flags, of uneven length
-  gravel:        { m: [1.5, 1.5], minFace: 1.5, quiet: [0.733398, 0.438477], quietLin: 0.768151, mean: 0.427393 },   // gravel and ballast: packed pebbles
-  grass:         { m: [3, 3], minFace: 2, quiet: [0.25293, 0.928711], quietLin: 0.527115, mean: 0.525052 },   // a lawn's blades in tufts
-  dirt:          { m: [4, 4], minFace: 2, quiet: [0.249023, 0.946289], quietLin: 0.701102, mean: 0.487972 },   // dry earth cracked into plates
-  sand:          { m: [3, 3], minFace: 2, quiet: [0.274414, 0.438477], quietLin: 0.630757, mean: 0.624044 },   // sand in wind ripples
-  factory_floor: { m: [6, 6], minFace: 4, quiet: [0.698242, 0.387695], quietLin: 0.64448, mean: 0.57764 },   // a hall's cast slabs: saw cuts, stains, scuffs
-  marble:        { m: [4, 4], minFace: 3, quiet: [0.040039, 0.758789], quietLin: 0.887923, mean: 0.804911 },   // polished marble tiles, veined
-  floor_tiles:   { m: [2.4, 2.4], minFace: 2, quiet: [0.633789, 0.022461], quietLin: 0.768151, mean: 0.674987 },   // a concourse's ceramic tiles
-  diamond:       { m: [1.2, 1.2], minFace: 1.5, quiet: [0.032227, 0.553711], quietLin: 0.571125, mean: 0.572709 },   // tread plate
-  bricks:        { m: [1.6, 1.6], minFace: 2, quiet: [0.389648, 0.331055], quietLin: 0.745404, mean: 0.57136 },   // bricks in running bond
-  blocks:        { m: [2.4, 2.4], minFace: 3, quiet: [0.678711, 0.516602], quietLin: 0.723055, mean: 0.599272 },   // concrete masonry blocks
-  stone:         { m: [3, 3], minFace: 3, quiet: [0.049805, 0.25293], quietLin: 0.73791, mean: 0.57946 },   // dressed stone in courses
-  corrugated:    { m: [2, 4], minFace: 4, quiet: [0.077148, 0.180664], quietLin: 0.603827, mean: 0.59107 },   // a corrugated sheet: ridges upright, a lap seam
-  plates:        { m: [3, 3], minFace: 3, quiet: [0.805664, 0.329102], quietLin: 0.658375, mean: 0.598409 },   // riveted plates
-  container:     { m: [2.4, 2.4], minFace: 3, quiet: [0.12793, 0.602539], quietLin: 0.651406, mean: 0.65476 },   // a shipping container's ribbed side
-  painted:       { m: [3, 3], minFace: 3, quiet: [0.407227, 0.024414], quietLin: 0.693872, mean: 0.660943 },   // painted metal: panels, bolts, scratches, grime
-  hazard:        { m: [1, 1], minFace: 0.3, quiet: [0.77832, 0.774414], quietLin: 0.745404, mean: 0.39312 },   // hazard stripes
-  planks:        { m: [1.6, 1.6], minFace: 1, quiet: [0.09082, 0.026367], quietLin: 0.708376, mean: 0.577041 },   // planks: grain, staggered ends
-  crate:         { m: [1, 1], minFace: 0.3, quiet: [0.838867, 0.508789], quietLin: 0.672443, mean: 0.565512, fit: true },   // a crate's face, fitted to each face
-  roof_tiles:    { m: [2, 2], minFace: 3, quiet: [0.180664, 0.942383], quietLin: 0.799103, mean: 0.681876 },   // roof tiles lapping down the slope
-  fabric:        { m: [1, 1], minFace: 1, quiet: [0.71582, 0.65332], quietLin: 0.672443, mean: 0.672705 }    // canvas: a coarse weave, a seam
+  asphalt:       { m: [4, 4], minFace: 0.2, quiet: [0.805664, 0.00293], quietLin: 0.55834, mean: 0.553277 },   // a road's asphalt: aggregate in the binder, sealed cracks
+  pavers:        { m: [2, 2], minFace: 0.2, quiet: [0.040039, 0.407227], quietLin: 0.64448, mean: 0.571117 },   // concrete pavers, each raised on a bevelled rim
+  setts:         { m: [2, 2], minFace: 0.2, quiet: [0.49707, 0.901367], quietLin: 0.679542, mean: 0.561624 },   // small setts in running bond
+  flagstone:     { m: [3, 3], minFace: 0.2, quiet: [0.323242, 0.786133], quietLin: 0.686685, mean: 0.555508 },   // a plaza's stone flags, of uneven length
+  gravel:        { m: [1.5, 1.5], minFace: 0.2, quiet: [0.733398, 0.438477], quietLin: 0.768151, mean: 0.427393 },   // gravel and ballast: packed pebbles
+  grass:         { m: [3, 3], minFace: 0.2, quiet: [0.25293, 0.928711], quietLin: 0.527115, mean: 0.525052 },   // a lawn's blades in tufts
+  dirt:          { m: [4, 4], minFace: 0.2, quiet: [0.249023, 0.946289], quietLin: 0.701102, mean: 0.487972 },   // dry earth cracked into plates
+  sand:          { m: [3, 3], minFace: 0.2, quiet: [0.274414, 0.438477], quietLin: 0.630757, mean: 0.624044 },   // sand in wind ripples
+  factory_floor: { m: [6, 6], minFace: 0.2, quiet: [0.698242, 0.387695], quietLin: 0.64448, mean: 0.57764 },   // a hall's cast slabs: saw cuts, stains, scuffs
+  marble:        { m: [4, 4], minFace: 0.2, quiet: [0.040039, 0.758789], quietLin: 0.887923, mean: 0.804911 },   // polished marble tiles, veined
+  floor_tiles:   { m: [2.4, 2.4], minFace: 0.2, quiet: [0.633789, 0.022461], quietLin: 0.768151, mean: 0.674987 },   // a concourse's ceramic tiles
+  diamond:       { m: [1.2, 1.2], minFace: 0.2, quiet: [0.032227, 0.553711], quietLin: 0.571125, mean: 0.572709 },   // tread plate
+  bricks:        { m: [1.6, 1.6], minFace: 0.2, quiet: [0.389648, 0.331055], quietLin: 0.745404, mean: 0.57136 },   // bricks in running bond
+  blocks:        { m: [2.4, 2.4], minFace: 0.2, quiet: [0.678711, 0.516602], quietLin: 0.723055, mean: 0.599272 },   // concrete masonry blocks
+  stone:         { m: [3, 3], minFace: 0.2, quiet: [0.049805, 0.25293], quietLin: 0.73791, mean: 0.57946 },   // dressed stone in courses
+  corrugated:    { m: [2, 4], minFace: 0.2, quiet: [0.077148, 0.180664], quietLin: 0.603827, mean: 0.59107 },   // a corrugated sheet: ridges upright, a lap seam
+  plates:        { m: [3, 3], minFace: 0.2, quiet: [0.805664, 0.329102], quietLin: 0.658375, mean: 0.598409 },   // riveted plates
+  container:     { m: [2.4, 2.4], minFace: 0.2, quiet: [0.12793, 0.602539], quietLin: 0.651406, mean: 0.65476 },   // a shipping container's ribbed side
+  painted:       { m: [3, 3], minFace: 0.2, quiet: [0.407227, 0.024414], quietLin: 0.693872, mean: 0.660943 },   // painted metal: panels, bolts, scratches, grime
+  hazard:        { m: [1, 1], minFace: 0.05, quiet: [0.77832, 0.774414], quietLin: 0.745404, mean: 0.39312 },   // hazard stripes
+  planks:        { m: [1.6, 1.6], minFace: 0.2, quiet: [0.09082, 0.026367], quietLin: 0.708376, mean: 0.577041 },   // planks: grain, staggered ends
+  crate:         { m: [1, 1], minFace: 0.05, quiet: [0.838867, 0.508789], quietLin: 0.672443, mean: 0.565512, fit: true },   // a crate's face, fitted to each face
+  roof_tiles:    { m: [2, 2], minFace: 0.2, quiet: [0.180664, 0.942383], quietLin: 0.799103, mean: 0.681876 },   // roof tiles lapping down the slope
+  fabric:        { m: [1, 1], minFace: 0.2, quiet: [0.71582, 0.65332], quietLin: 0.672443, mean: 0.672705 }    // canvas: a coarse weave, a seam
 };
 
 // ---- colour: sRGB and OKLab / OKLCH (Björn Ottosson's), as the tool's
@@ -156,12 +158,17 @@ const lookOf = (mt) => [mt.color?.getHex?.('srgb'), mt.roughness, mt.metalness, 
 export function townStyle(meshes, opts) {
   const byMat = new Map(), byLook = new Map();
   for (const [mt, kind] of opts.kinds ?? []) { byMat.set(mt, kind); byLook.set(lookOf(mt), kind); }
+  // (a fading piece's material is the fade's own clone, made see-through by the fade; its parts may share it with only the first part
+  //  registered — a train car's skirt, stripe and wheel sets share the body's — so the piece's word is read for every mesh wearing it,
+  //  b1105qe)
+  const fadeWord = new Map();
+  for (const m of meshes) if (m?.userData?.fadeBox && m.material && !Array.isArray(m.material)) fadeWord.set(m.material, !!m.userData.fadeBox.ownTransparent);
   // (a material named by nobody is drawn with the gradient alone — unless it is not a lit standard material, wears a picture of its own
   //  (a sign's lettering, a pad's ring), glows, or is seen through (a glass, water): those are left as they are. A piece that fades is
   //  made see-through by the fade itself (registerWallFade), so its own word is asked: `fadeBox.ownTransparent`.)
   const kindOf = (mt, mesh) => {
     const k = byMat.get(mt) ?? byLook.get(lookOf(mt)); if (k) return k;
-    const seeThrough = (mesh.userData?.fadeBox ? mesh.userData.fadeBox.ownTransparent : mt.transparent) || mt.opacity < 1;
+    const seeThrough = (mesh.userData?.fadeBox ? mesh.userData.fadeBox.ownTransparent : fadeWord.has(mt) ? fadeWord.get(mt) : mt.transparent) || mt.opacity < 1;
     const glows = (mt.emissive?.getHex?.() ?? 0) !== 0 && (mt.emissiveIntensity ?? 1) > 0;
     return !mt.isMeshStandardMaterial || mt.map || glows || seeThrough ? 'skip' : 'plain';
   };
@@ -206,15 +213,25 @@ export function townStyle(meshes, opts) {
     }
     const T = TS_TILES[kind] ?? null, quietLin = T ? T.quietLin : 1;
     // the part's height (the mesh: a box, a drum, a panel), and each corner's place on its strip
-    const H = maxY - minY, Hm = H / UNIT, span = Math.min(SPAN_MAX, Math.max(SPAN_MIN, SPAN_PER_M * Hm)), ramp = rampOf(base);
+    // (a geometry may give its own reach — a tree's crown, light at its top and dark at its foot as Town's are — and its corners their
+    //  own steps along the strip: the crown's octagons a step lighter than the leaves round them; foliage.js, b1105qe)
+    const H = maxY - minY, Hm = H / UNIT, span = geo.userData?.tsSpan ?? Math.min(SPAN_MAX, Math.max(SPAN_MIN, SPAN_PER_M * Hm)), ramp = rampOf(base);
+    const tone = geo.attributes.tsTone ?? null;
     const col = new Float32Array(n * 3);
     // a face's area (m²) by the geometry's own measures: the rule of size — only a large face wears the pattern
     const p = geo.parameters ?? {}, type = geo.type;
+    // (an extruded slab — Streets' roadblocks — is measured by its box: a corner's face the box's face across the way it looks, b1105qe)
+    let ext = null;
+    if (type === 'ExtrudeGeometry') { if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox; ext = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z]; }
     const faceArea = (i) => {
       const a = nor ? Math.abs(nor.getX(i)) : 0, b = nor ? Math.abs(nor.getY(i)) : 1;
       if (type === 'BoxGeometry') return (a > 0.5 ? p.height * p.depth : b > 0.5 ? p.width * p.depth : p.width * p.height) / (UNIT * UNIT);
       if (type === 'PlaneGeometry') return (p.width * p.height) / (UNIT * UNIT);
       if (type === 'CylinderGeometry') { const r = ((p.radiusTop ?? 1) + (p.radiusBottom ?? 1)) / 2; return (b > 0.5 ? Math.PI * r * r : 2 * Math.PI * r * p.height) / (UNIT * UNIT); }
+      if (type === 'ConeGeometry') { const r = p.radius ?? 1; return (b > 0.99 ? Math.PI * r * r : Math.PI * r * Math.hypot(r, p.height ?? 1)) / (UNIT * UNIT); }   // (b1105qe)
+      if (type === 'CircleGeometry') { const r = p.radius ?? 1; return r * r * (p.thetaLength ?? 2 * Math.PI) / 2 / (UNIT * UNIT); }   // (b1105qe: a flat disc)
+      if (ext) { const c = nor ? Math.abs(nor.getZ(i)) : 0; return (a >= b && a >= c ? ext[1] * ext[2] : b >= c ? ext[0] * ext[2] : ext[0] * ext[1]) / (UNIT * UNIT); }
+      if (type === 'SphereGeometry') { const r = p.radius ?? 1, t0 = p.thetaStart ?? 0; return r * r * (p.phiLength ?? 2 * Math.PI) * (Math.cos(t0) - Math.cos(t0 + (p.thetaLength ?? Math.PI))) / (UNIT * UNIT); }   // (b1105qe: the whole ball, or the part of it it is)
       return 0;
     };
     // (a box's other upright faces ride its largest face's pattern when they are half a square metre or more: a wall's end shows
@@ -224,7 +241,7 @@ export function townStyle(meshes, opts) {
     for (let i = 0; i < n; i += 1) {
       const y = wp[i * 3 + 1], nx = wn[i * 3], ny = wn[i * 3 + 1], nz = wn[i * 3 + 2];
       const hrel = Hm > 0.05 ? (y - minY) / H : 0.5;
-      const t = Math.min(0.98, Math.max(0.02, T_MID + span * (0.5 - hrel) - UP_LIGHTER * smooth(0.5, 0.9, ny) + DOWN_DARKER * smooth(0.3, 0.8, -ny)));
+      const t = Math.min(0.98, Math.max(0.02, T_MID + span * (0.5 - hrel) - UP_LIGHTER * smooth(0.5, 0.9, ny) + DOWN_DARKER * smooth(0.3, 0.8, -ny) + (tone ? tone.getX(i) : 0)));
       const f = t * (RAMP_N - 1), i0 = Math.min(RAMP_N - 2, Math.floor(f)), fr = f - i0;
       let r = (ramp[i0 * 3] * (1 - fr) + ramp[i0 * 3 + 3] * fr) / quietLin, g = (ramp[i0 * 3 + 1] * (1 - fr) + ramp[i0 * 3 + 4] * fr) / quietLin, b = (ramp[i0 * 3 + 2] * (1 - fr) + ramp[i0 * 3 + 5] * fr) / quietLin;
       const over = Math.max(r, g, b); if (over > 1) { r /= over; g /= over; b /= over; }   // (a colour too light for its picture is held at its lightest, its hue kept)
@@ -232,8 +249,11 @@ export function townStyle(meshes, opts) {
       const area = faceArea(i);
       if (T && (area >= T.minFace || (meshWears && Math.abs(ny) < 0.05 && area >= 0.5))) {
         if (T.fit) count.patterned += 1;   // (a picture fitted to each face, a crate's: the geometry's own 0..1 on the face is kept)
-        else if (type === 'CylinderGeometry' && Math.abs(nor ? nor.getY(i) : 1) < 0.7) {   // (a tank's or a pillar's side: wrapped round it, by its own u round it and v down it)
-          const r = ((p.radiusTop ?? 1) + (p.radiusBottom ?? 1)) / 2;
+        else if (type === 'SphereGeometry') {   // (a ball, a dome: wrapped round it by its own u, down it from the pole by its own v — b1105qe)
+          const r = p.radius ?? 1;
+          uv.setXY(i, uv.getX(i) * (p.phiLength ?? 2 * Math.PI) * r / (T.m[0] * UNIT), (1 - uv.getY(i)) * (p.thetaLength ?? Math.PI) * r / (T.m[1] * UNIT)); count.patterned += 1;
+        } else if ((type === 'CylinderGeometry' || type === 'ConeGeometry') && Math.abs(nor ? nor.getY(i) : 1) < (type === 'ConeGeometry' ? 0.99 : 0.7)) {   // (a tank's or a pillar's side, and since b1105qe a cone's: wrapped round it, by its own u round it and v down it)
+          const r = type === 'ConeGeometry' ? (p.radius ?? 1) / 2 : ((p.radiusTop ?? 1) + (p.radiusBottom ?? 1)) / 2;
           uv.setXY(i, uv.getX(i) * 2 * Math.PI * r / (T.m[0] * UNIT), (1 - uv.getY(i)) * p.height / (T.m[1] * UNIT)); count.patterned += 1;
         } else {   // laid by the face's own plane: level across it, plumb down it
           const [across, down] = layAcrossDown(wp[i * 3], y, wp[i * 3 + 2], nx, ny, nz);

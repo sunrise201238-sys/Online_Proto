@@ -1,0 +1,90 @@
+// STREETS' AVENUE DOUBLED AND ITS GROUND ONE WALKING PATH; STATION'S RAILROAD 2.5 TIMES AS WIDE (b1105qe; user 2026-12-05, with a
+// picture of Streets marked: "1. make the marked areas in street same part of the gray walking path, the rightest section is not
+// marked due to the building block, but apply there symmetrically. 2. double the width of the middle road in street, then add some
+// traffic lines on it. 3. 2.5 times the width of the middle railroad in Station including everything on it (train, rails etc.)"; of
+// the ways drawn for them, "B 地圖兩側各往外擴 12：大道 48 寬，其他東西尺寸不變、往外移", "B 地圖兩側各往外擴 16.5：鐵道 55 寬，月台
+// 深度不變" and "甲：火車與鐵軌一起變寬 2.5 倍"). The page's builders read as text, and the shared sim's collision, bounds and spawns —
+// the server's, the bots' and the page's alike — checked against them.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { getArenaObstacles, getArenaSurfaces, getArenaBounds, getArenaSpawns } from '../src/sim/arena.js';
+
+const ROOT = new URL('../../', import.meta.url);
+const main = readFileSync(new URL('client/src/main.js', ROOT), 'utf8');
+const bodyOf = (fn) => { const a = main.indexOf(`function ${fn}() {\n`); return main.slice(a, main.indexOf('\n}\n', a)); };
+const GROUND = 2.45;   // (GROUND_BASE_Y)
+
+test('Streets: the avenue 48 wide, the map 12 deeper each side, everything beyond the avenue as it was, 12 further out', () => {
+  const b = bodyOf('buildStreetsArena');
+  assert.match(b, /const AVE = 24;/); assert.match(b, /const ZOUT = 12;/); assert.match(b, /const zo = \(z\) => z \+ Math\.sign\(z\) \* ZOUT;/);
+  assert.match(b, /const HALF_Z = 92 \+ ZOUT;/); assert.match(b, /const WALK_Y = 0\.45;/);
+  for (const [k, v] of [['BRIDGE_MIN_Z', 'zo\\(-28\\)'], ['BRIDGE_MAX_Z', 'zo\\(28\\)'], ['RAMP_S_MIN_Z', 'zo\\(-56\\)'], ['RAMP_N_MAX_Z', 'zo\\(56\\)']]) assert.match(b, new RegExp(`const ${k} = ${v};`), k);
+  assert.deepEqual(getArenaBounds('arena2'), { halfX: 136, halfZ: 104 }, 'the play area 272 by 208, where it was 272 by 184');
+  // the avenue clear: nothing of the collision stands in it but the bridge over it and the outer walls along the map's ends
+  for (const o of getArenaObstacles('arena2')) {
+    if (o.maxZ <= -24 || o.minZ >= 24) continue;
+    assert.ok(o.minY >= 8 || Math.abs(o.minX) >= 136 || Math.abs(o.maxX) >= 136, `in the avenue: ${JSON.stringify(o)}`);
+  }
+  // the bridge spans it, its ramps down to the walking path
+  const s = getArenaSurfaces('arena2');
+  assert.ok(s.some((f) => f.type === 'flat' && f.minZ === -40 && f.maxZ === 40 && f.maxTop === 8), 'the deck over the avenue, 80 long');
+  const ramp = (z0, z1, y0, y1) => s.some((f) => f.type === 'ramp' && f.minZ === z0 && f.maxZ === z1 && f.lowY === y0 && f.highY === y1);
+  assert.ok(ramp(-68, -40, 0.45, 8) && ramp(40, 68, 8, 0.45), 'the ramps from the deck down to the walking path, 28 long');
+});
+
+test('Streets: every ground but the avenue one walking path at the sidewalks\' height, both sides whole', () => {
+  const b = bodyOf('buildStreetsArena');
+  assert.match(b, /for \(const side of \[-1, 1\]\) \{\n    addPlatform\(\{ minX: -\(128 \+ OUTBOARD\), maxX: 128 \+ OUTBOARD, minZ: side < 0 \? -HALF_Z : AVE, maxZ: side < 0 \? -AVE : HALF_Z, top: WALK_Y, material: sidewalk \}\);/);
+  const s = getArenaSurfaces('arena2');
+  assert.deepEqual(s.filter((f) => f.maxTop === 0.45 && f.type === 'flat').map((f) => [f.minX, f.maxX, f.minZ, f.maxZ]), [[-136, 136, -104, -24], [-136, 136, 24, 104]], 'from the avenue\'s edge to the map\'s, end to end');
+  // the spawns on it, where the play area's corners moved, the page's own the same
+  const sp = getArenaSpawns('arena2');
+  assert.deepEqual([sp.p1.x, sp.p1.z, sp.p2.x, sp.p2.z], [-126, -94, 126, 94]); assert.ok(Math.abs(sp.p1.y - (GROUND + 0.45)) < 1e-9);
+  assert.match(main, /state\.player\.body\.position\.set\(-126, 2\.9, -94\);\n    state\.enemy\.body\.position\.set\(126, 2\.9, 94\);/);
+});
+
+test('Streets: the avenue\'s lines — a double yellow down the middle, a dashed white between the lanes each way, a white along each edge, a zebra at each crossing — paint, left as it is', () => {
+  const b = bodyOf('buildStreetsArena');
+  assert.match(b, /const laneWhite = new THREE\.MeshStandardMaterial\(\{ color: 0xe8e6df, roughness: 0\.8 \}\);/);
+  assert.match(b, /const laneYellow = new THREE\.MeshStandardMaterial\(\{ color: 0xe6b32e, roughness: 0\.8 \}\);/);
+  assert.match(b, /for \(const zc of \[-0\.45, 0\.45\]\) yellow\.push\(\[a, b, zc - 0\.17, zc \+ 0\.17\]\);/, 'the double yellow line');
+  assert.match(b, /for \(const zc of \[-\(AVE - 1\.4\), AVE - 1\.4\]\) white\.push\(\[a, b, zc - 0\.22, zc \+ 0\.22\]\);/, 'the edge lines');
+  assert.match(b, /for \(let x = a; x < b; x \+= 12\) for \(const zc of \[-AVE \/ 2, AVE \/ 2\]\) white\.push\(\[x, Math\.min\(x \+ 6, b\), zc - 0\.2, zc \+ 0\.2\]\);/, 'the lane lines, 6 on and 6 off');
+  assert.match(b, /const LINE_X = 140, CROSS = \[\[-38, -28\], \[28, 38\]\];/);
+  assert.match(b, /for \(const \[c0, c1\] of CROSS\) for \(let z = -\(AVE - 2\.6\); z <= AVE - 2\.6 \+ 1e-6; z \+= 2\.6\) white\.push\(\[c0 \+ 0\.8, c1 - 0\.8, z - 0\.65, z \+ 0\.65\]\);/, 'the zebra\'s bars across the avenue');
+  assert.match(b, /paint\(laneYellow, yellow\); paint\(laneWhite, white\);/, 'one mesh a colour');
+  // the red edge on whichever ground is there: on the walking path its top, across the avenue the road (the helper's own lay under it)
+  assert.match(b, /addBoundaryIndicator\(128 \+ OUTBOARD, HALF_Z, 28, false\);/, 'the edge\'s walls, no stripe of the helper\'s');
+  assert.match(b, /for \(const zEdge of \[HALF_Z - inset, -\(HALF_Z - inset\)\]\) stripe\(0, WALK_Y \+ 0\.05, zEdge, 2 \* HX - 4, 1\.4\);/);
+  assert.match(b, /for \(const sg of \[1, -1\]\) stripe\(xEdge, WALK_Y \+ 0\.05, sg \* \(AVE \+ HALF_Z - 2\) \/ 2, 1\.4, HALF_Z - 2 - AVE\);\n      stripe\(xEdge, 0\.05, 0, 1\.4, 2 \* AVE\);/);
+  assert.match(b, /\[laneWhite, 'skip'\], \[laneYellow, 'skip'\]/, 'the style leaves the paint as it is');
+  assert.ok(!/addBlockingBox\([^)]*lane(White|Yellow)/.test(b) && !/addPlatform\([^)]*lane(White|Yellow)/.test(b), 'no collision');
+});
+
+test('Station: the railroad 55 wide and everything on it 2.5 times as wide; the platforms as deep as they were, 16.5 further out; the map with them', () => {
+  const b = bodyOf('buildStationArena');
+  assert.match(b, /const TS = 2\.5;/); assert.match(b, /const ZOUT = 16\.5;/); assert.match(b, /const zs = \(z\) => z \+ Math\.sign\(z\) \* ZOUT;/);
+  assert.match(b, /const HALF_Z = 132 \+ ZOUT;/); assert.match(b, /const TRACK_Z_HALF = 11 \* TS;/);
+  assert.match(b, /for \(const z of \[8 \* TS, -8 \* TS\]\) \{\n    const bal = new THREE\.Mesh\(new THREE\.PlaneGeometry\(2 \* HALF_X, 4\.6 \* TS\), ballast\);/, 'the ballast');
+  assert.match(b, /const tie = new THREE\.Mesh\(new THREE\.BoxGeometry\(1\.4, 0\.25, 4\.6 \* TS\), railTie\);/, 'the ties');
+  assert.match(b, /for \(const dz of \[-1\.5 \* TS, 1\.5 \* TS\]\) \{\n      const rail = new THREE\.Mesh\(new THREE\.BoxGeometry\(2 \* HALF_X, 0\.28, 0\.28 \* TS\), railSteel\);/, 'the rails and their gauge');
+  for (const part of ['5 \\* TS', '5\\.4 \\* TS', '5\\.2 \\* TS', '5\\.05 \\* TS']) assert.match(b, new RegExp(`BoxGeometry\\([^)]*${part}\\)`), `a car's part ${part.replace(/\\/g, '')} deep`);
+  assert.match(b, /new THREE\.CylinderGeometry\(1\.1, 1\.1, 5\.2 \* TS, 16\), trainAccent\)/, 'the wheel sets as long as the car is wide');
+  assert.deepEqual(getArenaBounds('station'), { halfX: 138, halfZ: 154.5 }, 'the play area 33 deeper');
+  // the collision: the platforms from the railroad's edge to the map's, the cars 12.5 deep on tracks 20 out, the platforms' faces at 27.5
+  const s = getArenaSurfaces('station');
+  assert.deepEqual(s.map((f) => [f.minZ, f.maxZ, f.maxTop]), [[27.5, 161.5, 4], [-161.5, -27.5, 4]]);
+  const o = getArenaObstacles('station');
+  const cars = o.filter((x) => x.maxY === 8 && x.maxZ - x.minZ > 12 && Math.abs((x.minZ + x.maxZ) / 2) === 20);
+  assert.ok(cars.length >= 6, `${cars.length} cars on the two tracks`); for (const c of cars) assert.equal(c.maxZ - c.minZ, 12.5, 'a car 5 × 2.5 deep');
+  assert.ok(o.some((x) => x.minZ === 27.25 && x.maxZ === 27.75 && x.maxY === 4) && o.some((x) => x.minZ === -27.75 && x.maxZ === -27.25 && x.maxY === 4), 'the platforms\' faces at the railroad\'s edges');
+  // nothing else in the railroad but the cars, the faces and the outer walls
+  for (const x of o) {
+    if (x.maxZ <= -27.5 || x.minZ >= 27.5) continue;
+    assert.ok(cars.includes(x) || Math.abs(Math.abs((x.minZ + x.maxZ) / 2) - 27.5) < 0.3 || Math.abs(x.minX) >= 134 || Math.abs(x.maxX) >= 134 || x.maxZ - x.minZ > 300, `in the railroad: ${JSON.stringify(x)}`);
+  }
+  const sp = getArenaSpawns('station');
+  assert.deepEqual([sp.p1.x, sp.p1.z, sp.p2.x, sp.p2.z], [-128, -128.5, 128, 128.5], 'the spawns 16.5 further out, on the platforms'); assert.ok(Math.abs(sp.p1.y - (GROUND + 4)) < 1e-9);
+  assert.match(main, /state\.player\.body\.position\.set\(-128, 6\.45, -128\.5\);\n    state\.enemy\.body\.position\.set\(128, 6\.45, 128\.5\);/);
+});

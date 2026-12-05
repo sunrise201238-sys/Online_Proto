@@ -30,12 +30,12 @@ import { padRow } from './pads.js';   // (ARENA_PADS: the transporters' rows in 
 // global behaviour).
 const MAP_BOUNDARY = {
   arena1:     { halfX: 120, halfZ: 120 },  // Plain Field
-  arena2:     { halfX: 136, halfZ:  92 },  // Streets (halfX +8: map extended for the doubled bridge, 2026-08-14)
+  arena2:     { halfX: 136, halfZ: 104 },  // Streets (halfX +8: map extended for the doubled bridge, 2026-08-14; halfZ +12 for the doubled avenue, b1105qe)
   factory:    { halfX: 130, halfZ: 105 },
   factory2:   { halfX: 130, halfZ: 105 },
   square:     { halfX: 116, halfZ: 106 },
   lobby:      { halfX: 138, halfZ: 138 },
-  station:    { halfX: 138, halfZ: 138 },
+  station:    { halfX: 138, halfZ: 154.5 },   // (halfZ +16.5 for the railroad 2.5 times as wide, b1105qe)
   flashpoint: { halfX: 110, halfZ:  75 },
   airport:    { halfX: 138, halfZ: 112 },
   town:       { halfX: 270, halfZ: 200 },   // Invasion Map, the town block (135 x 100 m at 4 units per metre)
@@ -2917,16 +2917,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -122,
         "maxX": -94,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 0,
         "maxY": 14
       },
       {
         "minX": -122,
         "maxX": -94,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 14,
         "maxY": 36,
         "topBuffer": 2
@@ -2934,16 +2934,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -87,
         "maxX": -65,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 0,
         "maxY": 11
       },
       {
         "minX": -87,
         "maxX": -65,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 11,
         "maxY": 33,
         "topBuffer": 2
@@ -2951,16 +2951,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -57,
         "maxX": -43,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 0,
         "maxY": 16
       },
       {
         "minX": -57,
         "maxX": -43,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 16,
         "maxY": 38,
         "topBuffer": 2
@@ -2968,16 +2968,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 43,
         "maxX": 57,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 0,
         "maxY": 16
       },
       {
         "minX": 43,
         "maxX": 57,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 16,
         "maxY": 38,
         "topBuffer": 2
@@ -2985,16 +2985,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 65,
         "maxX": 87,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 0,
         "maxY": 12
       },
       {
         "minX": 65,
         "maxX": 87,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 12,
         "maxY": 34,
         "topBuffer": 2
@@ -3002,16 +3002,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 94,
         "maxX": 122,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 0,
         "maxY": 15
       },
       {
         "minX": 94,
         "maxX": 122,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "minY": 15,
         "maxY": 37,
         "topBuffer": 2
@@ -3019,16 +3019,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -122,
         "maxX": -94,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 0,
         "maxY": 13
       },
       {
         "minX": -122,
         "maxX": -94,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 13,
         "maxY": 35,
         "topBuffer": 2
@@ -3036,16 +3036,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -87,
         "maxX": -65,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 0,
         "maxY": 16
       },
       {
         "minX": -87,
         "maxX": -65,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 16,
         "maxY": 38,
         "topBuffer": 2
@@ -3053,16 +3053,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -57,
         "maxX": -43,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 0,
         "maxY": 12
       },
       {
         "minX": -57,
         "maxX": -43,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 12,
         "maxY": 34,
         "topBuffer": 2
@@ -3070,16 +3070,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 43,
         "maxX": 57,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 0,
         "maxY": 14
       },
       {
         "minX": 43,
         "maxX": 57,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 14,
         "maxY": 36,
         "topBuffer": 2
@@ -3087,16 +3087,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 65,
         "maxX": 87,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 0,
         "maxY": 17
       },
       {
         "minX": 65,
         "maxX": 87,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 17,
         "maxY": 39,
         "topBuffer": 2
@@ -3104,16 +3104,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 94,
         "maxX": 122,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 0,
         "maxY": 12
       },
       {
         "minX": 94,
         "maxX": 122,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "minY": 12,
         "maxY": 34,
         "topBuffer": 2
@@ -3121,82 +3121,136 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.4,
         "maxX": -16,
-        "minZ": -28,
-        "maxZ": 28,
+        "minZ": -40,
+        "maxZ": 40,
         "minY": 8,
         "maxY": 9.600000000000001
       },
       {
         "minX": 16,
         "maxX": 16.4,
-        "minZ": -28,
-        "maxZ": 28,
+        "minZ": -40,
+        "maxZ": 40,
         "minY": 8,
         "maxY": 9.600000000000001
       },
       {
         "minX": -16.45,
         "maxX": -15.95,
-        "minZ": -28,
-        "maxZ": -16,
+        "minZ": -40,
+        "maxZ": -28,
         "minY": 8,
         "maxY": 16
       },
       {
         "minX": -16.45,
         "maxX": -15.95,
-        "minZ": 16,
-        "maxZ": 28,
+        "minZ": 28,
+        "maxZ": 40,
         "minY": 8,
         "maxY": 16
       },
       {
         "minX": 15.95,
         "maxX": 16.45,
-        "minZ": -28,
-        "maxZ": -16,
+        "minZ": -40,
+        "maxZ": -28,
         "minY": 8,
         "maxY": 16
       },
       {
         "minX": 15.95,
         "maxX": 16.45,
-        "minZ": 16,
-        "maxZ": 28,
+        "minZ": 28,
+        "maxZ": 40,
         "minY": 8,
         "maxY": 16
       },
       {
         "minX": -16.1,
         "maxX": -14.700000000000001,
-        "minZ": -15.7,
-        "maxZ": -14.3,
+        "minZ": -27.7,
+        "maxZ": -26.3,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 14.700000000000001,
         "maxX": 16.1,
-        "minZ": -15.7,
-        "maxZ": -14.3,
+        "minZ": -27.7,
+        "maxZ": -26.3,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -16.1,
         "maxX": -14.700000000000001,
-        "minZ": 14.3,
-        "maxZ": 15.7,
+        "minZ": 26.3,
+        "maxZ": 27.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 14.700000000000001,
         "maxX": 16.1,
-        "minZ": 14.3,
-        "maxZ": 15.7,
+        "minZ": 26.3,
+        "maxZ": 27.7,
         "minY": 0,
         "maxY": 8
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": -68,
+        "maxZ": -66,
+        "minY": 0,
+        "maxY": 0.4,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": -66,
+        "maxZ": -64,
+        "minY": 0,
+        "maxY": 0.9392857142857143,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": -64,
+        "maxZ": -62,
+        "minY": 0,
+        "maxY": 1.4785714285714284,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": -62,
+        "maxZ": -60,
+        "minY": 0,
+        "maxY": 2.017857142857143,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": -60,
+        "maxZ": -58,
+        "minY": 0,
+        "maxY": 2.5571428571428574,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": -58,
+        "maxZ": -56,
+        "minY": 0,
+        "maxY": 3.0964285714285715,
+        "topBuffer": 0
       },
       {
         "minX": -16,
@@ -3204,7 +3258,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -56,
         "maxZ": -54,
         "minY": 0,
-        "maxY": 0.4,
+        "maxY": 3.6357142857142857,
         "topBuffer": 0
       },
       {
@@ -3213,7 +3267,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -54,
         "maxZ": -52,
         "minY": 0,
-        "maxY": 0.9392857142857143,
+        "maxY": 4.175,
         "topBuffer": 0
       },
       {
@@ -3222,7 +3276,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -52,
         "maxZ": -50,
         "minY": 0,
-        "maxY": 1.4785714285714284,
+        "maxY": 4.714285714285714,
         "topBuffer": 0
       },
       {
@@ -3231,7 +3285,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -50,
         "maxZ": -48,
         "minY": 0,
-        "maxY": 2.017857142857143,
+        "maxY": 5.253571428571429,
         "topBuffer": 0
       },
       {
@@ -3240,7 +3294,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -48,
         "maxZ": -46,
         "minY": 0,
-        "maxY": 2.5571428571428574,
+        "maxY": 5.792857142857144,
         "topBuffer": 0
       },
       {
@@ -3249,7 +3303,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -46,
         "maxZ": -44,
         "minY": 0,
-        "maxY": 3.0964285714285715,
+        "maxY": 6.332142857142857,
         "topBuffer": 0
       },
       {
@@ -3258,7 +3312,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -44,
         "maxZ": -42,
         "minY": 0,
-        "maxY": 3.6357142857142857,
+        "maxY": 6.871428571428571,
         "topBuffer": 0
       },
       {
@@ -3267,115 +3321,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": -42,
         "maxZ": -40,
         "minY": 0,
-        "maxY": 4.175,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": -40,
-        "maxZ": -38,
-        "minY": 0,
-        "maxY": 4.714285714285714,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": -38,
-        "maxZ": -36,
-        "minY": 0,
-        "maxY": 5.253571428571429,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": -36,
-        "maxZ": -34,
-        "minY": 0,
-        "maxY": 5.792857142857144,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": -34,
-        "maxZ": -32,
-        "minY": 0,
-        "maxY": 6.332142857142857,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": -32,
-        "maxZ": -30,
-        "minY": 0,
-        "maxY": 6.871428571428571,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": -30,
-        "maxZ": -28,
-        "minY": 0,
         "maxY": 7.4107142857142865,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": 28,
-        "maxZ": 30,
-        "minY": 0,
-        "maxY": 7.4107142857142865,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": 30,
-        "maxZ": 32,
-        "minY": 0,
-        "maxY": 6.871428571428572,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": 32,
-        "maxZ": 34,
-        "minY": 0,
-        "maxY": 6.332142857142857,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": 34,
-        "maxZ": 36,
-        "minY": 0,
-        "maxY": 5.792857142857144,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": 36,
-        "maxZ": 38,
-        "minY": 0,
-        "maxY": 5.253571428571428,
-        "topBuffer": 0
-      },
-      {
-        "minX": -16,
-        "maxX": 16,
-        "minZ": 38,
-        "maxZ": 40,
-        "minY": 0,
-        "maxY": 4.714285714285714,
         "topBuffer": 0
       },
       {
@@ -3384,7 +3330,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 40,
         "maxZ": 42,
         "minY": 0,
-        "maxY": 4.175,
+        "maxY": 7.4107142857142865,
         "topBuffer": 0
       },
       {
@@ -3393,7 +3339,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 42,
         "maxZ": 44,
         "minY": 0,
-        "maxY": 3.635714285714286,
+        "maxY": 6.871428571428572,
         "topBuffer": 0
       },
       {
@@ -3402,7 +3348,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 44,
         "maxZ": 46,
         "minY": 0,
-        "maxY": 3.096428571428571,
+        "maxY": 6.332142857142857,
         "topBuffer": 0
       },
       {
@@ -3411,7 +3357,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 46,
         "maxZ": 48,
         "minY": 0,
-        "maxY": 2.5571428571428574,
+        "maxY": 5.792857142857144,
         "topBuffer": 0
       },
       {
@@ -3420,7 +3366,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 48,
         "maxZ": 50,
         "minY": 0,
-        "maxY": 2.0178571428571432,
+        "maxY": 5.253571428571428,
         "topBuffer": 0
       },
       {
@@ -3429,7 +3375,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 50,
         "maxZ": 52,
         "minY": 0,
-        "maxY": 1.4785714285714289,
+        "maxY": 4.714285714285714,
         "topBuffer": 0
       },
       {
@@ -3438,7 +3384,7 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 52,
         "maxZ": 54,
         "minY": 0,
-        "maxY": 0.9392857142857141,
+        "maxY": 4.175,
         "topBuffer": 0
       },
       {
@@ -3447,22 +3393,76 @@ const GENERATED_ARENA_COLLISION_DATA = {
         "minZ": 54,
         "maxZ": 56,
         "minY": 0,
+        "maxY": 3.635714285714286,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": 56,
+        "maxZ": 58,
+        "minY": 0,
+        "maxY": 3.096428571428571,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": 58,
+        "maxZ": 60,
+        "minY": 0,
+        "maxY": 2.5571428571428574,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": 60,
+        "maxZ": 62,
+        "minY": 0,
+        "maxY": 2.0178571428571432,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": 62,
+        "maxZ": 64,
+        "minY": 0,
+        "maxY": 1.4785714285714289,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": 64,
+        "maxZ": 66,
+        "minY": 0,
+        "maxY": 0.9392857142857141,
+        "topBuffer": 0
+      },
+      {
+        "minX": -16,
+        "maxX": 16,
+        "minZ": 66,
+        "maxZ": 68,
+        "minY": 0,
         "maxY": 0.4,
         "topBuffer": 0
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -55,
-        "maxZ": -49.8,
+        "minZ": -67,
+        "maxZ": -61.800000000000004,
         "minY": 1.2049999999999998,
         "maxY": 2.8049999999999997
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -55,
-        "maxZ": -49.8,
+        "minZ": -67,
+        "maxZ": -61.800000000000004,
         "minY": 0,
         "maxY": 1.205,
         "noProjectile": true,
@@ -3471,16 +3471,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -49.800000000000004,
-        "maxZ": -44.6,
+        "minZ": -61.8,
+        "maxZ": -56.599999999999994,
         "minY": 2.715,
         "maxY": 4.3149999999999995
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -49.800000000000004,
-        "maxZ": -44.6,
+        "minZ": -61.8,
+        "maxZ": -56.599999999999994,
         "minY": 0,
         "maxY": 2.715,
         "noProjectile": true,
@@ -3489,16 +3489,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -44.6,
-        "maxZ": -39.4,
+        "minZ": -56.6,
+        "maxZ": -51.4,
         "minY": 4.225,
         "maxY": 5.824999999999999
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -44.6,
-        "maxZ": -39.4,
+        "minZ": -56.6,
+        "maxZ": -51.4,
         "minY": 0,
         "maxY": 4.225,
         "noProjectile": true,
@@ -3507,16 +3507,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -39.4,
-        "maxZ": -34.199999999999996,
+        "minZ": -51.4,
+        "maxZ": -46.199999999999996,
         "minY": 5.734999999999999,
         "maxY": 7.334999999999999
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -39.4,
-        "maxZ": -34.199999999999996,
+        "minZ": -51.4,
+        "maxZ": -46.199999999999996,
         "minY": 0,
         "maxY": 5.734999999999999,
         "noProjectile": true,
@@ -3525,16 +3525,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -34.2,
-        "maxZ": -29,
+        "minZ": -46.199999999999996,
+        "maxZ": -40.99999999999999,
         "minY": 7.245,
         "maxY": 8.845
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": -34.2,
-        "maxZ": -29,
+        "minZ": -46.199999999999996,
+        "maxZ": -40.99999999999999,
         "minY": 0,
         "maxY": 7.245,
         "noProjectile": true,
@@ -3543,16 +3543,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 49.8,
-        "maxZ": 55,
+        "minZ": 61.800000000000004,
+        "maxZ": 67,
         "minY": 1.2049999999999998,
         "maxY": 2.8049999999999997
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 49.8,
-        "maxZ": 55,
+        "minZ": 61.800000000000004,
+        "maxZ": 67,
         "minY": 0,
         "maxY": 1.205,
         "noProjectile": true,
@@ -3561,16 +3561,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 44.6,
-        "maxZ": 49.800000000000004,
+        "minZ": 56.599999999999994,
+        "maxZ": 61.8,
         "minY": 2.715,
         "maxY": 4.3149999999999995
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 44.6,
-        "maxZ": 49.800000000000004,
+        "minZ": 56.599999999999994,
+        "maxZ": 61.8,
         "minY": 0,
         "maxY": 2.715,
         "noProjectile": true,
@@ -3579,16 +3579,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 39.4,
-        "maxZ": 44.6,
+        "minZ": 51.4,
+        "maxZ": 56.6,
         "minY": 4.225,
         "maxY": 5.824999999999999
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 39.4,
-        "maxZ": 44.6,
+        "minZ": 51.4,
+        "maxZ": 56.6,
         "minY": 0,
         "maxY": 4.225,
         "noProjectile": true,
@@ -3597,16 +3597,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 34.199999999999996,
-        "maxZ": 39.4,
+        "minZ": 46.199999999999996,
+        "maxZ": 51.4,
         "minY": 5.734999999999999,
         "maxY": 7.334999999999999
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 34.199999999999996,
-        "maxZ": 39.4,
+        "minZ": 46.199999999999996,
+        "maxZ": 51.4,
         "minY": 0,
         "maxY": 5.734999999999999,
         "noProjectile": true,
@@ -3615,16 +3615,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 29,
-        "maxZ": 34.2,
+        "minZ": 40.99999999999999,
+        "maxZ": 46.199999999999996,
         "minY": 7.245,
         "maxY": 8.845
       },
       {
         "minX": -16.425,
         "maxX": -15.975,
-        "minZ": 29,
-        "maxZ": 34.2,
+        "minZ": 40.99999999999999,
+        "maxZ": 46.199999999999996,
         "minY": 0,
         "maxY": 7.245,
         "noProjectile": true,
@@ -3633,16 +3633,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -55,
-        "maxZ": -49.8,
+        "minZ": -67,
+        "maxZ": -61.800000000000004,
         "minY": 1.2049999999999998,
         "maxY": 2.8049999999999997
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -55,
-        "maxZ": -49.8,
+        "minZ": -67,
+        "maxZ": -61.800000000000004,
         "minY": 0,
         "maxY": 1.205,
         "noProjectile": true,
@@ -3651,16 +3651,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -49.800000000000004,
-        "maxZ": -44.6,
+        "minZ": -61.8,
+        "maxZ": -56.599999999999994,
         "minY": 2.715,
         "maxY": 4.3149999999999995
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -49.800000000000004,
-        "maxZ": -44.6,
+        "minZ": -61.8,
+        "maxZ": -56.599999999999994,
         "minY": 0,
         "maxY": 2.715,
         "noProjectile": true,
@@ -3669,16 +3669,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -44.6,
-        "maxZ": -39.4,
+        "minZ": -56.6,
+        "maxZ": -51.4,
         "minY": 4.225,
         "maxY": 5.824999999999999
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -44.6,
-        "maxZ": -39.4,
+        "minZ": -56.6,
+        "maxZ": -51.4,
         "minY": 0,
         "maxY": 4.225,
         "noProjectile": true,
@@ -3687,16 +3687,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -39.4,
-        "maxZ": -34.199999999999996,
+        "minZ": -51.4,
+        "maxZ": -46.199999999999996,
         "minY": 5.734999999999999,
         "maxY": 7.334999999999999
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -39.4,
-        "maxZ": -34.199999999999996,
+        "minZ": -51.4,
+        "maxZ": -46.199999999999996,
         "minY": 0,
         "maxY": 5.734999999999999,
         "noProjectile": true,
@@ -3705,16 +3705,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -34.2,
-        "maxZ": -29,
+        "minZ": -46.199999999999996,
+        "maxZ": -40.99999999999999,
         "minY": 7.245,
         "maxY": 8.845
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": -34.2,
-        "maxZ": -29,
+        "minZ": -46.199999999999996,
+        "maxZ": -40.99999999999999,
         "minY": 0,
         "maxY": 7.245,
         "noProjectile": true,
@@ -3723,16 +3723,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 49.8,
-        "maxZ": 55,
+        "minZ": 61.800000000000004,
+        "maxZ": 67,
         "minY": 1.2049999999999998,
         "maxY": 2.8049999999999997
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 49.8,
-        "maxZ": 55,
+        "minZ": 61.800000000000004,
+        "maxZ": 67,
         "minY": 0,
         "maxY": 1.205,
         "noProjectile": true,
@@ -3741,16 +3741,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 44.6,
-        "maxZ": 49.800000000000004,
+        "minZ": 56.599999999999994,
+        "maxZ": 61.8,
         "minY": 2.715,
         "maxY": 4.3149999999999995
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 44.6,
-        "maxZ": 49.800000000000004,
+        "minZ": 56.599999999999994,
+        "maxZ": 61.8,
         "minY": 0,
         "maxY": 2.715,
         "noProjectile": true,
@@ -3759,16 +3759,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 39.4,
-        "maxZ": 44.6,
+        "minZ": 51.4,
+        "maxZ": 56.6,
         "minY": 4.225,
         "maxY": 5.824999999999999
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 39.4,
-        "maxZ": 44.6,
+        "minZ": 51.4,
+        "maxZ": 56.6,
         "minY": 0,
         "maxY": 4.225,
         "noProjectile": true,
@@ -3777,16 +3777,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 34.199999999999996,
-        "maxZ": 39.4,
+        "minZ": 46.199999999999996,
+        "maxZ": 51.4,
         "minY": 5.734999999999999,
         "maxY": 7.334999999999999
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 34.199999999999996,
-        "maxZ": 39.4,
+        "minZ": 46.199999999999996,
+        "maxZ": 51.4,
         "minY": 0,
         "maxY": 5.734999999999999,
         "noProjectile": true,
@@ -3795,16 +3795,16 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 29,
-        "maxZ": 34.2,
+        "minZ": 40.99999999999999,
+        "maxZ": 46.199999999999996,
         "minY": 7.245,
         "maxY": 8.845
       },
       {
         "minX": 15.975,
         "maxX": 16.425,
-        "minZ": 29,
-        "maxZ": 34.2,
+        "minZ": 40.99999999999999,
+        "maxZ": 46.199999999999996,
         "minY": 0,
         "maxY": 7.245,
         "noProjectile": true,
@@ -3813,8 +3813,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16,
         "maxX": 16,
-        "minZ": -28.225,
-        "maxZ": -27.775,
+        "minZ": -40.225,
+        "maxZ": -39.775,
         "minY": 0,
         "maxY": 6,
         "noProjectile": true,
@@ -3823,8 +3823,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16,
         "maxX": 16,
-        "minZ": 27.775,
-        "maxZ": 28.225,
+        "minZ": 39.775,
+        "maxZ": 40.225,
         "minY": 0,
         "maxY": 6,
         "noProjectile": true,
@@ -3833,517 +3833,499 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -4,
         "maxX": 16,
-        "minZ": -71.2,
-        "maxZ": -66.8,
-        "minY": 0,
+        "minZ": -83.2,
+        "maxZ": -78.8,
+        "minY": 0.44999999999999973,
         "maxY": 8
       },
       {
         "minX": -16,
         "maxX": 4,
-        "minZ": 66.8,
-        "maxZ": 71.2,
-        "minY": 0,
+        "minZ": 78.8,
+        "maxZ": 83.2,
+        "minY": 0.44999999999999973,
         "maxY": 8
       },
       {
         "minX": -120.5,
         "maxX": -115.5,
-        "minZ": -96.5,
-        "maxZ": -91.5,
+        "minZ": -108.5,
+        "maxZ": -103.5,
         "minY": 0,
         "maxY": 24
       },
       {
         "minX": 115.5,
         "maxX": 120.5,
-        "minZ": 91.5,
-        "maxZ": 96.5,
+        "minZ": 103.5,
+        "maxZ": 108.5,
         "minY": 0,
         "maxY": 24
       },
       {
         "minX": -120.5,
         "maxX": -115.5,
-        "minZ": 91.5,
-        "maxZ": 96.5,
+        "minZ": 103.5,
+        "maxZ": 108.5,
         "minY": 0,
         "maxY": 28
       },
       {
         "minX": 115.5,
         "maxX": 120.5,
-        "minZ": -96.5,
-        "maxZ": -91.5,
+        "minZ": -108.5,
+        "maxZ": -103.5,
         "minY": 0,
         "maxY": 28
       },
       {
         "minX": -118.175,
         "maxX": -117.825,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -118.175,
         "maxX": -117.825,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -96.175,
         "maxX": -95.825,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -96.175,
         "maxX": -95.825,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -74.175,
         "maxX": -73.825,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -74.175,
         "maxX": -73.825,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -52.175,
         "maxX": -51.825,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -52.175,
         "maxX": -51.825,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 51.825,
         "maxX": 52.175,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 51.825,
         "maxX": 52.175,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 73.825,
         "maxX": 74.175,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 73.825,
         "maxX": 74.175,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 95.825,
         "maxX": 96.175,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 95.825,
         "maxX": 96.175,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 117.825,
         "maxX": 118.175,
-        "minZ": -15.175,
-        "maxZ": -14.825,
+        "minZ": -27.175,
+        "maxZ": -26.825,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": 117.825,
         "maxX": 118.175,
-        "minZ": 14.825,
-        "maxZ": 15.175,
+        "minZ": 26.825,
+        "maxZ": 27.175,
         "minY": 0,
         "maxY": 18.2
       },
       {
         "minX": -105.5,
         "maxX": -100.5,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -104,
         "maxX": -99,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -60.5,
         "maxX": -55.5,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -59,
         "maxX": -54,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 30.5,
         "maxX": 35.5,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 32,
         "maxX": 37,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 85.5,
         "maxX": 90.5,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 84,
         "maxX": 89,
-        "minZ": -16.7,
-        "maxZ": -13.7,
+        "minZ": -28.7,
+        "maxZ": -25.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -88.5,
         "maxX": -83.5,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -87,
         "maxX": -82,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -35.5,
         "maxX": -30.5,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -34,
         "maxX": -29,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 55.5,
         "maxX": 60.5,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 57,
         "maxX": 62,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 100.5,
         "maxX": 105.5,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 99,
         "maxX": 104,
-        "minZ": 13.7,
-        "maxZ": 16.7,
+        "minZ": 25.7,
+        "maxZ": 28.7,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -44,
         "maxX": -32,
-        "minZ": -17.25,
-        "maxZ": -12.75,
+        "minZ": -29.25,
+        "maxZ": -24.75,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -44.25,
         "maxX": -31.75,
-        "minZ": -17.5,
-        "maxZ": -12.5,
+        "minZ": -29.5,
+        "maxZ": -24.5,
         "minY": 8.075,
         "maxY": 8.325
       },
       {
         "minX": 32,
         "maxX": 44,
-        "minZ": 12.75,
-        "maxZ": 17.25,
+        "minZ": 24.75,
+        "maxZ": 29.25,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 31.75,
         "maxX": 44.25,
-        "minZ": 12.5,
-        "maxZ": 17.5,
+        "minZ": 24.5,
+        "maxZ": 29.5,
         "minY": 8.075,
         "maxY": 8.325
       },
       {
         "minX": -72,
         "maxX": -60,
-        "minZ": 12.55,
-        "maxZ": 17.05,
+        "minZ": 24.55,
+        "maxZ": 29.05,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -72.25,
         "maxX": -59.75,
-        "minZ": 12.3,
-        "maxZ": 17.3,
+        "minZ": 24.3,
+        "maxZ": 29.3,
         "minY": 8.075,
         "maxY": 8.325
       },
       {
         "minX": 62,
         "maxX": 74,
-        "minZ": -17.05,
-        "maxZ": -12.55,
+        "minZ": -29.05,
+        "maxZ": -24.55,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 61.75,
         "maxX": 74.25,
-        "minZ": -17.3,
-        "maxZ": -12.3,
+        "minZ": -29.3,
+        "maxZ": -24.3,
         "minY": 8.075,
         "maxY": 8.325
       },
       {
         "minX": -34,
         "maxX": -22,
-        "minZ": -39.2,
-        "maxZ": -36.8,
+        "minZ": -51.2,
+        "maxZ": -48.8,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 22,
         "maxX": 34,
-        "minZ": -39.2,
-        "maxZ": -36.8,
+        "minZ": -51.2,
+        "maxZ": -48.8,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -34,
         "maxX": -22,
-        "minZ": 36.8,
-        "maxZ": 39.2,
+        "minZ": 48.8,
+        "maxZ": 51.2,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 22,
         "maxX": 34,
-        "minZ": 36.8,
-        "maxZ": 39.2,
+        "minZ": 48.8,
+        "maxZ": 51.2,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -38.5,
         "maxX": -33.5,
-        "minZ": -53.5,
-        "maxZ": -50.5,
+        "minZ": -65.5,
+        "maxZ": -62.5,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -36.5,
         "maxX": -31.5,
-        "minZ": -53.5,
-        "maxZ": -50.5,
+        "minZ": -65.5,
+        "maxZ": -62.5,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 31.5,
         "maxX": 36.5,
-        "minZ": 50.5,
-        "maxZ": 53.5,
+        "minZ": 62.5,
+        "maxZ": 65.5,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": 33.5,
         "maxX": 38.5,
-        "minZ": 50.5,
-        "maxZ": 53.5,
+        "minZ": 62.5,
+        "maxZ": 65.5,
         "minY": 0,
         "maxY": 8
       },
       {
         "minX": -118,
         "maxX": 118,
-        "minZ": -94.125,
-        "maxZ": -93.875,
+        "minZ": -106.125,
+        "maxZ": -105.875,
         "minY": 15.875,
         "maxY": 16.125
       },
       {
         "minX": -118,
         "maxX": 118,
-        "minZ": 93.875,
-        "maxZ": 94.125,
+        "minZ": 105.875,
+        "maxZ": 106.125,
         "minY": 15.875,
         "maxY": 16.125
       },
       {
         "minX": -138,
         "maxX": 138,
-        "minZ": 92,
-        "maxZ": 94,
+        "minZ": 104,
+        "maxZ": 106,
         "minY": 0,
         "maxY": 28
       },
       {
         "minX": -138,
         "maxX": 138,
-        "minZ": -94,
-        "maxZ": -92,
+        "minZ": -106,
+        "maxZ": -104,
         "minY": 0,
         "maxY": 28
       },
       {
         "minX": -138,
         "maxX": -136,
-        "minZ": -94,
-        "maxZ": 94,
+        "minZ": -106,
+        "maxZ": 106,
         "minY": 0,
         "maxY": 28
       },
       {
         "minX": 136,
         "maxX": 138,
-        "minZ": -94,
-        "maxZ": 94,
+        "minZ": -106,
+        "maxZ": 106,
         "minY": 0,
         "maxY": 28
       }
     ],
     "surfaces": [
       {
-        "minX": -128,
-        "maxX": 128,
-        "minZ": -18,
-        "maxZ": -12,
+        "minX": -136,
+        "maxX": 136,
+        "minZ": -104,
+        "maxZ": -24,
         "maxTop": 0.45,
         "type": "flat",
         "top": 0.45
       },
       {
-        "minX": -128,
-        "maxX": 128,
-        "minZ": 12,
-        "maxZ": 18,
-        "maxTop": 0.45,
-        "type": "flat",
-        "top": 0.45
-      },
-      {
-        "minX": -42,
-        "maxX": 42,
-        "minZ": -58,
-        "maxZ": -18,
-        "maxTop": 0.45,
-        "type": "flat",
-        "top": 0.45
-      },
-      {
-        "minX": -42,
-        "maxX": 42,
-        "minZ": 18,
-        "maxZ": 58,
+        "minX": -136,
+        "maxX": 136,
+        "minZ": 24,
+        "maxZ": 104,
         "maxTop": 0.45,
         "type": "flat",
         "top": 0.45
@@ -4351,8 +4333,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -122,
         "maxX": -94,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "maxTop": 36,
         "type": "flat",
         "top": 36
@@ -4360,8 +4342,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -87,
         "maxX": -65,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "maxTop": 33,
         "type": "flat",
         "top": 33
@@ -4369,8 +4351,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -57,
         "maxX": -43,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "maxTop": 38,
         "type": "flat",
         "top": 38
@@ -4378,8 +4360,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 43,
         "maxX": 57,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "maxTop": 38,
         "type": "flat",
         "top": 38
@@ -4387,8 +4369,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 65,
         "maxX": 87,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "maxTop": 34,
         "type": "flat",
         "top": 34
@@ -4396,8 +4378,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 94,
         "maxX": 122,
-        "minZ": -60,
-        "maxZ": -36,
+        "minZ": -72,
+        "maxZ": -48,
         "maxTop": 37,
         "type": "flat",
         "top": 37
@@ -4405,8 +4387,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -122,
         "maxX": -94,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "maxTop": 35,
         "type": "flat",
         "top": 35
@@ -4414,8 +4396,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -87,
         "maxX": -65,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "maxTop": 38,
         "type": "flat",
         "top": 38
@@ -4423,8 +4405,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -57,
         "maxX": -43,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "maxTop": 34,
         "type": "flat",
         "top": 34
@@ -4432,8 +4414,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 43,
         "maxX": 57,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "maxTop": 36,
         "type": "flat",
         "top": 36
@@ -4441,8 +4423,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 65,
         "maxX": 87,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "maxTop": 39,
         "type": "flat",
         "top": 39
@@ -4450,8 +4432,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": 94,
         "maxX": 122,
-        "minZ": 36,
-        "maxZ": 60,
+        "minZ": 48,
+        "maxZ": 72,
         "maxTop": 34,
         "type": "flat",
         "top": 34
@@ -4459,8 +4441,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16,
         "maxX": 16,
-        "minZ": -28,
-        "maxZ": 28,
+        "minZ": -40,
+        "maxZ": 40,
         "maxTop": 8,
         "type": "flat",
         "top": 8
@@ -4468,8 +4450,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16,
         "maxX": 16,
-        "minZ": -56,
-        "maxZ": -28,
+        "minZ": -68,
+        "maxZ": -40,
         "maxTop": 8,
         "type": "ramp",
         "axis": "z",
@@ -4479,8 +4461,8 @@ const GENERATED_ARENA_COLLISION_DATA = {
       {
         "minX": -16,
         "maxX": 16,
-        "minZ": 28,
-        "maxZ": 56,
+        "minZ": 40,
+        "maxZ": 68,
         "maxTop": 8,
         "type": "ramp",
         "axis": "z",
@@ -9988,106 +9970,94 @@ const GENERATED_ARENA_COLLISION_DATA = {
   },
   "station": {
     "obstacles": [
-      { "minX": -137, "maxX": 137, "minZ": 132, "maxZ": 134, "minY": 0, "maxY": 28 },
-      { "minX": -137, "maxX": 137, "minZ": -134, "maxZ": -132, "minY": 0, "maxY": 28 },
-      { "minX": -137, "maxX": -135, "minZ": -134, "maxZ": 134, "minY": 0, "maxY": 28 },
-      { "minX": 135, "maxX": 137, "minZ": -134, "maxZ": 134, "minY": 0, "maxY": 28 },
-
-      { "minX": -134, "maxX": 134, "minZ": 10.75, "maxZ": 11.25, "minY": 0, "maxY": 4, "topBuffer": 0, "noProjectile": true },
-      { "minX": -134, "maxX": 134, "minZ": -11.25, "maxZ": -10.75, "minY": 0, "maxY": 4, "topBuffer": 0, "noProjectile": true },
-
-      { "minX": -117.5, "maxX": -82.5, "minZ": 5.5, "maxZ": 10.5, "minY": 0, "maxY": 8 },
-      { "minX": -42.5, "maxX": -7.5, "minZ": 5.5, "maxZ": 10.5, "minY": 0, "maxY": 8 },
-      { "minX": 42.5, "maxX": 77.5, "minZ": 5.5, "maxZ": 10.5, "minY": 0, "maxY": 8 },
-      { "minX": 82.5, "maxX": 117.5, "minZ": -10.5, "maxZ": -5.5, "minY": 0, "maxY": 8 },
-      { "minX": 7.5, "maxX": 42.5, "minZ": -10.5, "maxZ": -5.5, "minY": 0, "maxY": 8 },
-      { "minX": -77.5, "maxX": -42.5, "minZ": -10.5, "maxZ": -5.5, "minY": 0, "maxY": 8 },
-
-      { "minX": -107, "maxX": -103, "minZ": 53, "maxZ": 57, "minY": 0, "maxY": 28 },
-      { "minX": -37, "maxX": -33, "minZ": 53, "maxZ": 57, "minY": 0, "maxY": 28 },
-      { "minX": 33, "maxX": 37, "minZ": 53, "maxZ": 57, "minY": 0, "maxY": 28 },
-      { "minX": 103, "maxX": 107, "minZ": 53, "maxZ": 57, "minY": 0, "maxY": 28 },
-      { "minX": -107, "maxX": -103, "minZ": -57, "maxZ": -53, "minY": 0, "maxY": 28 },
-      { "minX": -37, "maxX": -33, "minZ": -57, "maxZ": -53, "minY": 0, "maxY": 28 },
-      { "minX": 33, "maxX": 37, "minZ": -57, "maxZ": -53, "minY": 0, "maxY": 28 },
-      { "minX": 103, "maxX": 107, "minZ": -57, "maxZ": -53, "minY": 0, "maxY": 28 },
-      { "minX": -107, "maxX": -103, "minZ": 113, "maxZ": 117, "minY": 0, "maxY": 28 },
-      { "minX": -37, "maxX": -33, "minZ": 113, "maxZ": 117, "minY": 0, "maxY": 28 },
-      { "minX": 33, "maxX": 37, "minZ": 113, "maxZ": 117, "minY": 0, "maxY": 28 },
-      { "minX": 103, "maxX": 107, "minZ": 113, "maxZ": 117, "minY": 0, "maxY": 28 },
-      { "minX": -107, "maxX": -103, "minZ": -117, "maxZ": -113, "minY": 0, "maxY": 28 },
-      { "minX": -37, "maxX": -33, "minZ": -117, "maxZ": -113, "minY": 0, "maxY": 28 },
-      { "minX": 33, "maxX": 37, "minZ": -117, "maxZ": -113, "minY": 0, "maxY": 28 },
-      { "minX": 103, "maxX": 107, "minZ": -117, "maxZ": -113, "minY": 0, "maxY": 28 },
-
-      { "minX": -79, "maxX": -51, "minZ": 113, "maxZ": 131, "minY": 0, "maxY": 15 },
-      { "minX": 51, "maxX": 79, "minZ": 113, "maxZ": 131, "minY": 0, "maxY": 15 },
-      { "minX": -79, "maxX": -51, "minZ": -131, "maxZ": -113, "minY": 0, "maxY": 15 },
-      { "minX": 51, "maxX": 79, "minZ": -131, "maxZ": -113, "minY": 0, "maxY": 15 },
-
-      { "minX": -77, "maxX": -53, "minZ": 78.5, "maxZ": 81.5, "minY": 0, "maxY": 15 },
-      { "minX": 53, "maxX": 77, "minZ": 78.5, "maxZ": 81.5, "minY": 0, "maxY": 15 },
-      { "minX": -77, "maxX": -53, "minZ": -81.5, "maxZ": -78.5, "minY": 0, "maxY": 15 },
-      { "minX": 53, "maxX": 77, "minZ": -81.5, "maxZ": -78.5, "minY": 0, "maxY": 15 },
-
+      { "minX": -137, "maxX": 137, "minZ": 148.5, "maxZ": 150.5, "minY": 0, "maxY": 28 },
+      { "minX": -137, "maxX": 137, "minZ": -150.5, "maxZ": -148.5, "minY": 0, "maxY": 28 },
+      { "minX": -137, "maxX": -135, "minZ": -150.5, "maxZ": 150.5, "minY": 0, "maxY": 28 },
+      { "minX": 135, "maxX": 137, "minZ": -150.5, "maxZ": 150.5, "minY": 0, "maxY": 28 },
+      { "minX": -134, "maxX": 134, "minZ": 27.25, "maxZ": 27.75, "minY": 0, "maxY": 4, "topBuffer": 0, "noProjectile": true },
+      { "minX": -134, "maxX": 134, "minZ": -27.75, "maxZ": -27.25, "minY": 0, "maxY": 4, "topBuffer": 0, "noProjectile": true },
+      { "minX": -117.5, "maxX": -82.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 8 },
+      { "minX": -42.5, "maxX": -7.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 8 },
+      { "minX": 42.5, "maxX": 77.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 8 },
+      { "minX": 82.5, "maxX": 117.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 8 },
+      { "minX": 7.5, "maxX": 42.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 8 },
+      { "minX": -77.5, "maxX": -42.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 8 },
+      { "minX": -107, "maxX": -103, "minZ": 69.5, "maxZ": 73.5, "minY": 0, "maxY": 28 },
+      { "minX": -37, "maxX": -33, "minZ": 69.5, "maxZ": 73.5, "minY": 0, "maxY": 28 },
+      { "minX": 33, "maxX": 37, "minZ": 69.5, "maxZ": 73.5, "minY": 0, "maxY": 28 },
+      { "minX": 103, "maxX": 107, "minZ": 69.5, "maxZ": 73.5, "minY": 0, "maxY": 28 },
+      { "minX": -107, "maxX": -103, "minZ": -73.5, "maxZ": -69.5, "minY": 0, "maxY": 28 },
+      { "minX": -37, "maxX": -33, "minZ": -73.5, "maxZ": -69.5, "minY": 0, "maxY": 28 },
+      { "minX": 33, "maxX": 37, "minZ": -73.5, "maxZ": -69.5, "minY": 0, "maxY": 28 },
+      { "minX": 103, "maxX": 107, "minZ": -73.5, "maxZ": -69.5, "minY": 0, "maxY": 28 },
+      { "minX": -107, "maxX": -103, "minZ": 129.5, "maxZ": 133.5, "minY": 0, "maxY": 28 },
+      { "minX": -37, "maxX": -33, "minZ": 129.5, "maxZ": 133.5, "minY": 0, "maxY": 28 },
+      { "minX": 33, "maxX": 37, "minZ": 129.5, "maxZ": 133.5, "minY": 0, "maxY": 28 },
+      { "minX": 103, "maxX": 107, "minZ": 129.5, "maxZ": 133.5, "minY": 0, "maxY": 28 },
+      { "minX": -107, "maxX": -103, "minZ": -133.5, "maxZ": -129.5, "minY": 0, "maxY": 28 },
+      { "minX": -37, "maxX": -33, "minZ": -133.5, "maxZ": -129.5, "minY": 0, "maxY": 28 },
+      { "minX": 33, "maxX": 37, "minZ": -133.5, "maxZ": -129.5, "minY": 0, "maxY": 28 },
+      { "minX": 103, "maxX": 107, "minZ": -133.5, "maxZ": -129.5, "minY": 0, "maxY": 28 },
+      { "minX": -79, "maxX": -51, "minZ": 129.5, "maxZ": 147.5, "minY": 0, "maxY": 15 },
+      { "minX": 51, "maxX": 79, "minZ": 129.5, "maxZ": 147.5, "minY": 0, "maxY": 15 },
+      { "minX": -79, "maxX": -51, "minZ": -147.5, "maxZ": -129.5, "minY": 0, "maxY": 15 },
+      { "minX": 51, "maxX": 79, "minZ": -147.5, "maxZ": -129.5, "minY": 0, "maxY": 15 },
+      { "minX": -77, "maxX": -53, "minZ": 95, "maxZ": 98, "minY": 0, "maxY": 15 },
+      { "minX": 53, "maxX": 77, "minZ": 95, "maxZ": 98, "minY": 0, "maxY": 15 },
+      { "minX": -77, "maxX": -53, "minZ": -98, "maxZ": -95, "minY": 0, "maxY": 15 },
+      { "minX": 53, "maxX": 77, "minZ": -98, "maxZ": -95, "minY": 0, "maxY": 15 },
       // Hall partition walls: the spawn-quadrant pair (54..86 @ z>0 and
       // -86..-54 @ z<0) was removed (user 2026-08-07) — bots looped against
       // it near the corner spawns (engage-orbit bump). Diagonal pair kept.
-      { "minX": -86, "maxX": -54, "minZ": 93.75, "maxZ": 96.25, "minY": 0, "maxY": 15 },
-      { "minX": 54, "maxX": 86, "minZ": -96.25, "maxZ": -93.75, "minY": 0, "maxY": 15 },
-
-      { "minX": -111, "maxX": -99, "minZ": 25, "maxZ": 35, "minY": 0, "maxY": 12 },
-      { "minX": -41, "maxX": -29, "minZ": 25, "maxZ": 35, "minY": 0, "maxY": 12 },
-      { "minX": 29, "maxX": 41, "minZ": 25, "maxZ": 35, "minY": 0, "maxY": 12 },
-      { "minX": 99, "maxX": 111, "minZ": 25, "maxZ": 35, "minY": 0, "maxY": 12 },
-      { "minX": -111, "maxX": -99, "minZ": -35, "maxZ": -25, "minY": 0, "maxY": 12 },
-      { "minX": -41, "maxX": -29, "minZ": -35, "maxZ": -25, "minY": 0, "maxY": 12 },
-      { "minX": 29, "maxX": 41, "minZ": -35, "maxZ": -25, "minY": 0, "maxY": 12 },
-      { "minX": 99, "maxX": 111, "minZ": -35, "maxZ": -25, "minY": 0, "maxY": 12 },
-
-      { "minX": -99, "maxX": -91, "minZ": 63.5, "maxZ": 66.5, "minY": 0, "maxY": 11 },
-      { "minX": -49, "maxX": -41, "minZ": 63.5, "maxZ": 66.5, "minY": 0, "maxY": 11 },
-      { "minX": -4, "maxX": 4, "minZ": 63.5, "maxZ": 66.5, "minY": 0, "maxY": 11 },
-      { "minX": 41, "maxX": 49, "minZ": 63.5, "maxZ": 66.5, "minY": 0, "maxY": 11 },
-      { "minX": 91, "maxX": 99, "minZ": 63.5, "maxZ": 66.5, "minY": 0, "maxY": 11 },
-      { "minX": -99, "maxX": -91, "minZ": -66.5, "maxZ": -63.5, "minY": 0, "maxY": 11 },
-      { "minX": -49, "maxX": -41, "minZ": -66.5, "maxZ": -63.5, "minY": 0, "maxY": 11 },
-      { "minX": -4, "maxX": 4, "minZ": -66.5, "maxZ": -63.5, "minY": 0, "maxY": 11 },
-      { "minX": 41, "maxX": 49, "minZ": -66.5, "maxZ": -63.5, "minY": 0, "maxY": 11 },
-      { "minX": 91, "maxX": 99, "minZ": -66.5, "maxZ": -63.5, "minY": 0, "maxY": 11 },
-
-      { "minX": -59, "maxX": -41, "minZ": 101, "maxZ": 109, "minY": 0, "maxY": 10 },
-      { "minX": 41, "maxX": 59, "minZ": 101, "maxZ": 109, "minY": 0, "maxY": 10 },
-      { "minX": -59, "maxX": -41, "minZ": -109, "maxZ": -101, "minY": 0, "maxY": 10 },
-      { "minX": 41, "maxX": 59, "minZ": -109, "maxZ": -101, "minY": 0, "maxY": 10 },
-
-      { "minX": -127.5, "maxX": -122.5, "minZ": 42.5, "maxZ": 47.5, "minY": 0, "maxY": 14 },
-      { "minX": 122.5, "maxX": 127.5, "minZ": 42.5, "maxZ": 47.5, "minY": 0, "maxY": 14 },
-      { "minX": -127.5, "maxX": -122.5, "minZ": -47.5, "maxZ": -42.5, "minY": 0, "maxY": 14 },
-      { "minX": 122.5, "maxX": 127.5, "minZ": -47.5, "maxZ": -42.5, "minY": 0, "maxY": 14 },
-      { "minX": -127.5, "maxX": -122.5, "minZ": 102.5, "maxZ": 107.5, "minY": 0, "maxY": 14 },
-      { "minX": 122.5, "maxX": 127.5, "minZ": 102.5, "maxZ": 107.5, "minY": 0, "maxY": 14 },
-      { "minX": -127.5, "maxX": -122.5, "minZ": -107.5, "maxZ": -102.5, "minY": 0, "maxY": 14 },
-      { "minX": 122.5, "maxX": 127.5, "minZ": -107.5, "maxZ": -102.5, "minY": 0, "maxY": 14 },
-
-      { "minX": -79, "maxX": -71, "minZ": 14, "maxZ": 22, "minY": 0, "maxY": 11 },
-      { "minX": 71, "maxX": 79, "minZ": 14, "maxZ": 22, "minY": 0, "maxY": 11 },
-      { "minX": -79, "maxX": -71, "minZ": -22, "maxZ": -14, "minY": 0, "maxY": 11 },
-      { "minX": 71, "maxX": 79, "minZ": -22, "maxZ": -14, "minY": 0, "maxY": 11 },
-
-      { "minX": -26.5, "maxX": -23.5, "minZ": 68.5, "maxZ": 71.5, "minY": 0, "maxY": 14 },
-      { "minX": 23.5, "maxX": 26.5, "minZ": 68.5, "maxZ": 71.5, "minY": 0, "maxY": 14 },
-      { "minX": -26.5, "maxX": -23.5, "minZ": -71.5, "maxZ": -68.5, "minY": 0, "maxY": 14 },
-      { "minX": 23.5, "maxX": 26.5, "minZ": -71.5, "maxZ": -68.5, "minY": 0, "maxY": 14 }
+      { "minX": -86, "maxX": -54, "minZ": 110.25, "maxZ": 112.75, "minY": 0, "maxY": 15 },
+      { "minX": 54, "maxX": 86, "minZ": -112.75, "maxZ": -110.25, "minY": 0, "maxY": 15 },
+      { "minX": -111, "maxX": -99, "minZ": 41.5, "maxZ": 51.5, "minY": 0, "maxY": 12 },
+      { "minX": -41, "maxX": -29, "minZ": 41.5, "maxZ": 51.5, "minY": 0, "maxY": 12 },
+      { "minX": 29, "maxX": 41, "minZ": 41.5, "maxZ": 51.5, "minY": 0, "maxY": 12 },
+      { "minX": 99, "maxX": 111, "minZ": 41.5, "maxZ": 51.5, "minY": 0, "maxY": 12 },
+      { "minX": -111, "maxX": -99, "minZ": -51.5, "maxZ": -41.5, "minY": 0, "maxY": 12 },
+      { "minX": -41, "maxX": -29, "minZ": -51.5, "maxZ": -41.5, "minY": 0, "maxY": 12 },
+      { "minX": 29, "maxX": 41, "minZ": -51.5, "maxZ": -41.5, "minY": 0, "maxY": 12 },
+      { "minX": 99, "maxX": 111, "minZ": -51.5, "maxZ": -41.5, "minY": 0, "maxY": 12 },
+      { "minX": -99, "maxX": -91, "minZ": 80, "maxZ": 83, "minY": 0, "maxY": 11 },
+      { "minX": -49, "maxX": -41, "minZ": 80, "maxZ": 83, "minY": 0, "maxY": 11 },
+      { "minX": -4, "maxX": 4, "minZ": 80, "maxZ": 83, "minY": 0, "maxY": 11 },
+      { "minX": 41, "maxX": 49, "minZ": 80, "maxZ": 83, "minY": 0, "maxY": 11 },
+      { "minX": 91, "maxX": 99, "minZ": 80, "maxZ": 83, "minY": 0, "maxY": 11 },
+      { "minX": -99, "maxX": -91, "minZ": -83, "maxZ": -80, "minY": 0, "maxY": 11 },
+      { "minX": -49, "maxX": -41, "minZ": -83, "maxZ": -80, "minY": 0, "maxY": 11 },
+      { "minX": -4, "maxX": 4, "minZ": -83, "maxZ": -80, "minY": 0, "maxY": 11 },
+      { "minX": 41, "maxX": 49, "minZ": -83, "maxZ": -80, "minY": 0, "maxY": 11 },
+      { "minX": 91, "maxX": 99, "minZ": -83, "maxZ": -80, "minY": 0, "maxY": 11 },
+      { "minX": -59, "maxX": -41, "minZ": 117.5, "maxZ": 125.5, "minY": 0, "maxY": 10 },
+      { "minX": 41, "maxX": 59, "minZ": 117.5, "maxZ": 125.5, "minY": 0, "maxY": 10 },
+      { "minX": -59, "maxX": -41, "minZ": -125.5, "maxZ": -117.5, "minY": 0, "maxY": 10 },
+      { "minX": 41, "maxX": 59, "minZ": -125.5, "maxZ": -117.5, "minY": 0, "maxY": 10 },
+      { "minX": -127.5, "maxX": -122.5, "minZ": 59, "maxZ": 64, "minY": 0, "maxY": 14 },
+      { "minX": 122.5, "maxX": 127.5, "minZ": 59, "maxZ": 64, "minY": 0, "maxY": 14 },
+      { "minX": -127.5, "maxX": -122.5, "minZ": -64, "maxZ": -59, "minY": 0, "maxY": 14 },
+      { "minX": 122.5, "maxX": 127.5, "minZ": -64, "maxZ": -59, "minY": 0, "maxY": 14 },
+      { "minX": -127.5, "maxX": -122.5, "minZ": 119, "maxZ": 124, "minY": 0, "maxY": 14 },
+      { "minX": 122.5, "maxX": 127.5, "minZ": 119, "maxZ": 124, "minY": 0, "maxY": 14 },
+      { "minX": -127.5, "maxX": -122.5, "minZ": -124, "maxZ": -119, "minY": 0, "maxY": 14 },
+      { "minX": 122.5, "maxX": 127.5, "minZ": -124, "maxZ": -119, "minY": 0, "maxY": 14 },
+      { "minX": -79, "maxX": -71, "minZ": 30.5, "maxZ": 38.5, "minY": 0, "maxY": 11 },
+      { "minX": 71, "maxX": 79, "minZ": 30.5, "maxZ": 38.5, "minY": 0, "maxY": 11 },
+      { "minX": -79, "maxX": -71, "minZ": -38.5, "maxZ": -30.5, "minY": 0, "maxY": 11 },
+      { "minX": 71, "maxX": 79, "minZ": -38.5, "maxZ": -30.5, "minY": 0, "maxY": 11 },
+      { "minX": -26.5, "maxX": -23.5, "minZ": 85, "maxZ": 88, "minY": 0, "maxY": 14 },
+      { "minX": 23.5, "maxX": 26.5, "minZ": 85, "maxZ": 88, "minY": 0, "maxY": 14 },
+      { "minX": -26.5, "maxX": -23.5, "minZ": -88, "maxZ": -85, "minY": 0, "maxY": 14 },
+      { "minX": 23.5, "maxX": 26.5, "minZ": -88, "maxZ": -85, "minY": 0, "maxY": 14 }
     ],
     "surfaces": [
-      // Station's raised platforms — bounds extended past the ±138 boundary
+      // Station's raised platforms — bounds extended past the ±154.5 boundary
       // wall on the outer edges (X both sides, outer Z) so the wall stops the
       // unit BEFORE its single-point center would walk off the surface.
-      // Inner Z edges (±11) kept tight against the track corridor so the
+      // Inner Z edges (±27.5 since b1105qe, ±11 until then) kept tight against the track corridor so the
       // jump-up onto the platform from y=0 still works as before.
-      { "minX": -145, "maxX": 145, "minZ": 11, "maxZ": 145, "maxTop": 4, "type": "flat", "top": 4 },
-      { "minX": -145, "maxX": 145, "minZ": -145, "maxZ": -11, "maxTop": 4, "type": "flat", "top": 4 }
+      { "minX": -145, "maxX": 145, "minZ": 27.5, "maxZ": 161.5, "maxTop": 4, "type": "flat", "top": 4 },
+      { "minX": -145, "maxX": 145, "minZ": -161.5, "maxZ": -27.5, "maxTop": 4, "type": "flat", "top": 4 }
     ]
   },
   "flashpoint": {
@@ -10398,8 +10368,9 @@ const ARENA_SPAWNS = {
   // Streets: diagonal corner spawns (user 2026-08-06; old values ±108, 0) —
   // 8u clear of the boundary walls (x ±126, z ±90) and the corner towers.
   // Streets: ±126 after the map extension (was ±118) — the corner spawns keep
-  // their original 10-unit standoff from the boundary. Mirrors main.js.
-  arena2: { p1: { x: -126, y: GROUND_BASE_Y, z: -82 }, p2: { x: 126, y: GROUND_BASE_Y, z: 82 } },
+  // their original 10-unit standoff from the boundary. Mirrors main.js. b1105qe: z ±94 with the map 12 deeper each side (the avenue
+  // doubled), on the walking path 0.45 up — every ground but the avenue is the walking path now.
+  arena2: { p1: { x: -126, y: GROUND_BASE_Y + 0.45, z: -94 }, p2: { x: 126, y: GROUND_BASE_Y + 0.45, z: 94 } },
   factory: { p1: { x: -120, y: GROUND_BASE_Y, z: 77 }, p2: { x: 120, y: GROUND_BASE_Y, z: -77 } },
   factory2: { p1: { x: -100, y: GROUND_BASE_Y, z: -60 }, p2: { x: 100, y: GROUND_BASE_Y, z: 60 } },
   square: { p1: { x: -95, y: GROUND_BASE_Y, z: -45 }, p2: { x: 95, y: GROUND_BASE_Y, z: 45 } },
@@ -10415,8 +10386,9 @@ const ARENA_SPAWNS = {
   // ±128/±70) — x ±128 leaves 7u to the end wall (±135); z ±112 sits just
   // past the corner storage tank (z 102.5–107.5) and 20u off the outer wall
   // (inner face ±132). 2026-08-07: briefly moved to the back-wall pockets
-  // (±25/±125) — engagements started too fast; reverted same day (user).
-  station: { p1: { x: -128, y: GROUND_BASE_Y + 4, z: -112 }, p2: { x: 128, y: GROUND_BASE_Y + 4, z: 112 } },
+  // (±25/±125) — engagements started too fast; reverted same day (user). b1105qe: z ±128.5, 16.5 further out with the railroad 2.5
+  // times as wide — the same 20 off the outer wall, just past the corner tank (z 119–124).
+  station: { p1: { x: -128, y: GROUND_BASE_Y + 4, z: -128.5 }, p2: { x: 128, y: GROUND_BASE_Y + 4, z: 128.5 } },
   // Flashpoint: diagonal corner spawns (user 2026-08-10; was ±24 / z 0, 48u
   // apart across the centre slab — the closest opening of any map). NOT a
   // coordinate mirror: the two corners are built differently (the 8u bar sits

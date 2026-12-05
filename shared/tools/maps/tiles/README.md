@@ -29,7 +29,8 @@ the map's.
 `client/src/townstyle.js` keeps each tile's line in `TS_TILES`:
 
 - `m`: the tile's size in metres, across and down (set in the maker for each tile).
-- `minFace`: the smallest face in m² that wears the pattern; a smaller face shows the picture's quiet place.
+- `minFace`: the smallest face in m² that wears the pattern; a smaller face shows the picture's quiet place. Since b1105qe it is 0.2
+  for every tile and 0.05 for `crate` and `hazard`, so a workbench's top, a small crate or a sleeper wears its tile too.
 - `quiet`, `quietLin`: a place in the picture that barely changes, and its value in linear light. A face too small for the pattern is laid
   there, and a material shows that grey until its picture has come.
 - `mean`: the picture's mean in linear light. A floor's colour is divided by it, so the floor keeps its own colour on average.
