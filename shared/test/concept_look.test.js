@@ -152,7 +152,7 @@ test('a crate wears its whole picture on each face, its own 0..1 kept; a drum\'s
 
 test('the range rebuilt: what it is used for kept where it was, the place around it decor, its walls fading, its props low and at the back', async () => {
   const { buildRangeLook, RANGE_LANES } = await import(new URL('client/src/range_look.js', ROOT).href);
-  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillText() {}, set fillStyle(v) {}, set font(v) {}, set textAlign(v) {}, set textBaseline(v) {} }) }) };
+  globalThis.document = { createElement: () => { const c = { width: 0, height: 0, fill: null }; c.getContext = () => ({ fillText() {}, set fillStyle(v) { c.fill = v; }, set font(v) {}, set textAlign(v) {}, set textBaseline(v) {} }); return c; } };
   const scene = { added: [], add(m) { this.added.push(m); } }, arenaDecor = [], blocks = [], fades = [], edges = [];
   const addBlockingBox = (o) => { blocks.push(o); const m = new THREE.Mesh(new THREE.BoxGeometry(o.sx, o.sy, o.sz), o.material); m.position.set(o.x, o.y, o.z); scene.add(m); arenaDecor.push(m); return m; };
   const look = buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBoundaryIndicator: (...a) => edges.push(a), registerWallFade: (m, box) => fades.push([m, box]), targetZ: -70 });
@@ -173,6 +173,10 @@ test('the range rebuilt: what it is used for kept where it was, the place around
     const d = m.position.z + 70, red = d === 50 || d === 100;
     assert.equal(m.material.color.getHex(), red ? 0xd43c30 : 0x6b7686, `the ${d} line`); assert.equal(m.geometry.parameters.height, red ? 0.9 : 0.5);
   }
+  // the distance on both side walls at eye height: the 50, the 100 and the 150 red (b1105qd), the rest dark
+  const plates = scene.added.filter((m) => m.material.isMeshBasicMaterial && m.geometry.parameters.width === 7 && m.geometry.parameters.height === 3.5);
+  assert.equal(plates.length, 15 * 2, 'every line\'s distance on both walls');
+  for (const m of plates) { const d = m.position.z + 70; assert.equal(m.material.map.image.fill, [50, 100, 150].includes(d) ? '#b8322a' : '#2e3642', `the ${d} on the wall`); }
   const numbers = scene.added.filter((m) => m.material.isMeshBasicMaterial && m.geometry.parameters.width === 18);
   assert.equal(numbers.length, 15 * 3, 'a number on every line before every lane'); assert.ok(numbers.every((m) => RANGE_LANES.some((l) => l.x === m.position.x)));
   // the walls: each fades between the camera and the unit, each with its own material

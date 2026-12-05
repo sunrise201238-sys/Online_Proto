@@ -62,9 +62,10 @@ export function buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBo
     const landmark = d === 50 || d === 100;
     flat(256, landmark ? 0.9 : 0.5, landmark ? landmarkMat : stripeMat, 0, 0.02, z);
     for (const lane of RANGE_LANES) { const n = painted(String(d), 18, 9, 128, '#4a5568'); n.rotation.x = -Math.PI / 2; n.position.set(lane.x, 0.03, z); add(n); }
-    // (the same number on both side walls at eye height, read from anywhere in the hall)
+    // (the same number on both side walls at eye height, read from anywhere in the hall; the 50, the 100 and, since b1105qd,
+    //  the 150 in red — user 2026-12-05: "Make the 150 on the wall red though.")
     for (const side of [-1, 1]) {
-      const plate = painted(String(d), 7, 3.5, 96, landmark ? '#b8322a' : '#2e3642');
+      const plate = painted(String(d), 7, 3.5, 96, landmark || d === 150 ? '#b8322a' : '#2e3642');
       plate.position.set(side * 131.9, 5.4, z); plate.rotation.y = -side * Math.PI / 2; add(plate);
     }
   }
