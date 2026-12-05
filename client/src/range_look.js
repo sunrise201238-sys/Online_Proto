@@ -92,7 +92,9 @@ export function buildRangeLook({ THREE, scene, arenaDecor, addBlockingBox, addBo
   //  backward so player's view won't be interfered by it when standing around 150 distance": the camera rides 13 behind its unit and 2
   //  aside, 13.8 at the most with the free view's pitch, so behind a unit at the edge it reaches z 99; the wall's face stands at 110.5,
   //  where it stood at 88 and the camera behind a unit at the 150 line, z 80, was behind it. The side walls run on to meet it.)
-  const BACK = 112, SIDE_FROM = -95, SIDE_TO = BACK + 1.5;
+  // (b1105qf; user 2026-12-05, of it: "a lil bit more backward.": its face at 120.5, 10 further back — 35.5 behind the edge, 21.5 beyond
+  //  the farthest the camera reaches there)
+  const BACK = 122, SIDE_FROM = -95, SIDE_TO = BACK + 1.5;
   for (const sx of [-1, 1]) wall(3, SIDE_TO - SIDE_FROM, sx * 133.5, (SIDE_FROM + SIDE_TO) / 2);
   wall(270, 3, 0, BACK);
 

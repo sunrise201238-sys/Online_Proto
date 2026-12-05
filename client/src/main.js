@@ -9588,7 +9588,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qe 12-05';
+const CLIENT_BUILD_TAG = 'b1105qf 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -22107,11 +22107,12 @@ function buildStationArena() {
   // the hall's floor cast slabs, the ballast gravel, the platforms pavers, their faces concrete blocks,
   // their edges, the pillars, the beams and the tanks riveted plates, the caution stripes hazard stripes, the ties and the booths
   // planks, the crates their own faces, the cars, the kiosks and the vending rows painted metal, the containers' ribbed sides, the
-  // cars' roofs corrugated sheet, the hall's walls bricks; the boards, the screens and the lamps as they were. =====
+  // cars' roofs riveted plates (corrugated sheet until b1105qf — user 2026-12-05: "the striped train top looks weird": its ribs ran across
+  // the roof, the car 2.5 times as wide since b1105qe), the hall's walls bricks; the boards, the screens and the lamps as they were. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[tracksFloor, 'terrain:factory_floor'], [ballast, 'terrain:gravel'], [platformFloor, 'pavers'], [platformFace, 'blocks'], [cautionStripe, 'hazard'],
     [platformEdge, 'plates'], [pillarSteel, 'plates'], [beam, 'plates'], [tankMat, 'plates'], [railTie, 'planks'], [booth, 'planks'], [crateA, 'crate'], [crateB, 'crate'],
     [trainBodyA, 'painted'], [trainBodyB, 'painted'], [kiosk, 'painted'], [vending, 'painted'], [containerA, 'container'], [containerB, 'container'],
-    [trainRoof, 'corrugated'], [hallWall, 'bricks'], [pillarRim, 'plates'], [trainAccent, 'painted'], [boothTrim, 'planks'], [boardFrame, 'painted'],
+    [trainRoof, 'plates'], [hallWall, 'bricks'], [pillarRim, 'plates'], [trainAccent, 'painted'], [boothTrim, 'planks'], [boardFrame, 'painted'],
     [containerRib, 'painted'], [tankBand, 'painted'], [totem, 'painted'], [pipe, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 
@@ -22599,7 +22600,7 @@ const MAP_TILES = {
   factory2: ['dirt', 'gravel', 'sand', 'grass', 'corrugated', 'painted', 'crate', 'planks', 'diamond', 'plates', 'hazard'],
   square: ['grass', 'flagstone', 'gravel', 'stone', 'roof_tiles', 'painted'],
   lobby: ['marble', 'fabric', 'grass', 'painted', 'plates'],
-  station: ['factory_floor', 'gravel', 'pavers', 'blocks', 'hazard', 'plates', 'planks', 'crate', 'painted', 'container', 'corrugated', 'bricks'],
+  station: ['factory_floor', 'gravel', 'pavers', 'blocks', 'hazard', 'plates', 'planks', 'crate', 'painted', 'container', 'bricks'],
   airport: ['floor_tiles', 'marble', 'plates', 'painted', 'fabric'],
   range: ['pavers', 'sand', 'dirt', 'planks', 'blocks', 'plates', 'crate'],
   flashpoint: ['factory_floor', 'diamond', 'hazard', 'blocks', 'corrugated', 'plates', 'container', 'crate', 'planks', 'painted']
