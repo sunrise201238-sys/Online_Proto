@@ -9588,7 +9588,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qg 12-05';
+const CLIENT_BUILD_TAG = 'b1105qh 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -19306,10 +19306,30 @@ function buildStreetsArena() {
   // panel volumes — nested collision boxes are harmless. FADE: every panel
   // mesh joins BRIDGE_FADE with occlude + occludeEnemy — the user's
   // explicit call: hoarding transparency stays in sync with the bridge.
-  const panelTones = [
-    new THREE.MeshStandardMaterial({ color: 0xcfc8b8, roughness: 0.85 }),  // light beige
-    new THREE.MeshStandardMaterial({ color: 0xbd9a7e, roughness: 0.85 })   // brown
-  ];
+  // (b1105qh; user 2026-12-05, of the hoarding at x -16.2, z -40..-28, having heard that Station's panels were given pictures: "change
+  //  the content of these in Streets to some green highway road signs then.": the four faces, blank print tones until now, light beige
+  //  and brown, are green guide signs as an overpass carries them — a white border, a route shield, an exit tab, two places and an
+  //  arrow — each drawn once on a canvas, lit as the street is; each picture let go with the arena, its material taking it)
+  const roadSign = (route, exit, places, turn) => {
+    const c = document.createElement('canvas'); c.width = 768; c.height = 439;
+    const g = c.getContext('2d'), W = c.width, H = c.height;
+    const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); };
+    g.fillStyle = '#ffffff'; rr(0, 0, W, H, 30); g.fillStyle = '#0d6a3b'; rr(10, 10, W - 20, H - 20, 24);   // the green field in its white border
+    // the route shield, top left: white, its number black
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(44, 36); g.lineTo(150, 36); g.lineTo(150, 104); g.quadraticCurveTo(150, 134, 97, 152); g.quadraticCurveTo(44, 134, 44, 104); g.closePath(); g.fill();
+    g.fillStyle = '#111111'; g.font = 'bold 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(route, 97, 90);
+    // the exit tab, top right
+    if (exit) { g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.strokeRect(W - 236, 36, 196, 70); g.fillStyle = '#ffffff'; g.font = 'bold 44px sans-serif'; g.fillText(exit, W - 138, 73); }
+    // the places, white, left
+    g.textAlign = 'left'; g.font = 'bold 76px sans-serif'; g.fillStyle = '#ffffff'; places.forEach((t, i) => g.fillText(t, 44, 232 + i * 100));
+    // the arrow, right: a shaft and a head, turned (0 straight on, 90 right)
+    g.save(); g.translate(W - 116, 290); g.rotate(turn * Math.PI / 180); g.fillRect(-14, -24, 28, 112);
+    g.beginPath(); g.moveTo(-56, -18); g.lineTo(0, -94); g.lineTo(56, -18); g.closePath(); g.fill(); g.restore();
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map, roughness: 0.55 });
+  };
+  const ROAD_SIGNS = [['15', 'EXIT 7', ['NORTHGATE', 'OLD TOWN'], 0], ['15', 'EXIT 8', ['RIVERSIDE', 'HARBOUR'], 45],
+    ['9', 'EXIT 3', ['STATION', 'EASTFIELD'], -45], ['9', null, ['AIRPORT', 'NEXT RIGHT'], 90]];
   let panelIdx = 0;
   for (const sideX of [-BRIDGE_HALF_X - 0.2, BRIDGE_HALF_X + 0.2]) {
     for (const [z0, z1] of [[zo(-28), zo(-16)], [zo(16), zo(28)]]) {
@@ -19317,7 +19337,8 @@ function buildStreetsArena() {
       const frame = addBlockingBox({ x: sideX, y: BRIDGE_TOP + 4, z: (z0 + z1) / 2, sx: 0.5, sy: 8, sz: z1 - z0, material: billboardFrame.clone() });
       registerWallFade(frame, { ...pbox, occlude: true, occludeEnemy: true, fadeGroup: BRIDGE_FADE });
       const out = sideX < 0 ? -1 : 1;
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0 - 0.8, 6.4), panelTones[panelIdx % 2].clone());
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0 - 0.8, 6.4), roadSign(...ROAD_SIGNS[panelIdx % 4]));
+      face.material.addEventListener('dispose', () => face.material.map?.dispose());
       face.position.set(sideX + out * 0.27, BRIDGE_TOP + 4.1, (z0 + z1) / 2);
       face.rotation.y = sideX < 0 ? -Math.PI / 2 : Math.PI / 2;
       scene.add(face); arenaDecor.push(face);
@@ -19719,7 +19740,7 @@ function buildStreetsArena() {
   // hoardings painted metal, the awnings canvas, the hedges grass, the posts planks, the hazard bands hazard stripes. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[road, 'terrain:asphalt'], [sidewalk, 'setts'], [planterRim, 'blocks'], [industrialBase, 'blocks'], [rbConcrete, 'blocks'], [rbGrime, 'blocks'],
     [storefrontA, 'bricks'], [storefrontB, 'bricks'], [storefrontC, 'bricks'], [storefrontD, 'bricks'], [ramp, 'diamond'], [bridgeDeck, 'diamond'],
-    [industrialBody, 'plates'], [towerBase, 'plates'], [vendor, 'painted'], [panelTones[0], 'painted'], [panelTones[1], 'painted'], [stallAwning, 'fabric'],
+    [industrialBody, 'plates'], [towerBase, 'plates'], [vendor, 'painted'], [stallAwning, 'fabric'],
     [hedgeMat, 'grass'], [hedgeMat2, 'grass'], [postMat, 'planks'], [hazardStripe, 'hazard'], [laneWhite, 'skip'], [laneYellow, 'skip'],
     [railing, 'plates'], [lampMat, 'painted'], [vendTrim, 'painted'], [stripeRed, 'fabric'], [stripeWhite, 'fabric'], [roofTrim, 'blocks'],
     [industrialDark, 'plates'], [industrialPipe, 'painted'], [billboardFrame, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
@@ -21646,12 +21667,90 @@ function buildStationArena() {
   const booth = new THREE.MeshStandardMaterial({ color: 0xc8b890, roughness: 0.7 });
   const boothTrim = new THREE.MeshStandardMaterial({ color: 0x4a3a20, roughness: 0.8 });
   const boardFrame = new THREE.MeshStandardMaterial({ color: 0x202830, roughness: 0.5, metalness: 0.5 });
-  const boardScreen = new THREE.MeshStandardMaterial({ color: 0x121820, emissive: 0xe6a630, emissiveIntensity: 0.6, roughness: 0.4 });
   const kiosk = new THREE.MeshStandardMaterial({ color: 0xd4d8df, roughness: 0.5, metalness: 0.2 });
   const vending = new THREE.MeshStandardMaterial({ color: 0x9b2c2c, roughness: 0.6 });
-  const vendingFront = new THREE.MeshStandardMaterial({ color: 0x141820, emissive: 0xff8a3a, emissiveIntensity: 0.4, roughness: 0.5 });
   const hallWall = new THREE.MeshStandardMaterial({ color: 0x3d4a5c, roughness: 0.7 });
-  const billboard = new THREE.MeshStandardMaterial({ color: 0xe6dab0, emissive: 0x4a3a20, emissiveIntensity: 0.3, roughness: 0.6 });
+  // ===== THE PLAIN PANELS GIVEN PICTURES (b1105qh; user 2026-12-05, of a departure board and a vending machine: "Give the plain
+  // canvas on these kinds of kiosks or smth some texture.") — the departure boards' screens, the ticket booths' windows and signs, the
+  // info kiosks' signs, the hall walls' ads and the vending machines' fronts were each a plain glowing panel (amber, orange, beige);
+  // each now shows what it stands for, drawn once on a canvas: a timetable in amber, a ticket window, TICKETS, INFORMATION, two
+  // posters, a lit window of drinks. Lit by nothing but their own light, as they glowed; each picture let go with the arena (its
+  // mesh's material takes it when it goes). The south side's that faced away from the tracks (a booth's window and sign against the
+  // back wall, a kiosk's sign, a vending machine's front) now face the tracks, as the north side's do.
+  const picMeshes = [];
+  const picture = (w, h, draw, tint = 0xffffff) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.textBaseline = 'middle'; draw(g, w, h);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map, color: tint });
+  };
+  const AMBER = '#ffb43a', AMBER_DIM = '#9c6a26';
+  const scanlines = (g, w, h) => { g.fillStyle = 'rgba(0,0,0,0.22)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1); };
+  const rounded = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); };
+  // a departure board's screen (22 x 13): the next five trains, their platforms and how they run, in the top 79% of it (the screen
+  // stands from 1.3 to 14.3, the platform's floor at 4)
+  const departures = picture(1024, 608, (g, w, h) => {
+    g.fillStyle = '#07090d'; g.fillRect(0, 0, w, h); g.fillStyle = '#121822'; g.fillRect(0, 0, w, 88);
+    g.fillStyle = AMBER; g.font = 'bold 52px monospace'; g.textAlign = 'left'; g.fillText('DEPARTURES', 30, 46); g.textAlign = 'right'; g.fillText('08:12', w - 30, 46);
+    const col = [30, 196, 560, 676];
+    g.font = 'bold 26px monospace'; g.fillStyle = AMBER_DIM; g.textAlign = 'left';
+    ['TIME', 'DESTINATION', 'PLAT', 'REMARKS'].forEach((t, i) => g.fillText(t, col[i], 112)); g.fillRect(30, 128, w - 60, 3);
+    const rows = [['08:15', 'NORTHGATE', '1', 'ON TIME'], ['08:24', 'RIVERSIDE', '2', 'BOARDING'], ['08:32', 'HARBOUR ST', '1', 'ON TIME'],
+      ['08:47', 'OLD TOWN', '2', 'DELAYED'], ['09:05', 'EASTFIELD', '1', 'ON TIME']];
+    g.font = 'bold 42px monospace';
+    rows.forEach((r, k) => r.forEach((t, i) => { g.fillStyle = t === 'DELAYED' ? '#ff5a3c' : t === 'BOARDING' ? '#8dff6a' : AMBER; g.fillText(t, col[i], 172 + k * 62); }));
+    scanlines(g, w, h);
+  });
+  // a ticket booth's window (22 x 5): three panes, the middle one OPEN, the glass catching the light
+  const boothWindow = picture(1024, 232, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1b2632'); bg.addColorStop(1, '#0d131a'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.07)';
+    for (const x of [150, 530, 870]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 90, 0); g.lineTo(x - 40, h); g.lineTo(x - 130, h); g.closePath(); g.fill(); }
+    g.fillStyle = '#05080b'; for (const x of [0, 337, 680, w - 8]) g.fillRect(x, 0, 8, h); g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
+    g.textAlign = 'center'; g.fillStyle = AMBER; g.font = 'bold 64px sans-serif'; g.fillText('OPEN', 512, h / 2);
+    g.fillStyle = '#9fb6c8'; g.font = 'bold 30px sans-serif'; g.fillText('WINDOW 1', 172, h / 2); g.fillText('CASH · CARD', 852, h / 2);
+  });
+  // a lit sign: a dark strip, its word in amber (an info kiosk's with the i in its ring)
+  const sign = (w, h, text, info) => picture(w, h, (g) => {
+    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, w, h); g.fillStyle = AMBER; g.strokeStyle = AMBER; g.textAlign = 'center';
+    let cx = w / 2;
+    if (info) { g.lineWidth = 6; g.beginPath(); g.arc(h * 0.62, h / 2, h * 0.34, 0, Math.PI * 2); g.stroke(); g.font = `bold ${Math.round(h * 0.5)}px serif`; g.fillText('i', h * 0.62, h * 0.53); cx = (h * 1.1 + w) / 2; }
+    g.font = `bold ${Math.round(h * 0.6)}px sans-serif`; g.fillText(text, cx, h * 0.54); scanlines(g, w, h);
+  });
+  const boothSign = sign(1024, 90, 'TICKETS'), kioskSign = sign(512, 90, 'INFORMATION', true);
+  // the hall walls' ads (22 x 8): a coast line's poster and a night train's, a little under full light
+  const adCoast = picture(1024, 372, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h * 0.62); sky.addColorStop(0, '#5fb4e6'); sky.addColorStop(1, '#ffe1a8'); g.fillStyle = sky; g.fillRect(0, 0, w, h * 0.62);
+    g.fillStyle = '#ffcf4a'; g.beginPath(); g.arc(820, h * 0.55, 70, 0, Math.PI * 2); g.fill();
+    for (let k = 0; k < 6; k += 1) { g.fillStyle = k % 2 ? '#1f6fa8' : '#2a86c2'; g.fillRect(0, h * 0.62 + k * h * 0.38 / 6, w, h * 0.38 / 6 + 1); }
+    g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = 'bold 84px sans-serif'; g.fillText('COASTAL LINE', 48, 90);
+    g.font = 'bold 40px sans-serif'; g.fillText('THE SEA IN TWO HOURS', 52, 164);
+    g.fillStyle = '#0d2a40'; g.fillRect(48, h - 72, 430, 48); g.fillStyle = '#ffffff'; g.font = 'bold 30px sans-serif'; g.fillText('DAILY FROM PLATFORM 1', 62, h - 48);
+  }, 0xd8d8d8);
+  const adNight = picture(1024, 372, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#0b1230'); sky.addColorStop(1, '#3a1f5a'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#ffffff'; for (let k = 0; k < 70; k += 1) g.fillRect(rnd() * w, rnd() * h * 0.6, 2, 2);
+    g.fillStyle = '#f4f1d0'; g.beginPath(); g.arc(880, 78, 46, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#05070f'; g.fillRect(0, h - 70, w, 70); g.fillStyle = '#141a2c'; g.fillRect(90, h - 128, 760, 58);
+    g.fillStyle = '#ffd36a'; for (let x = 110; x < 830; x += 46) g.fillRect(x, h - 116, 28, 18);
+    g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = 'bold 80px sans-serif'; g.fillText('NIGHT EXPRESS', 48, 84);
+    g.fillStyle = '#c9c2ff'; g.font = 'bold 36px sans-serif'; g.fillText('SLEEP NORTH, WAKE BY THE LAKES', 52, 150);
+  }, 0xd8d8d8);
+  // a vending machine's front (7 x 6): its lit window, three shelves of drinks
+  const vendingWindow = picture(448, 384, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#f6f2e8'); bg.addColorStop(1, '#d4ccb8'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const cans = [['#d8352a', '#ffffff'], ['#2a62c9', '#dfe9ff'], ['#2f9e4f', '#e6ffe6'], ['#f08a1c', '#fff1dc'], ['#7a3fb0', '#f1e6ff'], ['#e8c22a', '#3a3a3a']];
+    for (let r = 0; r < 3; r += 1) {
+      const y = 20 + r * 120;
+      for (let c = 0; c < 5; c += 1) {
+        const [body, band] = cans[(r * 2 + c) % cans.length], x = 26 + c * 82;
+        g.fillStyle = body; rounded(g, x, y, 52, 88, 9); g.fillStyle = band; g.fillRect(x + 5, y + 34, 42, 16); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + 8, y + 6, 7, 76);
+        g.fillStyle = '#2b2f36'; g.fillRect(x + 10, y + 102, 32, 10);
+      }
+      g.fillStyle = '#7d7668'; g.fillRect(12, y + 92, w - 24, 8);
+    }
+  }, 0xe0e0e0);
   const containerA = new THREE.MeshStandardMaterial({ color: 0x356b8a, roughness: 0.75 });
   const containerB = new THREE.MeshStandardMaterial({ color: 0x9b6a2a, roughness: 0.75 });
   const containerRib = new THREE.MeshStandardMaterial({ color: 0x1a1f28, roughness: 0.7 });
@@ -21836,11 +21935,16 @@ function buildStationArena() {
   };
 
   // ===== Stopped freight cars on two staggered tracks (6 — big hard cover) =====
+  // (b1105qh; user 2026-12-05: "Raise the height of the train a bit so the player won't try to jump onto them.": the cars 11 tall,
+  //  where 8 — their roofs 7.7 over the platforms, where 4.7, over a unit's head; and "Unit falls below platform around the train.":
+  //  see the gap's boxes at the end)
+  const CAR_H = 11, cars = [];
   const drawTrainCar = (cx, beltZ, bodyMat) => {
     const parts = [];
-    parts.push(addBlockingBox({ x: cx, y: 4, z: beltZ, sx: 35, sy: 8, sz: 5 * TS, material: bodyMat }));
+    cars.push([cx, beltZ]);
+    parts.push(addBlockingBox({ x: cx, y: CAR_H / 2, z: beltZ, sx: 35, sy: CAR_H, sz: 5 * TS, material: bodyMat }));
     const roof = new THREE.Mesh(new THREE.BoxGeometry(35.6, 0.7, 5.4 * TS), trainRoof);
-    roof.position.set(cx, 8.35, beltZ);
+    roof.position.set(cx, CAR_H + 0.35, beltZ);
     scene.add(roof); arenaDecor.push(roof); parts.push(roof);
     // (b1105qg; user 2026-12-05: "The train top would have been fine. But it's too similar with the floor pattern. Change it to smth
     //  else. Industrial style maybe, with yellow and black stripe edge.", of the samples, "甲 for train top": tread plate, its top edged
@@ -21848,12 +21952,12 @@ function buildStationArena() {
     const RW = 5.4 * TS, RL = 35.6;
     const edges = new THREE.Mesh(boxesGeometry([[RL, 0.08, 1.2, 0, 0, -(RW / 2 - 0.6)], [RL, 0.08, 1.2, 0, 0, RW / 2 - 0.6],
       [1.2, 0.08, RW - 2.4, -(RL / 2 - 0.6), 0, 0], [1.2, 0.08, RW - 2.4, RL / 2 - 0.6, 0, 0]]), cautionStripe);
-    edges.position.set(cx, 8.74, beltZ); scene.add(edges); arenaDecor.push(edges); parts.push(edges);
+    edges.position.set(cx, CAR_H + 0.74, beltZ); scene.add(edges); arenaDecor.push(edges); parts.push(edges);
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(35, 1.0, 5.2 * TS), trainAccent);
     skirt.position.set(cx, 0.55, beltZ);
     scene.add(skirt); arenaDecor.push(skirt); parts.push(skirt);
     const stripeMid = new THREE.Mesh(new THREE.BoxGeometry(35, 0.8, 5.05 * TS), trainAccent);
-    stripeMid.position.set(cx, 5.2, beltZ);
+    stripeMid.position.set(cx, 0.65 * CAR_H, beltZ);
     scene.add(stripeMid); arenaDecor.push(stripeMid); parts.push(stripeMid);
     for (const dx of [-17.8, 17.8]) {
       const buf = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 12), railSteel);
@@ -21869,7 +21973,7 @@ function buildStationArena() {
       scene.add(axle); arenaDecor.push(axle); parts.push(axle);
     }
     fadeCoverGroup(parts, {
-      minX: cx - 18, maxX: cx + 18, minY: 0, maxY: 8.8,
+      minX: cx - 18, maxX: cx + 18, minY: 0, maxY: CAR_H + 0.8,
       minZ: beltZ - 2.8 * TS, maxZ: beltZ + 2.8 * TS
     }, true /* depthToggle — solid: self-occluding; faded: pure transparency */);
   };
@@ -21910,12 +22014,12 @@ function buildStationArena() {
     roof.position.set(cx, 15.4, cz);
     scene.add(roof); arenaDecor.push(roof);
     // Glass front facing the platform (decor only)
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(22, 5, 0.25), boardScreen);
-    glass.position.set(cx, PLATFORM_Y + 4, cz - 9.15);
-    scene.add(glass); arenaDecor.push(glass);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(16, 1.4, 0.4), boardScreen);
-    sign.position.set(cx, 13, cz - 9.2);
-    scene.add(sign); arenaDecor.push(sign);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(22, 5, 0.25), boothWindow);
+    glass.position.set(cx, PLATFORM_Y + 4, cz - Math.sign(cz) * 9.15);   // (b1105qh: toward the tracks on both sides)
+    scene.add(glass); arenaDecor.push(glass); picMeshes.push(glass);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(16, 1.4, 0.4), boothSign);
+    sign.position.set(cx, 13, cz - Math.sign(cz) * 9.2);
+    scene.add(sign); arenaDecor.push(sign); picMeshes.push(sign);
     fadeCoverGroup([body, roof, glass, sign], {
       minX: cx - 14, maxX: cx + 14, minY: 0, maxY: 15.8,
       minZ: cz - 9.5, maxZ: cz + 9.5
@@ -21931,9 +22035,9 @@ function buildStationArena() {
     const parts = [];
     parts.push(addBlockingBox({ x: cx, y: 7.5, z: cz, sx: 24, sy: 15, sz: 3, material: boardFrame }));
     for (const dz of [-1.6, 1.6]) {
-      const screen = new THREE.Mesh(new THREE.BoxGeometry(22, 13, 0.15), boardScreen);
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(22, 13, 0.15), departures);
       screen.position.set(cx, 7.8, cz + dz);
-      scene.add(screen); arenaDecor.push(screen); parts.push(screen);
+      scene.add(screen); arenaDecor.push(screen); parts.push(screen); picMeshes.push(screen);
     }
     const crown = new THREE.Mesh(new THREE.BoxGeometry(25, 0.6, 3.4), boardFrame);
     crown.position.set(cx, 15.3, cz);
@@ -21956,9 +22060,9 @@ function buildStationArena() {
     trim.position.set(cx, 15.25, cz);
     scene.add(trim); arenaDecor.push(trim); parts.push(trim);
     for (const dz of [-1.4, 1.4]) {
-      const ad = new THREE.Mesh(new THREE.BoxGeometry(22, 8, 0.12), billboard);
+      const ad = new THREE.Mesh(new THREE.BoxGeometry(22, 8, 0.12), dz < 0 ? adCoast : adNight);
       ad.position.set(cx, 8, cz + dz);
-      scene.add(ad); arenaDecor.push(ad); parts.push(ad);
+      scene.add(ad); arenaDecor.push(ad); parts.push(ad); picMeshes.push(ad);
     }
     fadeCoverGroup(parts, {
       minX: cx - 16.5, maxX: cx + 16.5, minY: 0, maxY: 15.5,
@@ -21974,9 +22078,9 @@ function buildStationArena() {
   // ===== Info kiosks on the platforms (8 — full-cover boxes) =====
   const drawKiosk = (cx, cz) => {
     const body = addBlockingBox({ x: cx, y: 6, z: cz, sx: 12, sy: 12, sz: 10, material: kiosk });
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(8, 1.4, 0.25), boardScreen);
-    sign.position.set(cx, PLATFORM_Y + 5, cz - 5.15);
-    scene.add(sign); arenaDecor.push(sign);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(8, 1.4, 0.25), kioskSign);
+    sign.position.set(cx, PLATFORM_Y + 5, cz - Math.sign(cz) * 5.15);   // (b1105qh: toward the tracks on both sides)
+    scene.add(sign); arenaDecor.push(sign); picMeshes.push(sign);
     fadeCoverGroup([body, sign], {
       minX: cx - 6, maxX: cx + 6, minY: 0, maxY: 12,
       minZ: cz - 5.2, maxZ: cz + 5.2
@@ -21990,9 +22094,9 @@ function buildStationArena() {
   // ===== Vending machine rows along the back of each platform (10) =====
   const drawVending = (cx, cz) => {
     const body = addBlockingBox({ x: cx, y: 5.5, z: cz, sx: 8, sy: 11, sz: 3, material: vending });
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(7, 6, 0.12), vendingFront);
-    panel.position.set(cx, 7, cz - 1.56);
-    scene.add(panel); arenaDecor.push(panel);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(7, 6, 0.12), vendingWindow);
+    panel.position.set(cx, 7, cz - Math.sign(cz) * 1.56);   // (b1105qh: toward the tracks on both sides)
+    scene.add(panel); arenaDecor.push(panel); picMeshes.push(panel);
     const top = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.6, 3.4), boardFrame);
     top.position.set(cx, 11.3, cz);
     scene.add(top); arenaDecor.push(top);
@@ -22188,6 +22292,19 @@ function buildStationArena() {
       fadeCoverGroup(cParts, { minX: x - 3.7, maxX: x + 3.7, minY: 0, maxY: 6.9, minZ: z - 1.9, maxZ: z + 1.9 }, true);
     }
   }
+
+  // ===== THE GAP BESIDE EACH CAR CLOSED (b1105qh; user 2026-12-05, at x -58.6 z -28.9, the feet at 0: "Unit falls below platform
+  // around the train.") — a car's side stood 1 short of its platform's face (26.25 out, the face's wall from 27.25), too narrow for a
+  // body; a body put out of the car there (a jump from the platform against it) fell into the gap, and below the platform's height the
+  // face's wall, 0.5 thick, put it out on the far side: under the platform. A box for bodies alone (bullets pass, as they passed the
+  // gap) fills each gap from the car's side to the face, the car's length and height: a body put out of a car now stands over the
+  // platform. Appended after the boxes stored, so the stored list's numbers keep.
+  for (const [cx, beltZ] of cars) {
+    const side = Math.sign(beltZ), carOut = Math.abs(beltZ) + 2.5 * TS, face = TRACK_Z_HALF - 0.25;
+    arenaObstacles.push({ minX: cx - 17.5, maxX: cx + 17.5, minZ: side > 0 ? carOut : -face, maxZ: side > 0 ? face : -carOut, minY: 0, maxY: CAR_H, noProjectile: true });
+  }
+  // (the pictures let go with the arena: each mesh's own material, a fading group's copy or not, takes its picture when it goes)
+  for (const m of picMeshes) m.material.addEventListener('dispose', () => m.material.map?.dispose());
 
   // ===== DRAWN IN TOWN'S MANNER, EACH SURFACE IN THE TILE THAT SUITS IT (b1105qa; user 2026-12-05: "make new textures and use them according to what they suit in concept maps instead of looping the
   // existing ones unconditionally. current issue is that sometimes the texture is so mild i can't even notice.") —

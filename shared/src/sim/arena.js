@@ -9976,12 +9976,12 @@ const GENERATED_ARENA_COLLISION_DATA = {
       { "minX": 135, "maxX": 137, "minZ": -150.5, "maxZ": 150.5, "minY": 0, "maxY": 28 },
       { "minX": -134, "maxX": 134, "minZ": 27.25, "maxZ": 27.75, "minY": 0, "maxY": 4, "topBuffer": 0, "noProjectile": true },
       { "minX": -134, "maxX": 134, "minZ": -27.75, "maxZ": -27.25, "minY": 0, "maxY": 4, "topBuffer": 0, "noProjectile": true },
-      { "minX": -117.5, "maxX": -82.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 8 },
-      { "minX": -42.5, "maxX": -7.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 8 },
-      { "minX": 42.5, "maxX": 77.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 8 },
-      { "minX": 82.5, "maxX": 117.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 8 },
-      { "minX": 7.5, "maxX": 42.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 8 },
-      { "minX": -77.5, "maxX": -42.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 8 },
+      { "minX": -117.5, "maxX": -82.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 11 },
+      { "minX": -42.5, "maxX": -7.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 11 },
+      { "minX": 42.5, "maxX": 77.5, "minZ": 13.75, "maxZ": 26.25, "minY": 0, "maxY": 11 },
+      { "minX": 82.5, "maxX": 117.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 11 },
+      { "minX": 7.5, "maxX": 42.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 11 },
+      { "minX": -77.5, "maxX": -42.5, "minZ": -26.25, "maxZ": -13.75, "minY": 0, "maxY": 11 },
       { "minX": -107, "maxX": -103, "minZ": 69.5, "maxZ": 73.5, "minY": 0, "maxY": 28 },
       { "minX": -37, "maxX": -33, "minZ": 69.5, "maxZ": 73.5, "minY": 0, "maxY": 28 },
       { "minX": 33, "maxX": 37, "minZ": 69.5, "maxZ": 73.5, "minY": 0, "maxY": 28 },
@@ -10058,7 +10058,14 @@ const GENERATED_ARENA_COLLISION_DATA = {
       { "minX": -8.5, "maxX": -1.4, "minZ": -8.7, "maxZ": -5.3, "minY": 0, "maxY": 4.5 },
       { "minX": -68.7, "maxX": -61.3, "minZ": 4.1, "maxZ": 7.9, "minY": 0, "maxY": 6.9 },
       { "minX": 26.3, "maxX": 33.7, "minZ": -7.9, "maxZ": -4.1, "minY": 0, "maxY": 6.9 },
-      { "minX": 116.3, "maxX": 123.7, "minZ": -7.9, "maxZ": -4.1, "minY": 0, "maxY": 6.9 }
+      { "minX": 116.3, "maxX": 123.7, "minZ": -7.9, "maxZ": -4.1, "minY": 0, "maxY": 6.9 },
+      // the gap beside each car (b1105qh): a box for bodies alone from the car's side to its platform's face, the car's length and height
+      { "minX": -117.5, "maxX": -82.5, "minZ": 26.25, "maxZ": 27.25, "minY": 0, "maxY": 11, "noProjectile": true },
+      { "minX": -42.5, "maxX": -7.5, "minZ": 26.25, "maxZ": 27.25, "minY": 0, "maxY": 11, "noProjectile": true },
+      { "minX": 42.5, "maxX": 77.5, "minZ": 26.25, "maxZ": 27.25, "minY": 0, "maxY": 11, "noProjectile": true },
+      { "minX": 82.5, "maxX": 117.5, "minZ": -27.25, "maxZ": -26.25, "minY": 0, "maxY": 11, "noProjectile": true },
+      { "minX": 7.5, "maxX": 42.5, "minZ": -27.25, "maxZ": -26.25, "minY": 0, "maxY": 11, "noProjectile": true },
+      { "minX": -77.5, "maxX": -42.5, "minZ": -27.25, "maxZ": -26.25, "minY": 0, "maxY": 11, "noProjectile": true }
     ],
     "surfaces": [
       // Station's raised platforms — bounds extended past the ±154.5 boundary

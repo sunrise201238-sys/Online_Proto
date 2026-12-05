@@ -9,6 +9,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { getArenaObstacles, getArenaSurfaces, getArenaBounds, getArenaSpawns } from '../src/sim/arena.js';
+import { createMatchState, tickMatch, emptyInput } from '../src/sim/index.js';
+import * as C from '../src/sim/constants.js';
 
 const ROOT = new URL('../../', import.meta.url);
 const main = readFileSync(new URL('client/src/main.js', ROOT), 'utf8');
@@ -76,7 +78,7 @@ test('Station: the railroad 55 wide and everything on it 2.5 times as wide; the 
   const s = getArenaSurfaces('station');
   assert.deepEqual(s.map((f) => [f.minZ, f.maxZ, f.maxTop]), [[27.5, 161.5, 4], [-161.5, -27.5, 4]]);
   const o = getArenaObstacles('station');
-  const cars = o.filter((x) => x.maxY === 8 && x.maxZ - x.minZ > 12 && Math.abs((x.minZ + x.maxZ) / 2) === 20);
+  const cars = o.filter((x) => x.maxY === 11 && x.maxZ - x.minZ > 12 && Math.abs((x.minZ + x.maxZ) / 2) === 20);   // (11 tall since b1105qh, 8 until then)
   assert.ok(cars.length >= 6, `${cars.length} cars on the two tracks`); for (const c of cars) assert.equal(c.maxZ - c.minZ, 12.5, 'a car 5 × 2.5 deep');
   assert.ok(o.some((x) => x.minZ === 27.25 && x.maxZ === 27.75 && x.maxY === 4) && o.some((x) => x.minZ === -27.75 && x.maxZ === -27.25 && x.maxY === 4), 'the platforms\' faces at the railroad\'s edges');
   // the strip between the tracks (b1105qg): nine boxes of cover, none beyond |z| 9.2 — the track machine, three stacks of sleepers, the
@@ -84,10 +86,13 @@ test('Station: the railroad 55 wide and everything on it 2.5 times as wide; the 
   const strip = o.filter((x) => x.minZ >= -9.2 && x.maxZ <= 9.2 && x.minY === 0 && Math.abs(x.minX) < 134 && Math.abs(x.maxX) < 134);
   const size = (x) => JSON.stringify([+(x.maxX - x.minX).toFixed(2), +(x.maxZ - x.minZ).toFixed(2), x.maxY]);
   assert.deepEqual(strip.map(size).sort(), ['[12.2,4.4,2.4]', '[12.2,4.4,2.4]', '[12.2,4.4,2.4]', '[24.1,7.1,7.6]', '[26,3.4,1.8]', '[7.1,3.4,4.5]', '[7.4,3.8,6.9]', '[7.4,3.8,6.9]', '[7.4,3.8,6.9]'].sort());
-  // nothing else in the railroad but the cars, those boxes, the faces and the outer walls
+  // the gap beside each car (b1105qh): a box for bodies alone from the car's side to its platform's face, the car's length and height
+  const gaps = o.filter((x) => x.noProjectile && x.maxY === 11 && Math.abs(x.maxZ - x.minZ - 1) < 1e-9);
+  assert.equal(gaps.length, 6); for (const c of cars) assert.ok(gaps.some((x) => x.minX === c.minX && x.maxX === c.maxX && (c.maxZ > 0 ? x.minZ === c.maxZ && x.maxZ === 27.25 : x.maxZ === c.minZ && x.minZ === -27.25)), `beside the car at x ${c.minX}`);
+  // nothing else in the railroad but the cars, those boxes, the gaps' boxes, the faces and the outer walls
   for (const x of o) {
     if (x.maxZ <= -27.5 || x.minZ >= 27.5) continue;
-    assert.ok(cars.includes(x) || strip.includes(x) || Math.abs(Math.abs((x.minZ + x.maxZ) / 2) - 27.5) < 0.3 || Math.abs(x.minX) >= 134 || Math.abs(x.maxX) >= 134 || x.maxZ - x.minZ > 300, `in the railroad: ${JSON.stringify(x)}`);
+    assert.ok(cars.includes(x) || strip.includes(x) || gaps.includes(x) || Math.abs(Math.abs((x.minZ + x.maxZ) / 2) - 27.5) < 0.3 || Math.abs(x.minX) >= 134 || Math.abs(x.maxX) >= 134 || x.maxZ - x.minZ > 300, `in the railroad: ${JSON.stringify(x)}`);
   }
   const sp = getArenaSpawns('station');
   assert.deepEqual([sp.p1.x, sp.p1.z, sp.p2.x, sp.p2.z], [-128, -128.5, 128, 128.5], 'the spawns 16.5 further out, on the platforms'); assert.ok(Math.abs(sp.p1.y - (GROUND + 4)) < 1e-9);
@@ -99,7 +104,7 @@ test('Station: the cars\' roofs tread plate edged in hazard stripes; the strip b
   // the roof: tread plate, a strip 1.2 wide just proud of its top along all four edges, the four one mesh with the car's parts so that it
   // fades with it
   assert.match(b, /\[trainRoof, 'diamond'\]/);
-  assert.match(b, /const edges = new THREE\.Mesh\(boxesGeometry\(\[\[RL, 0\.08, 1\.2, 0, 0, -\(RW \/ 2 - 0\.6\)\], \[RL, 0\.08, 1\.2, 0, 0, RW \/ 2 - 0\.6\],\n      \[1\.2, 0\.08, RW - 2\.4, -\(RL \/ 2 - 0\.6\), 0, 0\], \[1\.2, 0\.08, RW - 2\.4, RL \/ 2 - 0\.6, 0, 0\]\]\), cautionStripe\);\n    edges\.position\.set\(cx, 8\.74, beltZ\); scene\.add\(edges\); arenaDecor\.push\(edges\); parts\.push\(edges\);/);
+  assert.match(b, /const edges = new THREE\.Mesh\(boxesGeometry\(\[\[RL, 0\.08, 1\.2, 0, 0, -\(RW \/ 2 - 0\.6\)\], \[RL, 0\.08, 1\.2, 0, 0, RW \/ 2 - 0\.6\],\n      \[1\.2, 0\.08, RW - 2\.4, -\(RL \/ 2 - 0\.6\), 0, 0\], \[1\.2, 0\.08, RW - 2\.4, RL \/ 2 - 0\.6, 0, 0\]\]\), cautionStripe\);\n    edges\.position\.set\(cx, CAR_H \+ 0\.74, beltZ\); scene\.add\(edges\); arenaDecor\.push\(edges\); parts\.push\(edges\);/);
   // the strip: each piece's own tile, the cover boxes in the collision (above), the heaps decor, the machine, the generator and the
   // cabinets fading as the cars do
   for (const [m, k] of [['machineYellow', 'painted'], ['machineDark', 'plates'], ['sleeperMat', 'planks'], ['railBundle', 'plates'], ['gravelMat', 'gravel'], ['genMat', 'painted'], ['genGrille', 'plates'], ['cabinetMat', 'painted'], ['cabinetCap', 'painted'], ['plinthMat', 'blocks']]) assert.match(b, new RegExp(`\\[${m}, '${k}'\\]`), m);
@@ -108,4 +113,52 @@ test('Station: the cars\' roofs tread plate edged in hazard stripes; the strip b
   assert.equal((b.match(/\bcover\(/g) ?? []).length, 5, 'five calls for nine boxes: the machine, the sleepers\' loop, the rails, the generator, the cabinets\' loop');
   // boxes of one material and one height range one mesh each: the bogies, the stacks, their bands, the timbers, a pair's cabinets, their caps
   assert.equal((b.match(/\bM\(/g) ?? []).length, 6, 'six merged pieces in the strip');
+});
+
+test('Station: the cars 11 tall; a body walking or jumping at a car from its platform stays on the platform (b1105qh)', () => {
+  // (user 2026-12-05: "Raise the height of the train a bit so the player won't try to jump onto them." and, at x -58.6 z -28.9 with
+  //  the feet at 0, "Unit falls below platform around the train.": a car's side stood 1 short of its platform's face, and a body put
+  //  out of the car fell into that gap, below the platform's height)
+  const b = bodyOf('buildStationArena');
+  assert.match(b, /const CAR_H = 11, cars = \[\];/); assert.match(b, /addBlockingBox\(\{ x: cx, y: CAR_H \/ 2, z: beltZ, sx: 35, sy: CAR_H, sz: 5 \* TS, material: bodyMat \}\)/);
+  assert.match(b, /roof\.position\.set\(cx, CAR_H \+ 0\.35, beltZ\);/); assert.match(b, /edges\.position\.set\(cx, CAR_H \+ 0\.74, beltZ\);/); assert.match(b, /maxY: CAR_H \+ 0\.8,/);
+  const G = C.GROUND_BASE_Y;
+  const walkAt = (x, side, jump) => {
+    const m = createMatchState({ mapKey: 'station', mode: '1v1', p1UnitKey: 'unit1', p2UnitKey: 'unit1', startTime: 1000 });
+    const f = m.fighters.p1; f.hp = 1e9; m.fighters.p2.hp = 1e9; m.fighters.p2.pos.x = -side * 120; m.fighters.p2.pos.z = -side * 120;
+    f.pos.x = x; f.pos.z = side * 32; f.pos.y = G + 4; f.grounded = true; f.airborne = false; f.floorY = G + 4; let now = 2000, low = 99;
+    for (let i = 0; i < 240; i += 1) { tickMatch(m, { p1: { ...emptyInput(), moveZ: -side, jump: jump && i % 40 === 5 }, p2: emptyInput() }, now, C.TICK_DT); now += C.TICK_RATE_MS; low = Math.min(low, f.pos.y - G); }
+    return { z: f.pos.z, feet: f.pos.y - G, low };
+  };
+  for (const [x, side] of [[-58.6, -1], [-70, -1], [25, -1], [100, -1], [-100, 1], [-25, 1], [60, 1]]) for (const jump of [false, true]) {
+    const r = walkAt(x, side, jump);
+    assert.ok(r.low >= 3.99 && Math.abs(r.feet - 4) < 1e-6 && Math.abs(side * r.z - (27.25 + C.FIGHTER_RADIUS)) < 1e-6 && side * r.z >= 27.5, `${jump ? 'jumping' : 'walking'} at the car by x ${x}: z ${r.z.toFixed(2)}, the feet ${r.feet.toFixed(2)}, never below ${r.low.toFixed(2)}`);
+  }
+});
+
+test('Station: the plain panels show pictures, the south side\'s facing the tracks; each picture let go with its material (b1105qh)', () => {
+  // (user 2026-12-05, of a departure board and a vending machine: "Give the plain canvas on these kinds of kiosks or smth some texture.")
+  const b = bodyOf('buildStationArena');
+  assert.ok(!/\b(boardScreen|vendingFront|billboard)\b/.test(b), 'no plain glowing panel left');
+  assert.match(b, /const map = new THREE\.CanvasTexture\(c\); map\.colorSpace = THREE\.SRGBColorSpace;\n    return new THREE\.MeshBasicMaterial\(\{ map, color: tint \}\);/);
+  for (const [name, w, h] of [['departures', 1024, 608], ['boothWindow', 1024, 232], ['adCoast', 1024, 372], ['adNight', 1024, 372], ['vendingWindow', 448, 384]]) assert.match(b, new RegExp(`const ${name} = picture\\(${w}, ${h}, `), name);
+  assert.match(b, /const boothSign = sign\(1024, 90, 'TICKETS'\), kioskSign = sign\(512, 90, 'INFORMATION', true\);/);
+  for (const [mat, geo] of [['departures', '22, 13, 0\\.15'], ['boothWindow', '22, 5, 0\\.25'], ['boothSign', '16, 1\\.4, 0\\.4'], ['kioskSign', '8, 1\\.4, 0\\.25'], ['vendingWindow', '7, 6, 0\\.12']]) assert.match(b, new RegExp(`new THREE\\.BoxGeometry\\(${geo}\\), ${mat}\\)`), mat);
+  assert.match(b, /new THREE\.BoxGeometry\(22, 8, 0\.12\), dz < 0 \? adCoast : adNight\)/);
+  for (const [what, d] of [['glass', '9\\.15'], ['sign', '9\\.2'], ['sign', '5\\.15'], ['panel', '1\\.56']]) assert.match(b, new RegExp(`${what}\\.position\\.set\\(cx, [^;]*, cz - Math\\.sign\\(cz\\) \\* ${d}\\);`), `${what} toward the tracks`);
+  assert.equal((b.match(/picMeshes\.push\(/g) ?? []).length, 6, 'every picture\'s mesh listed');
+  assert.match(b, /for \(const m of picMeshes\) m\.material\.addEventListener\('dispose', \(\) => m\.material\.map\?\.dispose\(\)\);/);
+  // the timetable within the part of the screen above the platform's floor: the screen from 1.3 to 14.3, the floor at 4
+  const rows = 5, y0 = 172, step = 62, half = 21; assert.ok((y0 + (rows - 1) * step + half) / 608 < (14.3 - 4) / 13, 'the last row above the floor');
+});
+
+test('Streets: the bridge\'s four hoardings green highway signs, each its own picture, let go with its material (b1105qh)', () => {
+  // (user 2026-12-05, of the hoarding at x -16.2, z -40..-28: "change the content of these in Streets to some green highway road signs then.")
+  const b = bodyOf('buildStreetsArena');
+  assert.ok(!/\bpanelTones\b/.test(b), 'the blank print tones gone');
+  assert.match(b, /const roadSign = \(route, exit, places, turn\) => \{/); assert.match(b, /g\.fillStyle = '#0d6a3b'/, 'the green field');
+  assert.match(b, /const map = new THREE\.CanvasTexture\(c\); map\.colorSpace = THREE\.SRGBColorSpace;\n    return new THREE\.MeshStandardMaterial\(\{ map, roughness: 0\.55 \}\);/, 'lit as the street is; its picture its own, so the style leaves it');
+  const signs = JSON.parse(b.match(/const ROAD_SIGNS = (\[[\s\S]*?\]\]);/)[1].replace(/'/g, '"'));
+  assert.equal(signs.length, 4, 'four signs, one a hoarding'); for (const [route, , places, turn] of signs) assert.ok(/^\d+$/.test(route) && places.length === 2 && Math.abs(turn) <= 90);
+  assert.match(b, /new THREE\.PlaneGeometry\(z1 - z0 - 0\.8, 6\.4\), roadSign\(\.\.\.ROAD_SIGNS\[panelIdx % 4\]\)\);\n      face\.material\.addEventListener\('dispose', \(\) => face\.material\.map\?\.dispose\(\)\);/);
 });
