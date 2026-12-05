@@ -9588,7 +9588,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105ql 12-05';
+const CLIENT_BUILD_TAG = 'b1105qm 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -21710,13 +21710,13 @@ function buildStationArena() {
     g.textAlign = 'center'; g.fillStyle = AMBER; g.font = 'bold 64px sans-serif'; g.fillText('OPEN', 512, h / 2);
     g.fillStyle = '#9fb6c8'; g.font = 'bold 30px sans-serif'; g.fillText('WINDOW 1', 172, h / 2); g.fillText('CASH · CARD', 852, h / 2);
   });
-  // an info kiosk's counter window (8 x 4, b1105ql): the booth window's glass, one pane, ENQUIRIES low on it
+  // an info kiosk's counter window (8 x 4, b1105ql): the booth window's glass, one pane, bare (b1105qm; user 2026-12-05: "remove the
+  // "enquries" text on info desk counter windows.": ENQUIRIES, low on it until then, taken off)
   const kioskWindow = picture(512, 256, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1b2632'); bg.addColorStop(1, '#0d131a'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,0.07)';
     for (const x of [110, 360]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 70, 0); g.lineTo(x - 40, h); g.lineTo(x - 110, h); g.closePath(); g.fill(); }
     g.fillStyle = '#05080b'; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h); g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
-    g.textAlign = 'center'; g.fillStyle = '#9fb6c8'; g.font = 'bold 34px sans-serif'; g.fillText('ENQUIRIES', w / 2, h * 0.74);
   });
   // a lit sign: a dark strip, its word in amber (an info kiosk's with the i in its ring)
   const sign = (w, h, text, info) => picture(w, h, (g) => {
@@ -21772,7 +21772,6 @@ function buildStationArena() {
   const beacon = new THREE.MeshStandardMaterial({ color: 0x6a4a10, emissive: 0xffa21f, emissiveIntensity: 1.4, roughness: 0.4 });
   const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.92 });
   const railBundle = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.4, metalness: 0.65 });
-  const gravelMat = new THREE.MeshStandardMaterial({ color: 0x4b4b53, roughness: 0.95 });
   const genMat = new THREE.MeshStandardMaterial({ color: 0x3f6b4a, roughness: 0.6 });
   const genGrille = new THREE.MeshStandardMaterial({ color: 0x5c626c, roughness: 0.5, metalness: 0.45 });
   const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x6f7f72, roughness: 0.6 });
@@ -22089,7 +22088,7 @@ function buildStationArena() {
   // ===== Info kiosks on the platforms (8 — full-cover boxes) =====
   // (b1105ql; the user, as at the booths, and "add a counter window at info desks."; of the samples, "Both 甲. But remove the Open text
   //  in info desk counter window.": a kiosk 15 tall where 12, 11 over the platform's floor where 8; a counter window of the booth's
-  //  kind on its face toward the tracks, 8 x 4, its foot as high as the booth's, ENQUIRIES on it; its sign moved up over it)
+  //  kind on its face toward the tracks, 8 x 4, its foot as high as the booth's, ENQUIRIES on it until b1105qm; its sign moved up over it)
   const drawKiosk = (cx, cz) => {
     const body = addBlockingBox({ x: cx, y: 7.5, z: cz, sx: 12, sy: 15, sz: 10, material: kiosk });
     const sign = new THREE.Mesh(new THREE.BoxGeometry(8, 1.4, 0.25), kioskSign);
@@ -22265,9 +22264,10 @@ function buildStationArena() {
   scene.add(clockHanger); arenaDecor.push(clockHanger);
   // ===== THE STRIP BETWEEN THE TWO TRACKS (b1105qg; user 2026-12-05: "Add some machines or smth that appears at railroads on the plain
   // area between two train trails."; of the samples, "乙 for rail gap, with a few 機櫃 from 甲", and of what stands as cover, "follow
-  // your suggestion") — a yellow track machine parked, sleepers stacked, a bundle of rails on timber, two heaps of ballast, a
-  // generator, and three pairs of lineside relay cabinets on their plinths, all within |z| 9.2 (the cars stand from 13.75 out). The
-  // machine, the cabinets, the sleepers, the rails and the generator are cover, a box each; the heaps are decor. The machine, the
+  // your suggestion") — a yellow track machine parked, sleepers stacked, a bundle of rails on timber, two heaps of ballast (floor
+  // marks where they lay since b1105qm), a generator, and three pairs of lineside relay cabinets on their plinths, all within |z| 9.2
+  // (the cars stand from 13.75 out). The machine, the cabinets, the sleepers, the rails and the generator are cover, a box each; the
+  // heaps were decor. The machine, the
   // cabinets and the generator fade between the camera and the unit, as the cars do. Boxes of one material and one height range in
   // one piece are one mesh (boxesGeometry): the bogies, the stacks, their bands, the timbers, a pair's cabinets, their caps.
   {
@@ -22290,9 +22290,36 @@ function buildStationArena() {
     // a bundle of rails on three timbers
     B(26, 1.5, 3, railBundle, 90, 1.05, -6); M([-9, 0, 9].map((dx) => [0.8, 0.3, 3.4, 90 + dx, 0.15, -6]), sleeperMat);
     cover(77, 103, -7.7, -4.3, 1.8);
-    // two heaps of ballast (decor: low enough to walk across)
-    for (const [x, z, r] of [[20, 7, 5], [115, 5, 4]]) {
-      const h = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), gravelMat); h.position.set(x, 0, z); h.scale.y = 0.45; scene.add(h); arenaDecor.push(h);
+    // floor marks where the two heaps of ballast lay (b1105qm; user 2026-12-05, between the tracks at x 115.6 z 4.8, of the heap there:
+    //  "Looks gross. Replace it with some industrial style marks on the floor", and of the one at x 20: "Change the other one as well":
+    //  the heaps, half domes of gravel, decor, gone; a keep-clear box painted on the floor where each lay, 10 by 7 — a border of hazard
+    //  stripes, the inside hatched, KEEP CLEAR stencilled across it, the paint worn; lit as the floor is, flat on it, decor; the picture
+    //  drawn once, both boxes wearing it, let go with their material)
+    {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 716; const g = c.getContext('2d');
+      const W = c.width, H = c.height, BAND = 64, YEL = '#e2b326', INK = '#141414';
+      g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(BAND, BAND, W - 2 * BAND, H - 2 * BAND); g.clip('evenodd');   // the border
+      g.fillStyle = YEL; g.fillRect(0, 0, W, H); g.fillStyle = INK;
+      for (let x = -H; x < W + H; x += 96) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 48, 0); g.lineTo(x + 48 + H, H); g.lineTo(x + H, H); g.closePath(); g.fill(); }
+      g.restore();
+      const TY = H / 2, TH = 150, IN = BAND + 26;                                                                            // the inside hatched, but where the words stand
+      g.save(); g.beginPath(); g.rect(IN, IN, W - 2 * IN, H - 2 * IN); g.rect(IN, TY - TH / 2, W - 2 * IN, TH); g.clip('evenodd');
+      g.strokeStyle = YEL; g.lineWidth = 16;
+      for (let x = -H; x < W + H; x += 84) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); }
+      g.restore();
+      g.fillStyle = YEL; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 118px sans-serif'; g.fillText('KEEP CLEAR', W / 2, TY + 4);
+      g.globalCompositeOperation = 'destination-out'; let seed = 7;                                                        // worn: specks gone, the same each time
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      for (let i = 0; i < 900; i += 1) { g.globalAlpha = 0.25 + rnd() * 0.6; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 2 + rnd() * 9, 1 + rnd() * 4, rnd() * Math.PI, 0, Math.PI * 2); g.fill(); }
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const paint = new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      paint.addEventListener('dispose', () => map.dispose());
+      for (const [x, z] of [[20, 7], [115, 5]]) {
+        const marks = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), paint);
+        marks.rotation.x = -Math.PI / 2; marks.position.set(x, 0.03, z);
+        scene.add(marks); arenaDecor.push(marks);
+      }
     }
     // a generator, its grille and exhaust
     const gParts = [];
@@ -22331,12 +22358,12 @@ function buildStationArena() {
   // cars' roofs tread plate (b1105qg; riveted plates in b1105qf, "too similar with the floor pattern"; corrugated sheet until then — user
   // 2026-12-05: "the striped train top looks weird": its ribs ran across the roof, the car 2.5 times as wide since b1105qe), the hall's
   // walls bricks; the track machine and the generator painted metal on riveted plates, the sleepers planks, the rails plates, the
-  // heaps gravel, the cabinets painted metal on concrete blocks; the boards, the screens and the lamps as they were. =====
+  // heaps gravel until b1105qm, the cabinets painted metal on concrete blocks; the boards, the screens and the lamps as they were. =====
   drawArenaInTownsManner(decorFrom, { kinds: [[tracksFloor, 'terrain:factory_floor'], [ballast, 'terrain:gravel'], [platformFloor, 'pavers'], [platformFace, 'blocks'], [cautionStripe, 'hazard'],
     [platformEdge, 'plates'], [pillarSteel, 'plates'], [beam, 'plates'], [tankMat, 'plates'], [railTie, 'planks'], [booth, 'planks'], [crateA, 'crate'], [crateB, 'crate'],
     [trainBodyA, 'painted'], [trainBodyB, 'painted'], [kiosk, 'painted'], [vending, 'painted'], [containerA, 'container'], [containerB, 'container'],
     [trainRoof, 'diamond'], [hallWall, 'bricks'], [machineYellow, 'painted'], [machineDark, 'plates'], [sleeperMat, 'planks'], [railBundle, 'plates'],
-    [gravelMat, 'gravel'], [genMat, 'painted'], [genGrille, 'plates'], [cabinetMat, 'painted'], [cabinetCap, 'painted'], [plinthMat, 'blocks'], [pillarRim, 'plates'], [trainAccent, 'painted'], [boothTrim, 'planks'], [boardFrame, 'painted'],
+    [genMat, 'painted'], [genGrille, 'plates'], [cabinetMat, 'painted'], [cabinetCap, 'painted'], [plinthMat, 'blocks'], [pillarRim, 'plates'], [trainAccent, 'painted'], [boothTrim, 'planks'], [boardFrame, 'painted'],
     [containerRib, 'painted'], [tankBand, 'painted'], [totem, 'painted'], [pipe, 'painted']] });   // (b1105qe: the parts no kind named wear the tile that suits them)
 }
 

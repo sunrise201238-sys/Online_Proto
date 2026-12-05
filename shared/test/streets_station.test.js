@@ -105,10 +105,10 @@ test('Station: the cars\' roofs tread plate edged in hazard stripes; the strip b
   // fades with it
   assert.match(b, /\[trainRoof, 'diamond'\]/);
   assert.match(b, /const edges = new THREE\.Mesh\(boxesGeometry\(\[\[RL, 0\.08, 1\.2, 0, 0, -\(RW \/ 2 - 0\.6\)\], \[RL, 0\.08, 1\.2, 0, 0, RW \/ 2 - 0\.6\],\n      \[1\.2, 0\.08, RW - 2\.4, -\(RL \/ 2 - 0\.6\), 0, 0\], \[1\.2, 0\.08, RW - 2\.4, RL \/ 2 - 0\.6, 0, 0\]\]\), cautionStripe\);\n    edges\.position\.set\(cx, CAR_H \+ 0\.74, beltZ\); scene\.add\(edges\); arenaDecor\.push\(edges\); parts\.push\(edges\);/);
-  // the strip: each piece's own tile, the cover boxes in the collision (above), the heaps decor, the machine, the generator and the
+  // the strip: each piece's own tile, the cover boxes in the collision (above), the heaps decor (gone since b1105qm), the machine, the generator and the
   // cabinets fading as the cars do
-  for (const [m, k] of [['machineYellow', 'painted'], ['machineDark', 'plates'], ['sleeperMat', 'planks'], ['railBundle', 'plates'], ['gravelMat', 'gravel'], ['genMat', 'painted'], ['genGrille', 'plates'], ['cabinetMat', 'painted'], ['cabinetCap', 'painted'], ['plinthMat', 'blocks']]) assert.match(b, new RegExp(`\\[${m}, '${k}'\\]`), m);
-  assert.match(b, /new THREE\.SphereGeometry\(r, 18, 10, 0, Math\.PI \* 2, 0, Math\.PI \/ 2\), gravelMat\)/, 'the heaps, decor');
+  for (const [m, k] of [['machineYellow', 'painted'], ['machineDark', 'plates'], ['sleeperMat', 'planks'], ['railBundle', 'plates'], ['genMat', 'painted'], ['genGrille', 'plates'], ['cabinetMat', 'painted'], ['cabinetCap', 'painted'], ['plinthMat', 'blocks']]) assert.match(b, new RegExp(`\\[${m}, '${k}'\\]`), m);
+  assert.ok(!/gravelMat|SphereGeometry\(r, 18, 10/.test(b), 'the heaps, decor, gone since b1105qm: floor marks where they lay');
   assert.equal((b.match(/fadeCoverGroup\((mParts|gParts|cParts), /g) ?? []).length, 3, 'the machine, the generator, each pair of cabinets');
   assert.equal((b.match(/\bcover\(/g) ?? []).length, 5, 'five calls for nine boxes: the machine, the sleepers\' loop, the rails, the generator, the cabinets\' loop');
   // boxes of one material and one height range one mesh each: the bogies, the stacks, their bands, the timbers, a pair's cabinets, their caps
@@ -146,7 +146,7 @@ test('Station: the plain panels show pictures, the south side\'s facing the trac
   for (const [mat, geo] of [['departures', '22, 13, 0\\.15'], ['boothWindow', '22, 5, 0\\.25'], ['boothSign', '16, 1\\.4, 0\\.4'], ['kioskSign', '8, 1\\.4, 0\\.25'], ['vendingWindow', '7, 6, 0\\.12']]) assert.match(b, new RegExp(`new THREE\\.BoxGeometry\\(${geo}\\), ${mat}\\)`), mat);
   assert.match(b, /new THREE\.BoxGeometry\(22, 8, 0\.12\), dz < 0 \? adCoast : adNight\)/);
   for (const [what, d] of [['glass', '9\\.15'], ['sign', '9\\.2'], ['sign', '5\\.15'], ['panel', '1\\.56']]) assert.match(b, new RegExp(`${what}\\.position\\.set\\(cx, [^;]*, cz - Math\\.sign\\(cz\\) \\* ${d}\\);`), `${what} toward the tracks`);
-  assert.equal((b.match(/picMeshes\.push\(/g) ?? []).length, 7, 'every picture\'s mesh listed (the kiosks\' counter windows since b1105ql)');
+  assert.equal((b.match(/picMeshes\.push\(/g) ?? []).length, 7, 'every picture\'s mesh listed (the kiosks\' counter windows since b1105ql; the floor marks of b1105qm let their picture go by their own material)');
   assert.match(b, /for \(const m of picMeshes\) m\.material\.addEventListener\('dispose', \(\) => m\.material\.map\?\.dispose\(\)\);/);
   // the timetable within the part of the screen above the platform's floor: the screen from 1.3 to 14.3, the floor at 4
   const rows = 5, y0 = 172, step = 62, half = 21; assert.ok((y0 + (rows - 1) * step + half) / 608 < (14.3 - 4) / 13, 'the last row above the floor');
@@ -181,7 +181,7 @@ test('Station: the ticket booths 19 tall, their counter windows higher; the info
   assert.match(b, /fadeCoverGroup\(\[body, sign, win\], \{\n      minX: cx - 6, maxX: cx \+ 6, minY: 0, maxY: 15,/, 'the kiosk fades whole, its window with it');
   assert.ok(4 + 6.5 - 2 === 4 + 7 - 2.5 && 4 + 6.5 + 2 < 13.7 - 0.7 && 13.7 + 0.7 < 15, 'the windows\' feet level, the sign over the window, under the top');
   const a = b.indexOf('const kioskWindow = picture(512, 256, (g, w, h) => {'); assert.ok(a > 0); const kw = b.slice(a, b.indexOf('\n  });', a));
-  assert.ok(kw.includes("g.fillText('ENQUIRIES', w / 2, h * 0.74);") && !/OPEN/.test(kw), 'ENQUIRIES on the kiosk\'s window, no OPEN');
+  assert.ok(!/fillText|OPEN|ENQUIRIES/.test(kw), 'the kiosk\'s window bare: no OPEN, and ENQUIRIES taken off in b1105qm (user 2026-12-05: "remove the "enquries" text on info desk counter windows.")');
   // the shared sim: the four booths' boxes 19 tall, the eight kiosks' 15, as many boxes as before
   const obs = getArenaObstacles('station'); assert.equal(obs.length, 95, 'as many boxes as before');
   const one = (x0, x1, z0, z1) => { const f = obs.filter((o) => o.minX === x0 && o.maxX === x1 && o.minZ === z0 && o.maxZ === z1); assert.equal(f.length, 1); return f[0]; };
@@ -199,5 +199,23 @@ test('Station: the ticket booths 19 tall, their counter windows higher; the info
   for (const [x, z, dir, face] of [[-70, -122, -1, -129.5], [70, 122, 1, 129.5], [-35, -36, -1, -41.5], [105, 36, 1, 41.5]]) for (const jump of [false, true]) {
     const r = walkAt(x, z, dir, jump);
     assert.ok(Math.abs(r.feet - 4) < 1e-6 && Math.abs(r.z - (face - dir * C.FIGHTER_RADIUS)) < 1e-6 && r.high < 4 + 6, `${jump ? 'jumping' : 'walking'} at x ${x}: z ${r.z.toFixed(2)}, the feet ${r.feet.toFixed(2)}, at the highest ${r.high.toFixed(2)}`);
+  }
+});
+
+test('Station: the ballast heaps between the tracks gone, a keep-clear box painted on the floor where each lay (b1105qm)', () => {
+  // (user 2026-12-05, at x 115.6 z 4.8, the feet at 0: "what is this thing at this position? … Looks gross. Replace it with some industrial
+  //  style marks on the floor"; "PT and 1.0.3 (online and offline)"; of the other heap, at x 20: "Change the other one as well")
+  const b = bodyOf('buildStationArena');
+  assert.ok(!/gravelMat|SphereGeometry\(r, 18, 10/.test(b), 'the heaps and their gravel gone');
+  const a = b.indexOf("const c = document.createElement('canvas'); c.width = 1024; c.height = 716;"); assert.ok(a > 0, 'drawn once, 10 by 7 at 102.4 a unit');
+  const k = b.slice(a, b.indexOf('\n    }\n', a));
+  assert.match(k, /g\.fillText\('KEEP CLEAR', W \/ 2, TY \+ 4\);/); assert.match(k, /g\.clip\('evenodd'\);   \/\/ the border/);
+  assert.ok(!/Math\.random/.test(k), 'worn the same each time');
+  assert.match(k, /const paint = new THREE\.MeshStandardMaterial\(\{ map, transparent: true, depthWrite: false, roughness: 0\.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 \}\);\n      paint\.addEventListener\('dispose', \(\) => map\.dispose\(\)\);/, 'lit as the floor is, laid on it; the picture let go with its material');
+  assert.match(k, /for \(const \[x, z\] of \[\[20, 7\], \[115, 5\]\]\) \{\n        const marks = new THREE\.Mesh\(new THREE\.PlaneGeometry\(10, 7\), paint\);\n        marks\.rotation\.x = -Math\.PI \/ 2; marks\.position\.set\(x, 0\.03, z\);\n        scene\.add\(marks\); arenaDecor\.push\(marks\);\n      \}/, 'flat on the floor where each heap lay, both wearing the one picture, let go with the arena');
+  // decor, as the heaps were: nothing of the shared sim's collision stands or lies there, so a body walks across them at the floor
+  for (const [x, z] of [[20, 7], [115, 5]]) {
+    for (const o of getArenaObstacles('station')) assert.ok(o.maxX <= x - 5 || o.minX >= x + 5 || o.maxZ <= z - 3.5 || o.minZ >= z + 3.5, `a box over the marks at x ${x}: ${JSON.stringify(o)}`);
+    for (const f of getArenaSurfaces('station')) assert.ok(f.maxX <= x - 5 || f.minX >= x + 5 || f.maxZ <= z - 3.5 || f.minZ >= z + 3.5 || (f.maxTop ?? f.top ?? 0) <= 0.05, `a floor over the marks at x ${x}: ${JSON.stringify(f)}`);
   }
 });

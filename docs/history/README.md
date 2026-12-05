@@ -14,7 +14,7 @@ A new build adds its entry at the end of its version's file and its line to the 
 | [1.0.0](1.0.0.md) | b1105lo to b1105mn | 2026-11-27 to 2026-11-29 | 16 | 51 KiB |
 | [1.0.1](1.0.1.md) | b1105mo to b1105nb | 2026-11-29 to 2026-11-30 | 12 | 44 KiB |
 | [1.0.2](1.0.2.md) | b1105od to b1105px | 2026-12-01 to 2026-12-04 | 50 | 161 KiB |
-| [1.0.3](1.0.3.md) | b1105py to b1105ql | 2026-12-04 to 2026-12-05 | 14 | 62 KiB |
+| [1.0.3](1.0.3.md) | b1105py to b1105qm | 2026-12-04 to 2026-12-05 | 15 | 65 KiB |
 | [The modelled maps](maps.md) | — | 2026-10-18 on | the making of each map and its later fixes, from the README's *Maps* chapter | 104 KiB |
 
 The history before b1105l (2026-11-05) was never kept as entries: it stands in the README's chapters, in their "until …" notes, and in `PLAN.md` and `DIORAMA_PLAN.md`.
@@ -387,3 +387,4 @@ The history before b1105l (2026-11-05) was never kept as entries: it stands in t
 - `b1105qj` · 2026-12-05 · The range screens' stands taken away
 - `b1105qk` · 2026-12-05 · The range screens' posts back, their braces gone
 - `b1105ql` · 2026-12-05 · The range screens' posts at their sides; Station's ticket booths and info kiosks taller, their counter windows at a unit's height
+- `b1105qm` · 2026-12-05 · Station's kiosk windows bare; a keep-clear box painted where each ballast heap lay
