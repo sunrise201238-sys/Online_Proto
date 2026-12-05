@@ -1,6 +1,7 @@
 // THE MAP CARDS' PICTURES (b1105qn; user 2026-12-05, with five pictures of the built maps: "Update map card image. PT and 1.0.3 (online
 // and offline)."): every map card the page names (`mapCardFile`: MAP_CARD_ART, else `<key>.png`) is a picture in client/public/maps;
-// Square's, Scrapyard's, Factory's, Lobby's and Streets' the user's own WebP pictures, 1024 x 1024 as given, their old PNGs gone.
+// Square's, Scrapyard's, Factory's, Lobby's and Streets' the user's own WebP pictures, 1024 x 1024 as given, their old PNGs gone; since
+// b1105qo Flashpoint's, Station's, the Shooting Range's and Airport's too (the four the user sent again).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -18,11 +19,12 @@ const webpSize = (b) => {
   throw new Error(`not a WebP frame: ${kind}`);
 };
 
-test('the map cards: the five pictures of b1105qn WebP as given, every card the page names on disk', () => {
+test('the map cards: the nine pictures of b1105qn and b1105qo WebP as given, every card the page names on disk', () => {
   const art = Function(`return (${main.match(/const MAP_CARD_ART = (\{[^}]*\});/)[1]});`)();
-  assert.deepEqual(art, { dust: 'dust_v2.png', square: 'square.webp', factory2: 'factory2.webp', factory: 'factory.webp', lobby: 'lobby.webp', arena2: 'arena2.webp' });
+  assert.deepEqual(art, { dust: 'dust_v2.png', square: 'square.webp', factory2: 'factory2.webp', factory: 'factory.webp', lobby: 'lobby.webp', arena2: 'arena2.webp',
+    flashpoint: 'flashpoint.webp', station: 'station.webp', range: 'range.webp', airport: 'airport.webp' });
   assert.match(main, /function mapCardFile\(mapKey\) \{ return `\$\{import\.meta\.env\.BASE_URL\}maps\/\$\{MAP_CARD_ART\[mapKey\] \?\? `\$\{mapKey\}\.png`\}`; \}/);
-  for (const key of ['square', 'factory2', 'factory', 'lobby', 'arena2']) {
+  for (const key of ['square', 'factory2', 'factory', 'lobby', 'arena2', 'flashpoint', 'station', 'range', 'airport']) {
     const b = readFileSync(new URL(`${key}.webp`, MAPS));
     assert.deepEqual(webpSize(b), [1024, 1024], `${key}: 1024 x 1024`);
     assert.ok(!existsSync(new URL(`${key}.png`, MAPS)), `${key}: its old PNG gone`);

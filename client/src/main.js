@@ -9588,7 +9588,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qn 12-05';
+const CLIENT_BUILD_TAG = 'b1105qo 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -12889,8 +12889,10 @@ function profileFile(spriteKey) { return `${import.meta.env.BASE_URL}units/${UNI
 // camera of its own at arena (46, 30, -50) looking to (40, 18, 20), its field 65 degrees, with the map's model and the lights
 // alone in the frame; stored without the renderer's alpha channel, which was opaque throughout (1.23 MB for 1.92).
 // (b1105qn; user 2026-12-05, with five pictures of the built maps: "Update map card image. PT and 1.0.3 (online and offline).": Square's,
-//  Scrapyard's, Factory's, Lobby's and Streets' cards the user's own WebP pictures as given, byte for byte, where PNG pictures were)
-const MAP_CARD_ART = { dust: 'dust_v2.png', square: 'square.webp', factory2: 'factory2.webp', factory: 'factory.webp', lobby: 'lobby.webp', arena2: 'arena2.webp' };
+//  Scrapyard's, Factory's, Lobby's and Streets' cards the user's own WebP pictures as given, byte for byte, where PNG pictures were;
+//  b1105qo, the four more the user sent again: Flashpoint's, Station's, the Shooting Range's and Airport's)
+const MAP_CARD_ART = { dust: 'dust_v2.png', square: 'square.webp', factory2: 'factory2.webp', factory: 'factory.webp', lobby: 'lobby.webp', arena2: 'arena2.webp',
+  flashpoint: 'flashpoint.webp', station: 'station.webp', range: 'range.webp', airport: 'airport.webp' };
 function mapCardFile(mapKey) { return `${import.meta.env.BASE_URL}maps/${MAP_CARD_ART[mapKey] ?? `${mapKey}.png`}`; }
 function unitGridHTML(unitEntries) {
   const rank = (id) => { const i = UNIT_GRID_ORDER.indexOf(id); return i === -1 ? Infinity : i; };
