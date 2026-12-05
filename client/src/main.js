@@ -963,9 +963,9 @@ for (const unit of Object.values(UNIT_DATA)) {
 
 // (b1105qp; user 2026-12-05, the heights picked in the crop tool made for it, its picture sent: the picker's wide thumbs of Streets,
 //  Factory, Scrapyard, Square, Station, Flashpoint and the Shooting Range moved to them — `thumb`, a CSS object-position, 0% the
-//  picture's top and 100% its bottom; the other maps' as they were)
+//  picture's top and 100% its bottom; the other maps' as they were; b1105qq, Plain Field's at 28%, picked on its new picture)
 const MAP_DATA = {
-  arena1: { name: 'Plain Field', noRandom: true },   // (a manual pick only: no Random card rolls it)
+  arena1: { name: 'Plain Field', noRandom: true, thumb: '50% 28%' },   // (a manual pick only: no Random card rolls it)
   arena2: { name: 'Streets', thumb: '50% 20%' },   // (20% since b1105qp, 25% until then; thumb, b1105cc: a CSS object-position, halfway between the middle and the top — user: "can you drop at the height between middle and upper part for "Street" thumbnail?"; b1105cb had the top, "not very good either")
   factory: { name: 'Factory', thumb: '50% 49%' },
   factory2: { name: 'Scrapyard', thumb: '50% 5%' },   // scrapyard retheme of the Factory 2 layout (2026-08-13); key stays 'factory2'
@@ -9591,7 +9591,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qp 12-05';
+const CLIENT_BUILD_TAG = 'b1105qq 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -12893,9 +12893,9 @@ function profileFile(spriteKey) { return `${import.meta.env.BASE_URL}units/${UNI
 // alone in the frame; stored without the renderer's alpha channel, which was opaque throughout (1.23 MB for 1.92).
 // (b1105qn; user 2026-12-05, with five pictures of the built maps: "Update map card image. PT and 1.0.3 (online and offline).": Square's,
 //  Scrapyard's, Factory's, Lobby's and Streets' cards the user's own WebP pictures as given, byte for byte, where PNG pictures were;
-//  b1105qo, the four more the user sent again: Flashpoint's, Station's, the Shooting Range's and Airport's)
+//  b1105qo, the four more the user sent again: Flashpoint's, Station's, the Shooting Range's and Airport's; b1105qq, Plain Field's)
 const MAP_CARD_ART = { dust: 'dust_v2.png', square: 'square.webp', factory2: 'factory2.webp', factory: 'factory.webp', lobby: 'lobby.webp', arena2: 'arena2.webp',
-  flashpoint: 'flashpoint.webp', station: 'station.webp', range: 'range.webp', airport: 'airport.webp' };
+  flashpoint: 'flashpoint.webp', station: 'station.webp', range: 'range.webp', airport: 'airport.webp', arena1: 'arena1.webp' };
 function mapCardFile(mapKey) { return `${import.meta.env.BASE_URL}maps/${MAP_CARD_ART[mapKey] ?? `${mapKey}.png`}`; }
 function unitGridHTML(unitEntries) {
   const rank = (id) => { const i = UNIT_GRID_ORDER.indexOf(id); return i === -1 ? Infinity : i; };
