@@ -9591,7 +9591,7 @@ const OWN_SHOT_SAME_SHOT_MS = 1000;       // older server without the shot count
 // Build tag, printed in the own-shot console tally so a stale deploy or
 // cache can be told from a live one (it was shown in the tab title for a
 // day; the owner had it taken off the tab, 2026-10-15).
-const CLIENT_BUILD_TAG = 'b1105qr 12-05';
+const CLIENT_BUILD_TAG = 'b1105qs 12-05';
 
 // Called after every prediction tick — the forward tick in runPredictionTick
 // and each replayed tick in applySnapshotToPrediction: every own single
@@ -12978,7 +12978,10 @@ function wireUnitGrid(menu, onPick, getExcluded = () => [], onAllRandom = null) 
 // one grid, in MAP_MENU_ORDER (a map not on it last, in MAP_DATA's order), and one Random card after them, which rolls among every
 // enabled card but the noRandom maps (wireMapGrid). Until then two sections, Scene Maps (a model in GLB_MAPS) and Concept Maps,
 // were tabs (b1105l), each with a Random card rolling among its own maps alone.
-const MAP_MENU_ORDER = ['town', 'cqb', 'camp', 'neon', 'compound', 'dust', 'warehouse', 'hospital', 'spacecraft', 'district', 'backrooms', 'backrooms_anomaly', 'arena1', 'arena2', 'factory', 'factory2', 'square', 'lobby', 'station', 'flashpoint', 'airport', 'range'];
+// (b1105qs; the user's order, set in a tool made for it: "地圖順序：1. Town、2. CQB、3. Camp、4. Factory、5. Station、6. Flashpoint、
+//  7. Airport、8. Compound、9. Neon、10. Streets、11. Dust、12. Scrapyard、13. Square、14. Hospital、15. Lobby、16. Warehouse、
+//  17. Backrooms、18. Backrooms (Anomaly)、19. District、20. Spacecraft、21. Plain Field、22. Shooting Range，最後 Random")
+const MAP_MENU_ORDER = ['town', 'cqb', 'camp', 'factory', 'station', 'flashpoint', 'airport', 'compound', 'neon', 'arena2', 'dust', 'factory2', 'square', 'hospital', 'lobby', 'warehouse', 'backrooms', 'backrooms_anomaly', 'district', 'spacecraft', 'arena1', 'range'];
 function mapGridHTML(mapEntries, disabled = new Set()) {
   const at = (id) => { const i = MAP_MENU_ORDER.indexOf(id); return i < 0 ? MAP_MENU_ORDER.length : i; };
   const entries = [...mapEntries].sort(([a], [b]) => at(a) - at(b));   // (a stable sort: the maps off the list keep MAP_DATA's order)

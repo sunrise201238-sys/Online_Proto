@@ -53,6 +53,8 @@ test('the map picker one list: no Scene / Concept tabs, every map in MAP_MENU_OR
   const block = main.slice(main.indexOf('const MAP_DATA = {'), main.indexOf('\n};\n', main.indexOf('const MAP_DATA = {')));
   const keys = [...block.matchAll(/^  ([a-z0-9_]+): \{/gm)].map((m) => m[1]);
   assert.deepEqual([...order].sort(), [...keys].sort(), 'every map on the list once');
+  assert.deepEqual(order, ['town', 'cqb', 'camp', 'factory', 'station', 'flashpoint', 'airport', 'compound', 'neon', 'arena2', 'dust', 'factory2', 'square',
+    'hospital', 'lobby', 'warehouse', 'backrooms', 'backrooms_anomaly', 'district', 'spacecraft', 'arena1', 'range'], 'the user\'s order (b1105qs)');
   const fn = main.slice(main.indexOf('function mapGridHTML('), main.indexOf('\nfunction wireMapGrid('));
   assert.equal((fn.match(/data-map-card="\$\{RANDOM_PICK_KEY\}"/g) ?? []).length, 1, 'one Random card');
   assert.equal((fn.match(/class="unit-grid map-grid"/g) ?? []).length, 1, 'one grid');
